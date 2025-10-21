@@ -1,7 +1,8 @@
-import { View, Text, ScrollView, TextInput, Pressable, StyleSheet, KeyboardAvoidingView, Platform, useWindowDimensions, ActivityIndicator, Modal, Alert, Animated } from 'react-native'
+import { View, Text, ScrollView, TextInput, Pressable, StyleSheet, KeyboardAvoidingView, Platform, useWindowDimensions, ActivityIndicator, Modal, Alert, Animated, Switch } from 'react-native'
 import * as Clipboard from 'expo-clipboard'
+import AsyncStorage from '@react-native-async-storage/async-storage'
 import { SafeAreaView } from 'react-native-safe-area-context'
-import { useState, useRef, useEffect, useCallback } from 'react'
+import React, { useState, useRef, useEffect, useCallback } from 'react'
 import { Ionicons } from '@expo/vector-icons'
 import { useRouter } from 'expo-router'
 import { useFocusEffect } from '@react-navigation/native'
@@ -12,11 +13,12 @@ import { NeedSelector } from '../../components/NeedSelector'
 import { TypingIndicator } from '../../components/TypingIndicator'
 import { MarkdownText } from '../../components/MarkdownText'
 import { RichText } from '../../components/RichText'
-import { QuickReplyButtons } from '../../components/QuickReplyButtons'
-import { detectQuickReplies, shouldShowQuickReplies } from '../../lib/quickReplyDetector'
+import { CoachingFeedbackModal, CoachingFeedbackData } from '../../components/CoachingFeedbackModal'
+import { PhaseMarker } from '../../components/PhaseMarker'
 import { supabase } from '../../lib/supabase'
 import { useAdmin } from '../../contexts/AdminContext'
 import InAppNavigationHeader from '../../components/InAppNavigationHeader'
+import { ChatVersionSelector } from '../../components/ChatVersionSelector'
 import ds from '../../styles/design-system'
 import debug from '../../lib/debugLogger'
 
@@ -43,6 +45,12 @@ export default function Chat() {
   const [showAdminInput, setShowAdminInput] = useState(false)
   const [isSubmittingAdminFeedback, setIsSubmittingAdminFeedback] = useState(false)
   const [hoveredSessionId, setHoveredSessionId] = useState<string | null>(null)
+  const [selectedChatVersion, setSelectedChatVersion] = useState<number | null>(null)
+  const [showCoachingFeedbackModal, setShowCoachingFeedbackModal] = useState(false)
+  const [coachingFeedbackContext, setCoachingFeedbackContext] = useState<any>(null)
+  const [isSuperAdmin, setIsSuperAdmin] = useState(false)
+  const [showSlashCommands, setShowSlashCommands] = useState(false)
+  const [slashCommandFilter, setSlashCommandFilter] = useState('')
   const scrollViewRef = useRef<ScrollView>(null)
   const progressScrollViewRef = useRef<ScrollView>(null)
 
@@ -72,6 +80,27 @@ export default function Chat() {
   const { session, messages, loading, error, sendMessage, createNewSession, startNewSession, updateMessages, isTyping: aiTyping, isPhaseTransitioning } = useReflectionSession(selectedSessionId, {
     onSessionUpdated: updateSessionHistory
   }, phases)
+
+  // DEBUG: Log messages changes
+  useEffect(() => {
+    console.log('🎨 Chat component - messages changed:', {
+      count: messages.length,
+      loading,
+      forceHideLoading,
+      firstMessage: messages[0] ? {
+        id: messages[0].id,
+        role: messages[0].role,
+        content: messages[0].content.substring(0, 100)
+      } : null
+    })
+  }, [messages, loading])
+
+  // Sync selectedChatVersion with the loaded session
+  useEffect(() => {
+    if (session.chatVersion && selectedChatVersion !== session.chatVersion) {
+      setSelectedChatVersion(session.chatVersion)
+    }
+  }, [session.chatVersion])
 
   const copyToClipboard = async (text: string) => {
     try {
@@ -118,10 +147,22 @@ export default function Chat() {
     if (user) {
       const { data: profile } = await supabase
         .from('profiles')
-        .select('user_type')
+        .select('user_type, admin_view_enabled')
         .eq('id', user.id)
         .single()
-      setIsActualAdmin(profile?.user_type === 'admin' || profile?.user_type === 'super_admin')
+
+      const isAdmin = profile?.user_type === 'admin' || profile?.user_type === 'super_admin'
+      setIsActualAdmin(isAdmin)
+
+      // Set super admin status separately
+      const isSuperAdminUser = profile?.user_type === 'super_admin'
+      setIsSuperAdmin(isSuperAdminUser)
+
+      // Also update admin view enabled state from database
+      if (isAdmin && profile?.admin_view_enabled) {
+        // This will be synced via AdminContext, but we can log it for debugging
+        console.log('Admin view enabled from database:', profile.admin_view_enabled)
+      }
     }
   }
 
@@ -138,14 +179,23 @@ export default function Chat() {
         .order('created_at', { ascending: false })
         .limit(50)
 
-      // Admin sees all sessions when admin view is enabled, users see only their own
+      // Filter logic:
+      // 1. Regular users: see only their own sessions
+      // 2. Admins with admin view enabled: see all sessions
       if (!(isActualAdmin && adminViewEnabled)) {
+        // Regular user or admin with admin view disabled
+        console.log('🔍 Loading sessions for current user:', user.id)
         query.eq('owner_id', user.id)
+      } else {
+        console.log('🔍 Loading all sessions (admin view enabled)')
       }
 
       const { data, error } = await query
       if (!error && data) {
+        console.log(`✅ Loaded ${data.length} sessions`)
         setSessionHistory(data)
+      } else if (error) {
+        console.error('❌ Error loading sessions:', error)
       }
     } catch (error) {
       console.error('Error loading session history:', error)
@@ -205,12 +255,114 @@ export default function Chat() {
   }
 
 
+  // Slash commands configuration
+  const slashCommands = [
+    {
+      command: '/skip_phase',
+      description: 'Skip to the next phase',
+      icon: 'play-skip-forward' as const,
+      adminOnly: false
+    },
+    // Add more commands here in the future
+  ]
+
+  // Filter slash commands based on input
+  const getFilteredCommands = () => {
+    if (!slashCommandFilter) return slashCommands
+    return slashCommands.filter(cmd =>
+      cmd.command.toLowerCase().includes(slashCommandFilter.toLowerCase()) ||
+      cmd.description.toLowerCase().includes(slashCommandFilter.toLowerCase())
+    )
+  }
+
+  // Handle slash command execution
+  const executeSlashCommand = async (command: string) => {
+    setShowSlashCommands(false)
+    setInputText('')
+
+    switch (command) {
+      case '/skip_phase':
+        await handleSkipPhase()
+        break
+      // Add more command handlers here
+      default:
+        console.warn('Unknown command:', command)
+    }
+  }
+
+  // Skip to next phase
+  const handleSkipPhase = async () => {
+    if (!session.id) return
+
+    const currentPhase = session.currentStep
+    const nextPhase = currentPhase + 1
+
+    if (nextPhase > 7) {
+      Alert.alert('Already at Final Phase', 'You are already on the final phase.')
+      return
+    }
+
+    try {
+      // Update session phase in database
+      await supabase
+        .from('reflection_sessions')
+        .update({ current_step: nextPhase })
+        .eq('id', session.id)
+
+      // Add system message to indicate phase skip
+      const systemMessage = {
+        id: Date.now().toString(),
+        role: 'system' as const,
+        content: `⏭️ Skipped to Phase ${nextPhase}`,
+        timestamp: new Date(),
+        metadata: {
+          phase: nextPhase,
+          phase_changed: true
+        }
+      }
+
+      updateMessages(prev => [...prev, systemMessage])
+
+      // Reload the session to update UI
+      window.location.reload()
+    } catch (error) {
+      console.error('Error skipping phase:', error)
+      Alert.alert('Error', 'Failed to skip phase. Please try again.')
+    }
+  }
+
   const handleSendMessage = async () => {
     if (!inputText.trim()) return
-    
+
+    // Check if this is a slash command (only when admin view is enabled)
+    if (adminViewEnabled && inputText.startsWith('/')) {
+      const matchingCommand = slashCommands.find(cmd =>
+        cmd.command === inputText.trim()
+      )
+      if (matchingCommand) {
+        await executeSlashCommand(matchingCommand.command)
+        return
+      }
+    }
+
     const message = inputText
     setInputText('') // Clear immediately for better UX
+    setShowSlashCommands(false) // Hide menu if it was showing
     await sendMessage(message)
+  }
+
+  // Handle input text changes for slash command detection
+  const handleInputChange = (text: string) => {
+    setInputText(text)
+
+    // Only show slash commands when admin view is enabled
+    if (adminViewEnabled && text.startsWith('/')) {
+      setShowSlashCommands(true)
+      setSlashCommandFilter(text.slice(1)) // Remove the leading slash for filtering
+    } else {
+      setShowSlashCommands(false)
+      setSlashCommandFilter('')
+    }
   }
 
   const handleFeelingsSubmit = () => {
@@ -346,6 +498,109 @@ export default function Chat() {
       console.error('Export error:', error)
       const errorMessage = error.message || 'Could not export chat as PDF. Please try again.'
       Alert.alert('Export Failed', errorMessage)
+    }
+  }
+
+  const handleVersionChange = async (version: number, config: any) => {
+    debug.log('🔵 handleVersionChange called', { version, config, currentSessionId: session.id })
+
+    // Store selected version for future session creation
+    setSelectedChatVersion(version)
+
+    if (!session.id) {
+      debug.log('⚠️ No active session, storing version preference for next session creation')
+      return
+    }
+
+    try {
+      // Get current session data to check if it has any conversation turns
+      const { data: currentSessionData, error: fetchError } = await supabase
+        .from('reflection_sessions')
+        .select('chat_version, current_step')
+        .eq('id', session.id)
+        .single()
+
+      if (fetchError) {
+        console.error('❌ Failed to fetch current session:', fetchError)
+        Alert.alert('Error', 'Failed to fetch session data')
+        return
+      }
+
+      const currentVersion = currentSessionData?.chat_version || 2
+      const hasTurns = messages.length > 1 // More than just initial greeting
+
+      // If version differs AND session has turns, fork to new session
+      if (currentVersion !== version && hasTurns) {
+        debug.log('🔀 Version changed with existing turns - forking to new session')
+
+        const { data: { user } } = await supabase.auth.getUser()
+        if (!user) {
+          Alert.alert('Error', 'User not authenticated')
+          return
+        }
+
+        // Create new session with new version
+        const { data: newSession, error: createError } = await supabase
+          .from('reflection_sessions')
+          .insert({
+            owner_id: user.id,
+            parent_session_id: session.id, // Link to original session
+            chat_version: version,
+            ai_model: config.model,
+            temperature: config.temperature,
+            max_tokens: config.max_tokens,
+            version_config: config,
+            current_step: 1,
+            step_data: {},
+            status: 'in_progress'
+          })
+          .select()
+          .single()
+
+        if (createError || !newSession) {
+          console.error('❌ Failed to create new session:', createError)
+          Alert.alert('Error', 'Failed to create new session')
+          return
+        }
+
+        debug.log('✅ New session created:', newSession.id)
+
+        // Switch UI to new session by setting selectedSessionId
+        setSelectedSessionId(newSession.id)
+
+        // Reload session history
+        await loadSessionHistory()
+
+        Alert.alert(
+          'New Session Created',
+          `Switched to version ${version}. Your previous session has been preserved.`,
+          [{ text: 'OK' }]
+        )
+      } else {
+        // No turns yet or same version - just update config
+        debug.log('📝 Updating session config (no fork needed)')
+
+        const { error: updateError } = await supabase
+          .from('reflection_sessions')
+          .update({
+            chat_version: version,
+            ai_model: config.model,
+            temperature: config.temperature,
+            max_tokens: config.max_tokens,
+            version_config: config
+          })
+          .eq('id', session.id)
+
+        if (updateError) {
+          console.error('❌ Failed to update session config:', updateError)
+          Alert.alert('Error', 'Failed to update version settings')
+        } else {
+          debug.log('✅ Session config updated successfully')
+        }
+      }
+    } catch (error) {
+      console.error('❌ Exception updating version:', error)
+      Alert.alert('Error', 'Failed to update version settings')
     }
   }
 
@@ -504,24 +759,66 @@ export default function Chat() {
     }
   }
 
+  const handleCoachingFeedback = async (feedbackData: CoachingFeedbackData) => {
+    if (!coachingFeedbackContext) return
+
+    try {
+      const result = await supabase.functions.invoke('save-coaching-feedback', {
+        body: {
+          ...feedbackData,
+          messageContext: coachingFeedbackContext,
+          messageId: coachingFeedbackContext.messageId
+        }
+      })
+
+      if (result.error) {
+        console.error('❌ Error submitting coaching feedback:', result.error)
+        Alert.alert('Error', 'Failed to submit feedback')
+      } else {
+        console.log('✅ Coaching feedback saved:', result.data)
+        Alert.alert('Success', result.data.message || 'Coaching feedback saved!')
+      }
+    } catch (error) {
+      console.error('❌ Exception submitting coaching feedback:', error)
+      Alert.alert('Error', 'Failed to submit feedback')
+    }
+  }
+
+  // Helper function to convert phase number to phase key
+  const getPhaseKeyFromNumber = (num: number): string => {
+    const keys = ['issue', 'feelings', 'why', 'coparent', 'child', 'choose', 'message']
+    return keys[num - 1] || 'issue'
+  }
+
   const renderMessage = (message: any, index: number) => {
     const isUser = message.role === 'user'
     const isLastMessage = index === messages.length - 1
+
+    // Render phase headers with PhaseMarker component (but not for initial greetings or combined messages which need full content)
+    if (message.metadata?.isPhaseHeader && !message.metadata?.isInitialGreeting && !message.metadata?.isCombinedPhaseMessage) {
+      const phaseKey = getPhaseKeyFromNumber(message.metadata.phase)
+      return (
+        <PhaseMarker
+          key={message.id}
+          label={message.metadata.phase_label || `PHASE ${message.metadata.phase}`}
+          emoji={message.metadata.phase_emoji}
+          phase={phaseKey}
+          style={{ marginVertical: 20 }}
+        />
+      )
+    }
+
+    // For combined phase messages (header + content), render as full message with special styling
+    if (message.metadata?.isCombinedPhaseMessage) {
+      // Fall through to render as normal message with the combined content
+      // The content already includes the formatted header: **PHASE 2: ...**\n\nContent
+    }
 
     // Get the previous user message for AI responses
     const messageIndex = messages.findIndex(m => m.id === message.id)
     const previousUserMessage = !isUser && messageIndex > 0
       ? messages[messageIndex - 1]?.content
       : undefined
-
-    // Detect quick reply buttons for AI messages
-    const messageContent = typeof message.content === 'string' ? message.content : ''
-    const quickReplies = !isUser && shouldShowQuickReplies(message.id, messages, isLastMessage)
-      ? detectQuickReplies(messageContent)
-      : null
-
-    // Phase headers are now database-driven via dedicated messages with isPhaseHeader: true
-    // No need for automatic frontend phase transition detection
 
     return (
       <View key={message.id}>
@@ -610,13 +907,33 @@ export default function Chat() {
                     {message.content || 'No content'}
                   </MarkdownText>
                 )}
-                {isActualAdmin && (
+                {isActualAdmin && adminViewEnabled && (
                   <>
                     <Pressable
                       style={styles.copyButton}
                       onPress={() => copyToClipboard(typeof message.content === 'object' ? JSON.stringify(message.content, null, 2) : (message.content || ''))}
                     >
                       <Ionicons name="copy-outline" size={16} color={ds.colors.text.secondary} />
+                    </Pressable>
+                    <Pressable
+                      style={styles.coachingButton}
+                      onPress={() => {
+                        // Extract the user input from previous message
+                        const prevUserMessage = messageIndex > 0 ? messages[messageIndex - 1] : null
+                        const userInput = prevUserMessage?.role === 'user' ? prevUserMessage.content : ''
+                        const aiResponse = typeof message.content === 'object' ? JSON.stringify(message.content) : message.content
+
+                        setCoachingFeedbackContext({
+                          userInput,
+                          aiResponse,
+                          phase: session.currentStep,
+                          sessionId: session.id,
+                          messageId: message.id
+                        })
+                        setShowCoachingFeedbackModal(true)
+                      }}
+                    >
+                      <Ionicons name="school-outline" size={16} color={ds.colors.primary.main} />
                     </Pressable>
                     {/* Response Type Indicator */}
                     <View style={[
@@ -626,21 +943,6 @@ export default function Chat() {
                   </>
                 )}
               </View>
-
-              {/* Quick Reply Buttons for yes/no questions */}
-              {quickReplies && quickReplies.length > 0 && (
-                <QuickReplyButtons
-                  buttons={quickReplies}
-                  onPress={(value) => {
-                    setInputText(value)
-                    // Auto-send the quick reply
-                    setTimeout(() => {
-                      sendMessage(value)
-                    }, 100)
-                  }}
-                  disabled={loading || aiTyping}
-                />
-              )}
             </View>
           )}
         </View>
@@ -746,12 +1048,12 @@ export default function Chat() {
   const renderStepsPanel = () => {
     const stepStatuses = phases.map(step => ({
       ...step,
-      completed: step.number < session.currentStep,
-      current: step.number === session.currentStep
+      completed: session.isComplete ? true : step.number < session.currentStep,
+      current: session.isComplete ? false : step.number === session.currentStep
     }))
 
     // Calculate overall progress percentage
-    const progressPercentage = ((session.currentStep - 1) / 7) * 100
+    const progressPercentage = session.isComplete ? 100 : ((session.currentStep - 1) / 7) * 100
 
     return (
       <View style={styles.stepsPanel}>
@@ -833,21 +1135,31 @@ export default function Chat() {
   return (
     <SafeAreaView style={styles.container}>
       <InAppNavigationHeader onLogoPress={() => router.push('/dashboard')} />
-      
+
+      {isSuperAdmin && adminViewEnabled && (
+        <View style={{ flexDirection: 'row', gap: ds.spacing[2], padding: ds.spacing[2], backgroundColor: ds.colors.background.primary, borderBottomWidth: 1, borderBottomColor: ds.colors.neutral[200], zIndex: 10001, position: 'relative', overflow: 'visible' }}>
+          <ChatVersionSelector
+            sessionId={session.id}
+            currentVersion={session.chatVersion || 2}
+            onVersionChange={handleVersionChange}
+          />
+        </View>
+      )}
+
       <View style={[styles.reflectionHeader, !isTablet && styles.mobileReflectionHeader]}>
         <View style={styles.reflectionHeaderContent}>
           <View style={styles.titleRow}>
             <Text style={[styles.reflectionTitle, !isTablet && styles.mobileReflectionTitle]}>
               {session && messages.length > 1 ? '💭 Continue Reflection' : '✨ Start New Reflection'}
             </Text>
-            {session && session.id && isActualAdmin && (
+            {session && session.id && isActualAdmin && adminViewEnabled && (
               <Text style={styles.sessionIdDisplay}>
                 Session ID: {session.id.slice(-8)}
               </Text>
             )}
-            
+
           </View>
-          
+
           {/* Phase headers now exclusively database-driven via conversation messages */}
         </View>
         <View style={styles.headerButtons}>
@@ -863,7 +1175,8 @@ export default function Chat() {
               <Pressable
                 onPress={async () => {
                   setInputText('')
-                  await startNewSession()
+                  // Pass selected version to preserve user's choice
+                  await startNewSession(selectedChatVersion ?? undefined)
                 }}
                 style={styles.newSessionButton}
               >
@@ -928,30 +1241,48 @@ export default function Chat() {
               </View>
             ) : (
               <>
-                {messages.map((message, index) => renderMessage(message, index))}
+                {console.log('🎨 RENDERING: About to map messages, count:', messages.length)}
+                {messages.map((message, index) => {
+                  console.log('🎨 RENDERING message', index, ':', message.role, message.content.substring(0, 50))
+                  return renderMessage(message, index)
+                })}
                 {(aiTyping || isPhaseTransitioning) && <TypingIndicator visible={aiTyping || isPhaseTransitioning} />}
 
-                {/* Complete Reflection Button - appears after Phase 7 draft message */}
-                {session.currentStep >= 7 &&
-                 !session.isComplete &&
-                 messages.length > 2 &&
-                 !aiTyping &&
-                 !isPhaseTransitioning && (
-                  <View style={styles.completeReflectionContainer}>
-                    <Pressable
-                      style={styles.completeReflectionButton}
-                      onPress={handleCompleteReflection}
-                    >
-                      <Ionicons name="checkmark-circle" size={24} color="#10B981" />
-                      <Text style={styles.completeReflectionText}>Complete Reflection</Text>
-                    </Pressable>
-                  </View>
-                )}
+                {/* Complete Reflection Button - appears after closing reflection */}
+                {(() => {
+                  // Check if closing reflection has appeared
+                  // Closing reflection contains phrases like "You showed up today", "willingness to explore", "transforms conflict"
+                  const hasClosingReflection = messages.some(msg =>
+                    msg.role === 'assistant' && (
+                      msg.content.includes('You showed up today') ||
+                      msg.content.includes('willingness to explore') ||
+                      msg.content.includes('transforms conflict into collaboration') ||
+                      msg.content.includes('That kind of openness')
+                    )
+                  )
+
+                  return session.currentStep >= 7 &&
+                         !session.isComplete &&
+                         messages.length > 2 &&
+                         !aiTyping &&
+                         !isPhaseTransitioning &&
+                         hasClosingReflection && (
+                    <View style={styles.completeReflectionContainer}>
+                      <Pressable
+                        style={styles.completeReflectionButton}
+                        onPress={handleCompleteReflection}
+                      >
+                        <Ionicons name="checkmark-circle" size={24} color="#10B981" />
+                        <Text style={styles.completeReflectionText}>Complete Reflection</Text>
+                      </Pressable>
+                    </View>
+                  )
+                })()}
               </>
             )}
           </ScrollView>
 
-          {isActualAdmin && (
+          {isActualAdmin && adminViewEnabled && (
             <View style={styles.adminToggleContainer}>
               <Pressable
                 style={styles.adminToggleButton}
@@ -960,10 +1291,10 @@ export default function Chat() {
                   setShowAdminInput(!showAdminInput)
                 }}
               >
-                <Ionicons 
-                  name={showAdminInput ? "chevron-down" : "chevron-up"} 
-                  size={16} 
-                  color={ds.colors.primary.main} 
+                <Ionicons
+                  name={showAdminInput ? "chevron-down" : "chevron-up"}
+                  size={16}
+                  color={ds.colors.primary.main}
                 />
                 <Text style={styles.adminToggleText}>
                   {showAdminInput ? 'Hide' : 'Show'} Admin Feedback
@@ -971,8 +1302,8 @@ export default function Chat() {
               </Pressable>
             </View>
           )}
-          
-          {isActualAdmin && showAdminInput && (
+
+          {isActualAdmin && adminViewEnabled && showAdminInput && (
             <View style={styles.adminInputContainer}>
               <TextInput
                 style={styles.adminInput}
@@ -1007,11 +1338,42 @@ export default function Chat() {
           )}
           
           <View style={styles.inputContainer}>
+            {/* Slash Command Menu */}
+            {showSlashCommands && (
+              <View style={styles.slashCommandMenu}>
+                {getFilteredCommands().length > 0 ? (
+                  getFilteredCommands().map((cmd) => (
+                    <Pressable
+                      key={cmd.command}
+                      style={styles.slashCommandItem}
+                      onPress={() => executeSlashCommand(cmd.command)}
+                    >
+                      <Ionicons
+                        name={cmd.icon}
+                        size={18}
+                        color={ds.colors.primary.main}
+                      />
+                      <View style={styles.slashCommandText}>
+                        <Text style={styles.slashCommandName}>{cmd.command}</Text>
+                        <Text style={styles.slashCommandDesc}>{cmd.description}</Text>
+                      </View>
+                    </Pressable>
+                  ))
+                ) : (
+                  <View style={styles.slashCommandEmpty}>
+                    <Text style={styles.slashCommandEmptyText}>
+                      No commands match "{slashCommandFilter}"
+                    </Text>
+                  </View>
+                )}
+              </View>
+            )}
+
             <TextInput
               style={styles.input}
               value={inputText}
-              onChangeText={setInputText}
-              placeholder="Type your message..."
+              onChangeText={handleInputChange}
+              placeholder={adminViewEnabled ? "Type your message... (or / for commands)" : "Type your message..."}
               multiline
               maxLength={1000}
               onSubmitEditing={handleSendMessage}
@@ -1163,6 +1525,20 @@ export default function Chat() {
         </View>
       </Modal>
 
+      {/* Coaching Feedback Modal */}
+      {coachingFeedbackContext && (
+        <CoachingFeedbackModal
+          visible={showCoachingFeedbackModal}
+          onClose={() => {
+            setShowCoachingFeedbackModal(false)
+            setCoachingFeedbackContext(null)
+          }}
+          onSubmit={handleCoachingFeedback}
+          messageContext={coachingFeedbackContext}
+          messageId={coachingFeedbackContext.messageId}
+        />
+      )}
+
     </SafeAreaView>
   )
 }
@@ -1205,7 +1581,7 @@ const styles = StyleSheet.create({
     fontSize: ds.typography.fontSize.sm.size,
     color: ds.colors.text.secondary,
     fontFamily: ds.typography.fontFamily.mono,
-    marginTop: 4,
+    marginLeft: ds.spacing[4],
     opacity: 0.7,
   },
   mobileReflectionTitle: {
@@ -1652,6 +2028,7 @@ const styles = StyleSheet.create({
     fontWeight: '400',
   },
   inputContainer: {
+    position: 'relative',
     flexDirection: 'row',
     padding: 20,
     backgroundColor: '#FFFFFF',
@@ -1659,6 +2036,60 @@ const styles = StyleSheet.create({
     borderTopColor: '#E5E7EB',
     alignItems: 'flex-end',
     gap: 12,
+  },
+  slashCommandMenu: {
+    position: 'absolute',
+    bottom: '100%',
+    left: 20,
+    right: 20,
+    backgroundColor: '#FFFFFF',
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: ds.colors.neutral[200],
+    marginBottom: 8,
+    maxHeight: 200,
+    ...Platform.select({
+      web: {
+        boxShadow: '0 4px 6px -1px rgb(0 0 0 / 0.1), 0 2px 4px -2px rgb(0 0 0 / 0.1)',
+      },
+      default: {
+        shadowColor: '#000',
+        shadowOffset: { width: 0, height: 2 },
+        shadowOpacity: 0.1,
+        shadowRadius: 4,
+        elevation: 3,
+      },
+    }),
+  },
+  slashCommandItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: 12,
+    gap: 12,
+    borderBottomWidth: 1,
+    borderBottomColor: ds.colors.neutral[100],
+  },
+  slashCommandText: {
+    flex: 1,
+  },
+  slashCommandName: {
+    fontSize: 14,
+    fontWeight: ds.typography.fontWeight.semibold,
+    color: ds.colors.primary.main,
+    marginBottom: 2,
+  },
+  slashCommandDesc: {
+    fontSize: 12,
+    color: ds.colors.text.secondary,
+  },
+  slashCommandEmpty: {
+    padding: 16,
+    alignItems: 'center',
+  },
+  slashCommandEmptyText: {
+    fontSize: 13,
+    color: ds.colors.text.secondary,
+    fontStyle: 'italic',
   },
   input: {
     flex: 1,
@@ -1958,6 +2389,15 @@ const styles = StyleSheet.create({
     padding: 8,
     borderRadius: 16,
     backgroundColor: 'rgba(0, 0, 0, 0.1)',
+    zIndex: 1,
+  },
+  coachingButton: {
+    position: 'absolute',
+    bottom: 8,
+    right: 40,
+    padding: 8,
+    borderRadius: 16,
+    backgroundColor: ds.colors.primary.lightest,
     zIndex: 1,
   },
   responseTypeIndicator: {

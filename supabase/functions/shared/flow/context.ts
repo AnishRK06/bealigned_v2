@@ -7,17 +7,20 @@
 
 /**
  * Closure signals - user indicating they're done
+ *
+ * NOTE: Removed ambiguous phrases like "that's it" which can mean either:
+ * 1. Confirmation: "I've fully expressed the issue" (should advance)
+ * 2. Disengagement: "Stop asking" (should contain)
+ *
+ * We trust the AI to detect authentic disengagement vs task completion.
+ * Only detect CLEAR boundary-setting phrases here.
  */
 const CLOSURE_SIGNS = [
-  "that's it",
-  "that's it",
   "im done",
   "i'm done",
-  "nothing else",
-  "no more",
-  "that is all",
-  "thats all",
-  "that's all"
+  "leave me alone",
+  "stop asking",
+  "no more questions"
 ];
 
 /**

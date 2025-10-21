@@ -16,6 +16,25 @@ export type PhaseCfg = {
   allow_deepthink: boolean
   substate_order: string[] | null
   enabled: boolean
+  validation_keywords?: string[]  // Database-driven validation keywords
+  response_guidance?: string  // Database-driven AI guidance (from ai_guidance column)
+  phase_number?: number  // Phase number (1-7) from database
+  phase_header?: string  // Phase name/header from database (simple name)
+  phase_label?: string  // Full formatted phase label from DB (e.g. "🌊 PHASE 2: WHAT'S BENEATH THAT?")
+  phase_emoji?: string  // Phase emoji from DB (e.g. "🌊")
+}
+
+/**
+ * Map phase_number from phase_prompts to canonical phase keys
+ */
+const PHASE_NUMBER_TO_KEY: Record<number, string> = {
+  1: 'issue',
+  2: 'feelings',
+  3: 'why',
+  4: 'perspective',
+  5: 'options',
+  6: 'choose',
+  7: 'message'
 }
 
 /**
@@ -26,7 +45,7 @@ const CODE_DEFAULTS: Record<string, PhaseCfg> = {
   issue: {
     phase: 'issue',
     next_phase: 'feelings',
-    min_readiness_to_advance: 0.85,  // Raised to slow early phase jumps
+    min_readiness_to_advance: 0.55,  // Lower threshold for Phase 1 - advance when emotional weight + engagement detected
     max_reprompts: 2,
     allow_deepthink: false,
     substate_order: null,
@@ -89,54 +108,74 @@ const CODE_DEFAULTS: Record<string, PhaseCfg> = {
 }
 
 /**
- * Load flow configuration from database and merge with code defaults
+ * Load flow configuration from phase_prompts table and merge with code defaults
  *
  * @param supabaseClient - Supabase client with service role access
  * @returns Merged configuration map by phase
  */
 export async function loadFlowConfig(supabaseClient: SupabaseClient): Promise<Record<string, PhaseCfg>> {
   try {
-    const { data, error } = await supabaseClient
-      .from('flow_config')
-      .select('*')
+    const { data, error} = await supabaseClient
+      .from('phase_prompts')
+      .select('phase_number, phase_name, response_guidance, validation_keywords, phase_label, phase_emoji')
+      .order('phase_number')
 
     if (error) {
-      console.warn('⚠️ Failed to load flow_config from DB, using code defaults:', error.message)
-      return CODE_DEFAULTS
+      throw new Error(`❌ CRITICAL: Failed to load phase_prompts from database: ${error.message}`)
     }
 
     if (!data || data.length === 0) {
-      console.warn('⚠️ No flow_config rows found, using code defaults')
-      return CODE_DEFAULTS
+      throw new Error('❌ CRITICAL: No phase_prompts rows found in database. System requires database governance.')
     }
 
     // Start with code defaults, merge DB values
     const merged = { ...CODE_DEFAULTS }
 
     for (const row of data) {
-      // Skip disabled phases
-      if (!row.enabled) {
-        console.log(`🔒 Phase ${row.phase} is disabled in flow_config`)
+      // Map phase_number to canonical phase key
+      const phaseKey = PHASE_NUMBER_TO_KEY[row.phase_number]
+
+      if (!phaseKey) {
+        console.warn(`⚠️ Unknown phase_number: ${row.phase_number}, skipping`)
         continue
       }
 
-      // Merge DB row with code default for this phase
-      merged[row.phase] = {
-        phase: row.phase,
-        next_phase: row.next_phase,
-        min_readiness_to_advance: row.min_readiness_to_advance,
-        max_reprompts: row.max_reprompts,
-        allow_deepthink: row.allow_deepthink,
-        substate_order: row.substate_order,
-        enabled: row.enabled
+      // Get code default for this phase
+      const codeDefault = CODE_DEFAULTS[phaseKey]
+
+      if (!codeDefault) {
+        console.warn(`⚠️ No code default for phase: ${phaseKey}, skipping`)
+        continue
+      }
+
+      // Parse validation_keywords from JSONB
+      let validationKeywords: string[] = []
+      if (row.validation_keywords) {
+        if (Array.isArray(row.validation_keywords)) {
+          validationKeywords = row.validation_keywords
+        } else if (typeof row.validation_keywords === 'object') {
+          // JSONB might come as object, try to extract array
+          validationKeywords = Object.values(row.validation_keywords).filter(v => typeof v === 'string')
+        }
+      }
+
+      // Merge DB governance with code defaults
+      merged[phaseKey] = {
+        ...codeDefault,
+        validation_keywords: validationKeywords.length > 0 ? validationKeywords : undefined,
+        response_guidance: row.response_guidance || undefined,
+        phase_number: row.phase_number || undefined,
+        phase_header: row.phase_name || undefined,
+        phase_label: row.phase_label || undefined,
+        phase_emoji: row.phase_emoji || undefined
       }
     }
 
-    console.log(`✅ Loaded flow config for ${Object.keys(merged).length} phases`)
+    console.log(`✅ Loaded flow config for ${Object.keys(merged).length} phases from phase_prompts`)
     return merged
 
   } catch (err) {
-    console.error('❌ Exception loading flow_config:', err)
+    console.error('❌ Exception loading phase_prompts:', err)
     return CODE_DEFAULTS
   }
 }

@@ -20,6 +20,7 @@ import {
 } from './types.ts'
 import { buildSystemPrompt } from './governance.ts'
 import { selectPrompt, getTransitionPrompt } from './prompt-library.ts'
+import { loadAndValidateVersion } from '../shared/validation/index.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -83,24 +84,56 @@ serve(async (req) => {
     )
 
     const request = await req.json() as AIReflectionRequest
-    const { userInput, currentPhase, flowState, sessionId } = request
+    const { userInput, currentPhase, flowState, sessionId, chatVersion, model, temperature, max_tokens } = request
+
+    // Load version config and validate parameters
+    const { versionConfig, validatedParams } = await loadAndValidateVersion(
+      chatVersion || 2,
+      {
+        model: model,
+        temperature: temperature,
+        max_tokens: max_tokens
+      },
+      Deno.env.get('SUPABASE_URL')!,
+      Deno.env.get('SUPABASE_SERVICE_ROLE_KEY')!
+    )
+
+    console.log('🔒 Backend validation:', {
+      version: versionConfig.version,
+      validatedParams
+    })
 
     console.log(`🌊 Flow Engine v2 - Phase: ${currentPhase}, Readiness: ${flowState?.readiness || 0}`)
 
     // Initialize flow state if not provided
     const activeFlowState = flowState || initializeFlowState()
 
+    // 🚨 CRITICAL PREPROCESSOR: Force Phase 7 draft when user selects option in Phase 6
+    console.log(`🔍 Preprocessor check - currentPhase: "${currentPhase}", userInput: "${userInput.trim()}"`)
+    const isPhase6OptionSelection = currentPhase === 'options' && /^[123]$/.test(userInput.trim())
+    console.log(`🔍 isPhase6OptionSelection: ${isPhase6OptionSelection}`)
+
+    if (isPhase6OptionSelection) {
+      console.log(`🚨 PHASE 6 OPTION SELECTION DETECTED: User selected option ${userInput.trim()}`)
+      console.log('🚨 FORCING advancement to Phase 7 with message draft')
+    } else if (currentPhase === 'options') {
+      console.log(`⚠️ Phase is 'options' but userInput "${userInput.trim()}" doesn't match /^[123]$/`)
+    } else if (/^[123]$/.test(userInput.trim())) {
+      console.log(`⚠️ UserInput "${userInput.trim()}" matches number pattern but currentPhase is "${currentPhase}" not "options"`)
+    }
+
     // Build system prompt
     console.log('📋 Building system prompt from master governance...')
     const systemPrompt = buildSystemPrompt(
       currentPhase as FlowPhase,
       activeFlowState,
-      userInput
+      userInput,
+      isPhase6OptionSelection  // Pass the flag to force Phase 7 draft
     )
 
     console.log('🤖 Calling OpenAI with readiness-based prompting...')
 
-    // Generate AI response
+    // Generate AI response using validated parameters
     const openaiResponse = await fetch('https://api.openai.com/v1/chat/completions', {
       method: 'POST',
       headers: {
@@ -108,7 +141,7 @@ serve(async (req) => {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        model: 'gpt-4o',
+        model: validatedParams.model,
         messages: [
           {
             role: 'system',
@@ -123,8 +156,8 @@ serve(async (req) => {
             content: userInput
           }
         ],
-        temperature: 0.7,  // Lower temp for better instruction-following (was 0.9)
-        max_tokens: 1500,  // Increased to ensure Phase 6 options complete
+        temperature: validatedParams.temperature,
+        max_tokens: validatedParams.max_tokens,
         top_p: 0.95
       })
     })

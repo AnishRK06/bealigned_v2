@@ -18,7 +18,7 @@ const YES_NO_PATTERNS = [
   /should i/i,
   /^do you want (?:me )?to/i, // Must be at start of sentence to avoid matching "What do you want to..."
   /are you ready to/i,
-  /can i help you (?:with|to)/i,
+  /\bcan\s+i\s+help\s+you\s+(?:with|to)/i, // More specific - only matches "can I help you" (first person)
   /shall i/i,
   /does (?:this|that) (?:sound|look|feel|work)/i,
   /is (?:this|that) (?:good|okay|alright)/i,
@@ -65,13 +65,39 @@ const DEFAULT_YES_NO: QuickReplyButton[] = [
 /**
  * Detects if a message warrants quick reply buttons
  * @param content The message content to analyze
+ * @param currentStep Current phase/step (1-7), used to disable quick replies for certain phases
  * @returns Quick reply button configuration or null
  */
-export function detectQuickReplies(content: string): QuickReplyButton[] | null {
+export function detectQuickReplies(content: string, currentStep?: number): QuickReplyButton[] | null {
   if (!content) return null
+
+  // DISABLE quick replies for Phase 4 (Co-parent's Shoes) - let user respond naturally
+  if (currentStep === 4) {
+    return null
+  }
 
   // Normalize content for pattern matching
   const normalizedContent = content.toLowerCase()
+
+  // SAFEGUARD: Don't show yes/no buttons for open-ended questions
+  // These are Phase 1-2 exploration questions that need narrative responses
+  const openEndedPatterns = [
+    /what (does|do|did|is|are|was|were|would|could|can)/i,
+    /how (does|do|did|is|are|was|were|would|could|can)/i,
+    /why (does|do|did|is|are|was|were|would|could|can)/i,
+    /tell me (about|more)/i,
+    /describe/i,
+    /walk me through/i,
+  ]
+
+  const isOpenEnded = openEndedPatterns.some(pattern => pattern.test(content))
+  if (isOpenEnded) {
+    // Exception: numbered options should still show buttons even if they contain "what"
+    const hasNumberedOptions = /\b1[).]\s+.+\b2[).]\s+.+\b3[).]/i.test(content)
+    if (!hasNumberedOptions) {
+      return null
+    }
+  }
 
   // PRIORITY: Check for Phase 6 numbered options pattern
   // Pattern: "1) ... 2) ... 3) ..." or "1. ... 2. ... 3. ..."

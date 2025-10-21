@@ -27,12 +27,12 @@ export default function AdminLayout() {
       console.log('Admin Layout: User found:', user.email)
       const { data: profile } = await supabase
         .from('profiles')
-        .select('role')
+        .select('user_type')
         .eq('id', user.id)
         .single()
 
-      console.log('Admin Layout: Profile role:', profile?.role)
-      if (profile?.role === 'admin') {
+      console.log('Admin Layout: Profile user_type:', profile?.user_type)
+      if (profile?.user_type === 'admin' || profile?.user_type === 'super_admin') {
         console.log('Admin Layout: User is admin, granting access')
         setIsAdmin(true)
       } else {

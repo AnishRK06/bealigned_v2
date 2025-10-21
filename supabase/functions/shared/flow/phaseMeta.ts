@@ -22,47 +22,47 @@ export const PHASE_META: Record<string, PhaseMeta | PhaseAlias> = {
   issue: {
     num: 1,
     key: "issue",
-    label: "Phase 1 · Let's Name It",
+    label: "🌿 **PHASE 1:** *LET'S NAME IT*",
     emoji: "🌿"
   },
   feelings: {
     num: 2,
     key: "feelings",
-    label: "Phase 2 · What's Beneath That",
+    label: "🌊 **PHASE 2:** *WHAT'S BENEATH THAT?*",
     emoji: "🌊"
   },
   why: {
     num: 3,
     key: "why",
-    label: "Phase 3 · Why This Matters",
-    emoji: "🌞"
+    label: "💫 **PHASE 3:** *YOUR WHY*",
+    emoji: "💫"
   },
-  shoes: {
+  coparent: {
     num: 4,
-    key: "shoes",
-    label: "Phase 4 · Step Into Your Co-Parent's Shoes",
-    emoji: "🥿"
+    key: "coparent",
+    label: "👥 **PHASE 4:** *STEP INTO YOUR CO-PARENT'S SHOES*",
+    emoji: "👥"
   },
-  // Backwards-compatibility alias ONLY (deprecated - use shoes)
+  // Backwards-compatibility alias ONLY (deprecated - use coparent)
   perspective: {
-    aliasOf: "shoes"
+    aliasOf: "coparent"
   },
   child: {
     num: 5,
     key: "child",
-    label: "Phase 5 · See Through Your Child's Eyes",
+    label: "👶 **PHASE 5:** *SEE THROUGH YOUR CHILD'S EYES*",
     emoji: "👶"
   },
   choose: {
     num: 6,
     key: "choose",
-    label: "Phase 6 · Choose Small Next Steps",
+    label: "🧭 **PHASE 6:** *EXPLORE ALIGNED OPTIONS*",
     emoji: "🧭"
   },
   message: {
     num: 7,
     key: "message",
-    label: "Phase 7 · Co-Author Your CLEAR Message",
+    label: "🕊️ **PHASE 7:** *CHOOSE + COMMUNICATE*",
     emoji: "🕊️"
   }
 } as const;

@@ -221,11 +221,18 @@ CREATE INDEX IF NOT EXISTS idx_aiq_session ON aligned_insights_queue(session_id)
 CREATE INDEX IF NOT EXISTS idx_aiq_due_at ON aligned_insights_queue(due_at) WHERE status = 'pending';
 
 -- Add foreign key to reflection_sessions
-ALTER TABLE aligned_insights_queue
-  ADD CONSTRAINT fk_aiq_session
-  FOREIGN KEY (session_id)
-  REFERENCES reflection_sessions(id)
-  ON DELETE CASCADE;
+DO $$
+BEGIN
+  IF NOT EXISTS (
+    SELECT 1 FROM pg_constraint WHERE conname = 'fk_aiq_session'
+  ) THEN
+    ALTER TABLE aligned_insights_queue
+      ADD CONSTRAINT fk_aiq_session
+      FOREIGN KEY (session_id)
+      REFERENCES reflection_sessions(id)
+      ON DELETE CASCADE;
+  END IF;
+END $$;
 
 -- =============================================================================
 -- RLS Policies for Deep Think Queue
@@ -234,6 +241,7 @@ ALTER TABLE aligned_insights_queue
 ALTER TABLE aligned_insights_queue ENABLE ROW LEVEL SECURITY;
 
 -- Users can read their own queue items
+DROP POLICY IF EXISTS "Users can view own insights queue" ON aligned_insights_queue;
 CREATE POLICY "Users can view own insights queue"
   ON aligned_insights_queue
   FOR SELECT
@@ -244,6 +252,7 @@ CREATE POLICY "Users can view own insights queue"
   );
 
 -- Users can insert their own queue items
+DROP POLICY IF EXISTS "Users can create insights requests" ON aligned_insights_queue;
 CREATE POLICY "Users can create insights requests"
   ON aligned_insights_queue
   FOR INSERT
@@ -254,6 +263,7 @@ CREATE POLICY "Users can create insights requests"
   );
 
 -- Admins can update queue items
+DROP POLICY IF EXISTS "Admins can update insights queue" ON aligned_insights_queue;
 CREATE POLICY "Admins can update insights queue"
   ON aligned_insights_queue
   FOR UPDATE

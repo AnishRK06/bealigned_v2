@@ -34,12 +34,12 @@ class TrainingService {
 
     const { data: profile } = await supabase
       .from('profiles')
-      .select('role')
+      .select('user_type')
       .eq('id', userData.user.id)
       .single()
 
     // Only admins can provide training feedback
-    if (profile?.role !== 'admin') return
+    if (profile?.user_type !== 'admin' && profile?.user_type !== 'super_admin') return
 
     const fullFeedback: TrainingFeedback = {
       ...feedback,
@@ -125,11 +125,11 @@ class TrainingService {
 
     const { data: profile } = await supabase
       .from('profiles')
-      .select('role')
+      .select('user_type')
       .eq('id', userData.user.id)
       .single()
 
-    return profile?.role === 'admin'
+    return profile?.user_type === 'admin' || profile?.user_type === 'super_admin'
   }
 
   // Get feedback history for a specific message

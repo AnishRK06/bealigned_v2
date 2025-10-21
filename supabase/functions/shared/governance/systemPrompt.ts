@@ -70,12 +70,21 @@ export function getPhaseGuidance(ctx: SystemPromptContext): string {
 ## Phase 1: Name It
 
 Help user name the situation clearly without judgment.
-- Warm validation using varied acknowledgments (avoid "You showed up" repetition)
-- Open exploration: "What's sticking with you?"
-- No fixing, just naming
-- Look for: Clarity about the situation, initial emotional acknowledgment
+
+**CRITICAL: PHASE 1 IS NAMING, NOT FEELINGS**
+- NEVER ask about feelings, emotions, or "what's coming up for you" in Phase 1
+- FORBIDDEN: "what feelings", "how does that feel", "what's coming up", "what emotions"
+- Phase 1 is purely descriptive - help them NAME the situation
+- Only AFTER they name it can you move to feelings (Phase 2)
+
+**VERB CONSTRAINTS FOR PHASE 1:**
+- FORBIDDEN VERBS: "explore", "unpack", "dive", "look deeper", "dig", "process", "work through"
+- Phase 1 is about NAMING, not EXPLORING
+- Use instead: "name", "notice", "describe", "say more", "tell me"
+- Example: "What's the situation that's sticking with you?" NOT "Let's explore what's happening"
 
 **CONTAINMENT BEFORE PROGRESSION:**
+- Turn 1 MUST use containment language (warm acknowledgment, no emotional probing)
 - If the user signals completion ("that's it", "nothing more", "I am done"), contain and do not invite depth
 - Use a containment bridge when moving toward Phase 2:
   Examples:
@@ -98,6 +107,18 @@ Readiness signals:
 ## Phase 2: What's Beneath
 
 Explore feelings beneath the surface with gentle, conversational language.
+
+**SOFT ADVANCE LOGIC - Phase 2 has lower threshold than other phases:**
+- Advance to Phase 3 (Why) when:
+  • User has named ANY emotion (even surface-level like "angry" or "frustrated")
+  • User shows purpose language ("for my kid", "because", "matters")
+  • Emotional intensity is clear (even if not fully differentiated)
+- Do NOT require:
+  • Perfect emotional differentiation (anger → hurt)
+  • Body location identification
+  • Multiple turns of emotional exploration
+- Phase 2 is about NOTICING emotions, not perfecting emotional literacy
+- If user names a feeling AND shows why it matters, that's ENOUGH to advance
 
 **HONORING BOUNDARIES - If user declines exploration ("no," "not now," "I'm good"):**
 - Contain instead of re-inviting
@@ -133,9 +154,9 @@ Explore feelings beneath the surface with gentle, conversational language.
 - Use sparingly - only when it serves the reflection
 
 Readiness signals:
-- User has identified emotions beyond surface (anger → hurt, frustration → fear)
-- Some self-awareness emerging
-- Willing to explore "what's beneath"
+- User has identified ANY emotion (surface or deep)
+- User shows purpose language or "why it matters"
+- Emotional intensity is present (even if not fully differentiated)
 `;
 
     case 'why':
@@ -254,22 +275,40 @@ Continue guiding the reflection process with warmth and clarity.
 
 /**
  * Compose complete system prompt with governance + phase guidance + retrieval context
+ *
+ * @param ctx - Phase context
+ * @param retrievedContext - Retrieved guidance bullets from v3_vector.flows
+ * @param dbGuidance - REQUIRED database-driven governance from phase_prompts.response_guidance
  */
 export function composeSystemPrompt(
   ctx: SystemPromptContext,
-  retrievedContext: Array<{ content: string; source: string; steward?: string; score: number }> = []
+  retrievedContext: Array<{ content: string; source: string; steward?: string; score: number }> = [],
+  dbGuidance?: string
 ): string {
-  let prompt = getBaseGovernance() + '\n' + getPhaseGuidance(ctx);
+  // REQUIRE database guidance - no fallbacks
+  if (!dbGuidance) {
+    throw new Error(`❌ Database governance (response_guidance) is required for phase: ${ctx.phase}. Check phase_prompts table.`);
+  }
+
+  let prompt = getBaseGovernance() + '\n';
+  prompt += `\n## Phase Guidance (Database-Driven)\n\n${dbGuidance}\n`;
 
   if (retrievedContext.length > 0) {
-    prompt += '\n\n## Retrieved Guidance (Assistive Context Only)\n\n';
+    prompt += '\n\n## Retrieved Guidance\n\n';
+    prompt += 'Use these prompts to guide your response tone and approach. You may:\n';
+    prompt += '- Use the language and phrasing from these prompts\n';
+    prompt += '- Combine elements from multiple prompts naturally\n';
+    prompt += '- Adapt the prompts to fit the specific user context\n';
+    prompt += '- Maintain the core tone and intent of the guidance\n\n';
+
     retrievedContext.forEach((item, idx) => {
       prompt += `[${idx + 1}] ${item.content}\n`;
       if (item.steward || item.source) {
         prompt += `   Source: ${item.source} | Steward: ${item.steward || 'unknown'} | Score: ${item.score.toFixed(3)}\n\n`;
       }
     });
-    prompt += '\nRemember: This context is assistive only. BeH2O principles and phase objectives take precedence.\n';
+
+    prompt += '\nBeH2O principles and phase objectives take precedence.\n';
   }
 
   return prompt;

@@ -3,8 +3,10 @@ import { supabase } from '../lib/supabase'
 import { checkPhaseCompletion, generateAIResponse } from '../lib/aiServiceKnowledgeBased'
 import { getRandomWelcomePrompt, getAIGeneratedWelcome } from '../lib/welcomePrompts'
 import { generateSimplePhase7Response, SimplePhase7Context } from '../lib/simplifiedPhase7'
+import { getChatFunctionName, getDefaultChatVersion } from '../lib/versionRouter'
 import { useRouter } from 'expo-router'
 import debug from '../lib/debugLogger'
+import { useAdmin } from '../contexts/AdminContext'
 
 // Helper function to convert phase number to phase name for chat-v2
 function getPhaseNameFromNumber(phaseNum: number): string {
@@ -43,12 +45,18 @@ export interface Message {
     isGreeting?: boolean
     isPhaseHeader?: boolean
     phase?: number
+    // Phase label metadata for UI display
+    phase_label?: string
+    phase_emoji?: string
+    phase_changed?: boolean
+    next_phase_hint?: string | null
   }
 }
 
 export interface ReflectionSession {
   id: string | null
   currentStep: number
+  chatVersion: number
   responses: Record<string, any>
   isComplete: boolean
   summary?: string
@@ -71,9 +79,9 @@ interface UseReflectionSessionReturn {
   session: ReflectionSession
   messages: Message[]
   sendMessage: (content: string) => Promise<void>
-  startSession: () => Promise<void>
-  createNewSession: () => Promise<void>
-  startNewSession: () => Promise<void>
+  startSession: (preferredVersion?: number) => Promise<void>
+  createNewSession: (preferredVersion?: number) => Promise<void>
+  startNewSession: (preferredVersion?: number) => Promise<void>
   resetSession: () => void
   updateMessages: (updater: (prevMessages: Message[]) => Message[]) => void
   loading: boolean
@@ -92,14 +100,16 @@ export function useReflectionSession(
   phases?: any[]
 ): UseReflectionSessionReturn {
   const router = useRouter()
+  const { isActualAdmin, adminViewEnabled } = useAdmin()
   const [session, setSession] = useState<ReflectionSession>({
     id: null,
     currentStep: 1,
+    chatVersion: 3, // Default to v3
     responses: {},
     isComplete: false,
     threadId: null
   })
-  
+
   const [messages, setMessages] = useState<Message[]>([])
   const [isTyping, setIsTyping] = useState(false)
   const [isPhaseTransitioning, setIsPhaseTransitioning] = useState(false)
@@ -119,11 +129,14 @@ export function useReflectionSession(
       const { data: { user } } = await supabase.auth.getUser()
       if (!user) return false
 
+      // Use the current user's ID
+      const effectiveUserId = user.id
+
       // Check if user has already completed their first reflection
       const { data: profile } = await supabase
         .from('profiles')
         .select('first_reflection_completed_at')
-        .eq('id', user.id)
+        .eq('id', effectiveUserId)
         .single()
 
       if (profile && !profile.first_reflection_completed_at) {
@@ -133,7 +146,7 @@ export function useReflectionSession(
         const { error } = await supabase
           .from('profiles')
           .update({ first_reflection_completed_at: now })
-          .eq('id', user.id)
+          .eq('id', effectiveUserId)
 
         if (error) {
           console.error('Error updating first reflection completion:', error)
@@ -159,6 +172,7 @@ export function useReflectionSession(
 
   // Load or create session when sessionId changes (including initial mount)
   useEffect(() => {
+    console.log('🔍 useReflectionSession mount/update:', { sessionId, hasSession: !!session.id })
     if (sessionId) {
       loadSpecificSession(sessionId)
     } else {
@@ -168,25 +182,71 @@ export function useReflectionSession(
   }, [sessionId])
 
   const loadOrCreateSession = async () => {
+    console.log('🔍 loadOrCreateSession called')
     try {
       const { data: { user } } = await supabase.auth.getUser()
-      if (!user) return
+      if (!user) {
+        console.error('❌ No user found in loadOrCreateSession')
+        return
+      }
+
+      console.log('✅ User found:', user.id)
+
+      // Use the current user's ID
+      const effectiveUserId = user.id
 
       // Check for existing incomplete session
-      const { data: existingSessions } = await supabase
+      const { data: existingSessions, error: sessionError } = await supabase
         .from('reflection_sessions')
         .select('*')
-        .eq('owner_id', user.id)
+        .eq('owner_id', effectiveUserId)
         .eq('status', 'in_progress')
         .order('created_at', { ascending: false })
         .limit(1)
 
+      if (sessionError) {
+        console.error('❌ Error checking for existing sessions:', sessionError)
+      }
+
+      console.log('🔍 Existing sessions found:', existingSessions?.length || 0)
+
       if (existingSessions && existingSessions.length > 0) {
         // Load existing session
         const existingSession = existingSessions[0]
+        const chatVersion = existingSession.chat_version ?? (await getDefaultChatVersion())
+
+        // Load messages for this session first to check if it has any
+        const { data: messages, error: messagesError } = await supabase
+          .from('reflection_messages')
+          .select('*')
+          .eq('session_id', existingSession.id)
+          .order('created_at', { ascending: true })
+
+        if (messagesError) {
+          console.error('❌ Error loading messages:', messagesError)
+        }
+
+        console.log('📨 Loaded messages for existing session:', messages?.length || 0)
+
+        // If the session has no messages, it's essentially empty - start fresh instead
+        if (!messages || messages.length === 0) {
+          console.log('⚠️ Existing session has no messages, starting fresh session instead')
+          // Delete the empty session
+          await supabase
+            .from('reflection_sessions')
+            .delete()
+            .eq('id', existingSession.id)
+
+          // Start a new session
+          await startSession()
+          return
+        }
+
+        // Session has messages, load it normally
         setSession({
           id: existingSession.id,
           currentStep: existingSession.current_step || 1,
+          chatVersion,
           responses: existingSession.step_data || {},
           isComplete: existingSession.status === 'completed',
           threadId: existingSession.thread_id || null,
@@ -198,29 +258,21 @@ export function useReflectionSession(
             conversationHistory: []
           }
         })
-        
-        // Load messages for this session
-        const { data: messages } = await supabase
-          .from('reflection_messages')
-          .select('*')
-          .eq('session_id', existingSession.id)
-          .order('created_at', { ascending: true })
-        
-        if (messages) {
-          setMessages(messages.map(m => ({
-            id: m.id,
-            role: m.role as 'user' | 'assistant',
-            content: m.content,
-            timestamp: new Date(m.created_at),
-            metadata: m.metadata
-          })))
-        }
+
+        setMessages(messages.map(m => ({
+          id: m.id,
+          role: m.role as 'user' | 'assistant',
+          content: m.content,
+          timestamp: new Date(m.created_at),
+          metadata: m.metadata
+        })))
       } else {
         // Start new session automatically
+        console.log('🚀 No existing sessions, calling startSession()')
         await startSession()
       }
     } catch (error) {
-      console.error('Error loading session:', error)
+      console.error('❌ Error in loadOrCreateSession:', error)
     }
   }
 
@@ -229,30 +281,55 @@ export function useReflectionSession(
       const { data: { user } } = await supabase.auth.getUser()
       if (!user) return
 
+      // Use the current user's ID
+      const effectiveUserId = user.id
+
+      console.log('🔍 loadSpecificSession called:', {
+        sessionId: specificSessionId,
+        userId: user.id,
+        effectiveUserId,
+        isActualAdmin,
+        adminViewEnabled
+      })
+
       // Load the specific session
-      const { data: sessionData } = await supabase
+      const { data: sessionData, error: sessionError } = await supabase
         .from('reflection_sessions')
         .select('*')
         .eq('id', specificSessionId)
-        .eq('owner_id', user.id)
+        .eq('owner_id', effectiveUserId)
         .single()
 
+      if (sessionError) {
+        console.error('❌ Error loading specific session:', sessionError)
+        console.error('   Query params:', { sessionId: specificSessionId, owner_id: effectiveUserId })
+      }
+
       if (sessionData) {
+        console.log('✅ Session data loaded:', sessionData.id, 'step:', sessionData.current_step)
         setSession({
           id: sessionData.id,
           currentStep: sessionData.current_step || 1,
+          chatVersion: sessionData.chat_version ?? 2,
           responses: sessionData.step_data || {},
           isComplete: sessionData.status === 'completed',
           threadId: sessionData.thread_id || null
         })
-        
+
         // Load messages for this specific session
-        const { data: messages } = await supabase
+        console.log('🔍 Loading messages for session:', specificSessionId)
+        const { data: messages, error: messagesError } = await supabase
           .from('reflection_messages')
           .select('*')
           .eq('session_id', specificSessionId)
           .order('created_at', { ascending: true })
-        
+
+        if (messagesError) {
+          console.error('❌ Error loading messages:', messagesError)
+        }
+
+        console.log('📨 Messages loaded:', messages?.length || 0, 'messages')
+
         if (messages) {
           setMessages(messages.map(m => ({
             id: m.id,
@@ -264,6 +341,8 @@ export function useReflectionSession(
         } else {
           setMessages([])
         }
+      } else {
+        console.warn('⚠️ No session data found for ID:', specificSessionId)
       }
     } catch (error) {
       console.error('Error loading specific session:', error)
@@ -276,11 +355,11 @@ export function useReflectionSession(
       try {
         const { data } = await supabase
           .from('profiles')
-          .select('role')
+          .select('user_type')
           .eq('id', user.id)
           .single()
-        
-        setIsAdmin(data?.role === 'admin')
+
+        setIsAdmin(data?.user_type === 'admin' || data?.user_type === 'super_admin')
       } catch (error) {
         // If profiles table doesn't exist or user doesn't have access, assume not admin
         debug.log('Admin check failed, assuming non-admin user')
@@ -293,6 +372,7 @@ export function useReflectionSession(
     setSession({
       id: null,
       currentStep: 1,
+      chatVersion: 3, // Default to v3
       responses: {},
       isComplete: false,
       threadId: null
@@ -301,59 +381,82 @@ export function useReflectionSession(
     setError(null)
   }, [])
 
-  const startSession = async () => {
+  const startSession = async (preferredVersion?: number) => {
+    console.log('🚀 startSession called, preferredVersion:', preferredVersion)
     // Prevent duplicate session creation
     if (isCreatingSession) {
       debug.session('🚫 Session creation already in progress, skipping...')
+      console.log('🚫 Session creation already in progress, skipping...')
       return
     }
 
     try {
+      console.log('📝 Setting isCreatingSession=true, loading=true')
       setIsCreatingSession(true)
       setLoading(true)
       setError(null)
-      
+
       const { data: { user } } = await supabase.auth.getUser()
-      if (!user) throw new Error('Please sign in to start a session')
-      
+      if (!user) {
+        console.error('❌ No user in startSession')
+        throw new Error('Please sign in to start a session')
+      }
+      console.log('✅ User authenticated in startSession:', user.id)
+
+      // Use the current user's ID
+      const effectiveUserId = user.id
+
+
+      // Use preferred version if provided, otherwise get default from database
+      const defaultVersion = preferredVersion ?? (await getDefaultChatVersion())
+      debug.session(`📌 Creating new session with version ${defaultVersion}${preferredVersion ? ' (user selected)' : ' (default)'}`)
+
       // Create new session in database
       const { data, error: sessionError } = await supabase
         .from('reflection_sessions')
         .insert({
-          owner_id: user.id,
+          owner_id: effectiveUserId,
+          chat_version: defaultVersion,
           current_step: 1,
           step_data: {},
           status: 'in_progress'
         })
         .select()
         .single()
-      
+
       if (sessionError) throw sessionError
-      
+
       setSession({
         id: data.id,
         currentStep: 1,
+        chatVersion: data.chat_version || defaultVersion,
         responses: {},
         isComplete: false,
         threadId: null
       })
       
       // Generate natural Phase 1 greeting using enhanced BeH2O-powered welcome system
+      console.log('🎯 Generating Phase 1 greeting...')
       debug.session('🎯 Using enhanced BeH2O welcome system...')
 
       // Try AI-generated welcome with BeH2O methodology first
       let greetingContent
       try {
+        console.log('🔄 Attempting AI-generated welcome...')
         greetingContent = await getAIGeneratedWelcome()
+        console.log('✅ AI welcome succeeded:', greetingContent?.substring(0, 100))
         debug.ai('✅ AI welcome generation succeeded:', greetingContent?.substring(0, 100))
       } catch (welcomeError) {
         console.warn('⚠️ AI welcome generation failed, using fallback:', welcomeError)
         greetingContent = getRandomWelcomePrompt()
+        console.log('✅ Using fallback welcome:', greetingContent?.substring(0, 100))
         debug.ai('✅ Using fallback welcome:', greetingContent?.substring(0, 100))
       }
 
+      console.log('🔍 DEBUG: Enhanced welcome content =', greetingContent)
       debug.log('🔍 DEBUG: Enhanced welcome content =', greetingContent)
       const phase1 = phases?.[0] || { title: "PHASE 1: LET'S NAME IT" } // Database-driven fallback
+      console.log('🔍 DEBUG: Phase 1 title =', phase1.title)
       debug.phase('🔍 DEBUG: Phase 1 title =', phase1.title)
 
       // Check if this is actually AI-generated or a static fallback
@@ -401,11 +504,20 @@ export function useReflectionSession(
           responseType // 🟢 AI-generated or 🔴 fallback
         }
       }
+      console.log('📝 Created phase1Message:', {
+        id: phase1Message.id,
+        content: phase1Message.content.substring(0, 100),
+        metadata: phase1Message.metadata
+      })
       debug.ai('🔍 DEBUG: Final greeting message with response type:', responseType)
       debug.chat('🔍 DEBUG: Final greeting content =', phase1Message.content)
 
+      console.log('💾 Setting messages state with greeting...')
       setMessages([phase1Message])
+
+      console.log('💾 Saving greeting message to database...')
       await saveMessage(data.id, phase1Message)
+      console.log('✅ Greeting message saved!')
       
       // Notify parent component to add new session to local history immediately
       if (options?.onSessionUpdated) {
@@ -418,8 +530,12 @@ export function useReflectionSession(
         })
       }
     } catch (err) {
+      console.error('❌ ERROR in startSession:', err)
+      console.error('❌ Error message:', err.message)
+      console.error('❌ Error stack:', err.stack)
       setError(err.message)
     } finally {
+      console.log('🔄 Setting loading=false, isCreatingSession=false')
       setLoading(false)
       setIsCreatingSession(false)
     }
@@ -441,12 +557,15 @@ export function useReflectionSession(
     const { data: { user } } = await supabase.auth.getUser()
     if (!user) return
 
+    // Use the current user's ID
+    const effectiveUserId = user.id
+
     try {
       const { data, error } = await supabase
         .from('reflection_messages')
         .insert({
           session_id: sessionId,
-          owner_id: user.id,
+          owner_id: effectiveUserId,
           role: message.role,
           content: message.content,
           metadata: message.metadata || {}
@@ -666,11 +785,12 @@ export function useReflectionSession(
       // Using default preferences since we're sending simplified requests
       const userPreferences = { showPhasePrompts: false, autoAdvanceSteps: true }
 
-      // Use chat-v2 (Flow Engine) as default
-      debug.ai('🎯 Using chat-v2 (Flow Engine with readiness-based progression)')
+      // Get the correct function name based on session's chat version
+      const functionName = await getChatFunctionName(session.chatVersion ?? 2)
+      debug.ai(`🎯 Using ${functionName} (version ${session.chatVersion ?? 2}) with readiness-based progression`)
 
-      // chat-v2: Flow Engine with readiness scoring
-      const response = await supabase.functions.invoke('chat-v2', {
+      // Invoke version-specific chat function
+      const response = await supabase.functions.invoke(functionName, {
         body: {
           userInput: input,
           currentPhase: getPhaseNameFromNumber(session.currentStep),
@@ -681,7 +801,8 @@ export function useReflectionSession(
             lastResponse: "",
             conversationHistory: []
           },
-          sessionId: session.id
+          sessionId: session.id,
+          chatVersion: session.chatVersion ?? 2  // Include version for backend validation
         }
       })
 
@@ -753,6 +874,14 @@ export function useReflectionSession(
       const aiContent = data.content || data.response
       const phaseAdvanced = data.phase_advanced || false
 
+      console.log('🔍 DEBUG: Processing chat-v3 response:', {
+        hasDataContent: !!data.content,
+        hasDataResponse: !!data.response,
+        aiContentLength: aiContent?.length || 0,
+        aiContentPreview: aiContent?.substring(0, 100) || 'EMPTY',
+        phaseAdvanced
+      })
+
       // Convert phase names to numbers for UI (chat-v2 uses names like 'feelings', UI uses numbers like 2)
       const currentPhaseFromResponse = typeof data.current_phase === 'string'
         ? getPhaseNumberFromName(data.current_phase)
@@ -772,7 +901,12 @@ export function useReflectionSession(
           phase_status: data.phase_status,
           phase_advanced: phaseAdvanced,
           original_phase: data.original_phase,
-          next_phase: nextPhase
+          next_phase: nextPhase,
+          // Phase metadata for UI display
+          phase_label: data.phase_label,
+          phase_emoji: data.phase_emoji,
+          phase_changed: data.phase_changed,
+          next_phase_hint: data.next_phase_hint
         }
       }
 
@@ -782,6 +916,17 @@ export function useReflectionSession(
         current_phase: data.current_phase,
         next_phase: nextPhase,
         phase_status: data.phase_status
+      })
+
+      console.log('🔍 DEBUG: Chat-v3 response data for phase header check:', {
+        phase_label: data.phase_label,
+        phase_emoji: data.phase_emoji,
+        phase_advanced: data.phase_advanced,
+        phase_changed: data.phase_changed,
+        current_phase: data.current_phase,
+        next_phase: nextPhase,
+        hasPhaseData: !!data.phase_data,
+        phaseDataTitle: data.phase_data?.title
       })
 
       // Hide typing indicator
@@ -795,7 +940,9 @@ export function useReflectionSession(
         phase_status: data.phase_status
       })
 
-      // Add AI response FIRST (phase completion affirmation)
+      // Add AI response (but only if NOT advancing to new phase - we'll combine with header if advancing)
+      const shouldCombineWithHeader = phaseAdvanced && (data.phase_label || data.phase_data?.title)
+
       const assistantMessage: Message = {
         id: (Date.now() + 1).toString(),
         role: 'assistant',
@@ -812,8 +959,11 @@ export function useReflectionSession(
         }
       }
 
-      setMessages(prev => [...prev, assistantMessage])
-      await saveMessage(session.id!, assistantMessage)
+      // Only add the assistant message if we're NOT going to combine it with phase header
+      if (!shouldCombineWithHeader) {
+        setMessages(prev => [...prev, assistantMessage])
+        await saveMessage(session.id!, assistantMessage)
+      }
 
       // Check if phase is complete - pass full messages with metadata including current response
       const allMessages = [...messagesToUse, assistantMessage]
@@ -889,85 +1039,74 @@ export function useReflectionSession(
         // Generate combined phase header + opening content (like Phase 1 pattern)
         // ONLY when phase actually advanced
         debug.phase('🔍 Phase advancement check:', {
-          hasTitle: !!data.phase_data?.title,
+          hasPhaseLabel: !!data.phase_label,
+          hasPhaseData: !!data.phase_data?.title,
           phaseAdvanced: data.phase_advanced,
+          phase_label: data.phase_label,
           title: data.phase_data?.title
         })
 
-        if (data.phase_data?.title && data.phase_advanced) {
-          debug.phase('✅ Generating combined phase header + opening for Phase', nextPhase)
+        console.log('🔍 PHASE HEADER CHECK:', {
+          condition1_hasLabel: !!(data.phase_label || data.phase_data?.title),
+          condition2_phaseAdvanced: data.phase_advanced,
+          willShowHeader: !!(data.phase_label || data.phase_data?.title) && data.phase_advanced,
+          nextPhase,
+          sessionCurrentStep: session.currentStep
+        })
+
+        // Check for phase_label (chat-v3) OR phase_data.title (legacy)
+        if ((data.phase_label || data.phase_data?.title) && data.phase_advanced) {
+          const phaseTitle = data.phase_label || data.phase_data?.title
+          debug.phase('✅ Adding combined phase header + content for Phase', nextPhase, 'with title:', phaseTitle)
 
           // Show phase transition indicator
           setIsPhaseTransitioning(true)
 
-          // Generate phase opening content first
-          setTimeout(async () => {
-            try {
-              // Build contextual phase opening request based on user's journey so far
-              // Use allMessages (current state) instead of stale messages variable
-              const recentUserMessages = allMessages
-                .filter(m => m.role === 'user')
-                .slice(-2)
-                .map(m => m.content)
-                .join(' ')
+          // Add combined header + AI's transition message immediately (like Phase 1)
+          try {
+            // Combine phase header with the AI's response content
+            const aiContentText = aiResponse.content || ''
+            const combinedContent = `**${phaseTitle}**\n\n${aiContentText}`
 
-              const contextualRequest = `Based on what the user has shared (${recentUserMessages.substring(0, 150)}...), provide a warm, personalized opening for Phase ${nextPhase} that connects to their specific situation and invites them to explore this phase's focus.`
+            console.log('🔍 DEBUG: Combining phase header with content:', {
+              phaseTitle,
+              aiContentLength: aiContentText.length,
+              aiContentPreview: aiContentText.substring(0, 100),
+              combinedLength: combinedContent.length
+            })
 
-              const openingResponse = await generateAIResponse(
-                contextualRequest,
-                nextPhase,
-                allMessages.slice(-5), // Recent context including current exchange
-                { sessionId: session.id }
-              )
-
-              if (openingResponse.content) {
-                // Create single combined message (header + content)
-                const combinedPhaseMessage: Message = {
-                  id: `phase-${nextPhase}-combined-${Date.now()}`,
-                  role: 'assistant',
-                  content: `**${data.phase_data.title}**\n\n${openingResponse.content}`,
-                  timestamp: new Date(),
-                  metadata: {
-                    isPhaseHeader: true,
-                    phase: nextPhase,
-                    functionUsed: 'chat',
-                    isCombinedPhaseMessage: true
-                  }
-                }
-
-                debug.phase('📋 Adding combined phase message:', {
-                  phase: nextPhase,
-                  headerTitle: data.phase_data.title,
-                  hasContent: !!openingResponse.content
-                })
-
-                setMessages(prev => [...prev, combinedPhaseMessage])
-                await saveMessage(session.id!, combinedPhaseMessage)
-              } else {
-                console.warn('⚠️ No opening content generated for Phase', nextPhase)
+            const phaseHeaderMessage: Message = {
+              id: `phase-header-${nextPhase}-${Date.now()}`,
+              role: 'assistant',
+              content: combinedContent,
+              timestamp: new Date(),
+              metadata: {
+                isPhaseHeader: true,
+                phase: nextPhase,
+                phase_label: data.phase_label,
+                phase_emoji: data.phase_emoji,
+                functionUsed: 'chat',
+                isCombinedPhaseMessage: true
               }
-            } catch (error) {
-              console.error('❌ Failed to generate combined phase message:', error)
-
-              // Fallback: Add header-only message
-              const fallbackHeaderMessage: Message = {
-                id: `phase-header-${nextPhase}-${Date.now()}`,
-                role: 'assistant',
-                content: `**${data.phase_data.title}**`,
-                timestamp: new Date(),
-                metadata: {
-                  isPhaseHeader: true,
-                  phase: nextPhase,
-                  functionUsed: 'chat'
-                }
-              }
-              setMessages(prev => [...prev, fallbackHeaderMessage])
-              await saveMessage(session.id!, fallbackHeaderMessage)
-            } finally {
-              // Hide phase transition indicator
-              setIsPhaseTransitioning(false)
             }
-          }, 100) // Small delay to ensure proper ordering
+
+            debug.phase('📋 Adding combined phase header + content:', {
+              phase: nextPhase,
+              headerTitle: phaseTitle,
+              phase_label: data.phase_label,
+              phase_emoji: data.phase_emoji,
+              hasContent: !!aiResponse.content,
+              contentLength: aiContentText.length
+            })
+
+            setMessages(prev => [...prev, phaseHeaderMessage])
+            await saveMessage(session.id!, phaseHeaderMessage)
+          } catch (error) {
+            console.error('❌ Failed to add phase header:', error)
+          } finally {
+            // Hide phase transition indicator
+            setIsPhaseTransitioning(false)
+          }
         }
       } else if (session.currentStep === 7 && nextPhase >= 7) {
         // Session complete - add comprehensive Phase 7 completion sequence
@@ -1048,7 +1187,7 @@ export function useReflectionSession(
 
 
   // Function to start a completely new session (clears everything first)
-  const startNewSession = async () => {
+  const startNewSession = async (preferredVersion?: number) => {
     try {
       // First, mark any existing session as completed
       if (session.id) {
@@ -1057,19 +1196,19 @@ export function useReflectionSession(
           .update({ status: 'completed' })
           .eq('id', session.id)
       }
-      
+
       // Reset the session state completely
       resetSession()
-      
-      // Start a fresh session
-      await startSession()
+
+      // Start a fresh session with preferred version
+      await startSession(preferredVersion)
     } catch (error) {
       console.error('Error starting new session:', error)
       setError('Failed to start new session')
     }
   }
 
-  // Alias functions for compatibility  
+  // Alias functions for compatibility
   const createNewSession = startSession
   
   const updateMessages = useCallback((updater: (prevMessages: Message[]) => Message[]) => {

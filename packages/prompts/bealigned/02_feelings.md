@@ -50,10 +50,20 @@ Direct question, often with helpful reframe:
 - Long emotion processing
 
 ## Completion Criteria
-Phase 2 is complete when the user has identified emotions beyond the surface level. Look for:
-- Movement from surface (anger, frustration) to deeper (hurt, fear, grief)
+Phase 2 is complete when the user has identified emotions beyond the surface level AND confirms this is their core emotion.
+
+Look for:
+- Movement from surface (anger, frustration) to deeper (hurt, fear, grief, failure, inadequacy)
 - Recognition of emotional complexity
 - Genuine emotional insight, even if brief
+
+**CRITICAL - Recognizing Confirmation vs Resistance:**
+- When user confirms their emotion ("That's really it", "That's it", "Exactly", "Yes"), this signals COMPLETION, not resistance
+- If they've identified a root emotion (failure, inadequacy, loss, fear, grief) and confirm it, ADVANCE to Phase 3
+- Do NOT interpret confirmation as capacity limit or desire to stop
+- Confirmation = readiness to explore the "why" behind the emotion
+
+**When user confirms:** Advance to Phase 3 by bridging - acknowledge the emotion and ask what it's protecting or why it matters so much.
 
 ## Gold Standard Examples
 

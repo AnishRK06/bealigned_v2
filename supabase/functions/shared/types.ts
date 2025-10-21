@@ -34,7 +34,12 @@ export interface FlowState {
     content: string
     readiness?: number
     timestamp: string
+    phase?: string
   }>
+  // Adaptive nudge system tracking
+  nudge_level?: Record<string, number>  // Track nudge tier (0-3) per phase
+  prompt_classes_history?: Record<string, string[]>  // Track last used prompt classes per phase to prevent repeats
+  last_used_snippet_ids?: string[]  // Track recently used snippet IDs for diversity
 }
 
 export interface AIReflectionRequest {

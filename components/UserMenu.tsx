@@ -43,8 +43,24 @@ export default function UserMenu({ user }: UserMenuProps) {
 
       if (error) {
         console.error('Error loading profile:', error)
-      } else if (profileData) {
-        setProfile(profileData)
+      }
+
+      // Get the user's most recent active session to show current chat version
+      const { data: sessionData } = await supabase
+        .from('reflection_sessions')
+        .select('chat_version')
+        .eq('owner_id', user.id)
+        .eq('status', 'in_progress')
+        .order('created_at', { ascending: false })
+        .limit(1)
+        .single()
+
+      // Combine profile and session data
+      if (profileData) {
+        setProfile({
+          ...profileData,
+          active_chat_version: sessionData?.chat_version || 3 // Default to v3 if no active session
+        })
       }
 
       // Determine admin status from profile data or email
@@ -200,12 +216,20 @@ export default function UserMenu({ user }: UserMenuProps) {
                 <View style={styles.userDetails}>
                   <Text style={styles.userName}>{getDisplayName()}</Text>
                   <Text style={styles.userEmail}>{user?.email}</Text>
-                  {isAdmin && (
-                    <View style={styles.roleBadge}>
-                      <Ionicons name="shield-checkmark" size={14} color={ds.colors.primary.main} />
-                      <Text style={styles.roleText}>Admin</Text>
+                  <View style={styles.badgeContainer}>
+                    {/* Chat Version Badge - shown for all users */}
+                    <View style={styles.versionBadge}>
+                      <Ionicons name="chatbubbles" size={12} color={ds.colors.text.secondary} />
+                      <Text style={styles.versionText}>Chat v{profile?.active_chat_version || 3}</Text>
                     </View>
-                  )}
+                    {/* Admin Badge - shown only for admins */}
+                    {isAdmin && (
+                      <View style={styles.roleBadge}>
+                        <Ionicons name="shield-checkmark" size={14} color={ds.colors.primary.main} />
+                        <Text style={styles.roleText}>Admin</Text>
+                      </View>
+                    )}
+                  </View>
                 </View>
               </View>
 
@@ -434,6 +458,27 @@ const styles = StyleSheet.create({
     fontFamily: ds.typography.fontFamily.base,
     marginBottom: ds.spacing[2],
   },
+  badgeContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: ds.spacing[2],
+    flexWrap: 'wrap',
+  },
+  versionBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    backgroundColor: ds.colors.neutral[100],
+    paddingHorizontal: ds.spacing[2],
+    paddingVertical: ds.spacing[1],
+    borderRadius: ds.borderRadius.md,
+    gap: ds.spacing[1],
+  },
+  versionText: {
+    fontSize: ds.typography.fontSize.xs.size,
+    color: ds.colors.text.secondary,
+    fontWeight: ds.typography.fontWeight.medium,
+    fontFamily: ds.typography.fontFamily.base,
+  },
   roleBadge: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -441,7 +486,6 @@ const styles = StyleSheet.create({
     paddingHorizontal: ds.spacing[2],
     paddingVertical: ds.spacing[1],
     borderRadius: ds.borderRadius.md,
-    alignSelf: 'flex-start',
     gap: ds.spacing[1],
   },
   roleText: {

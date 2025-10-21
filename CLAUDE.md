@@ -61,42 +61,78 @@ Phase 1 was using overly prescriptive phrases (e.g., "Say exactly: 'Thanks for n
 
 ---
 
-### Current System Architecture (Updated September 25, 2025)
-**Status:** Vector DB system was removed/lost - now running on direct OpenAI + hardcoded governance
+### Current System Architecture (Updated October 21, 2025)
+**Status:** ✅ **chat-v2 ACTIVE** - GPT-based governance (1,537 lines from BeAligned Beta Lite GPT)
 
-**Current Architecture:**
+**CRITICAL DISCOVERY - October 21, 2025:**
 
-1. **AI Behavior Control** - `supabase/functions/chat/index.ts`
-   - Hardcoded BeH2O® principles (lines 63-67)
-   - Phase completion criteria (lines 83-92)
-   - JSON response format enforcement
-   - **This is the ONLY active source controlling AI behavior**
+After testing both systems, we discovered:
 
-2. **Frontend UI Display** - `lib/chat.ts`
-   - Phase titles with updated emojis and italic formatting
-   - Phase 5 now uses 👶 (baby emoji) instead of 👁️
-   - All phases formatted as: "🔥 **PHASE X:** *Phase Description*"
-   - **Used ONLY for frontend display, NOT for AI behavior**
+❌ **chat-v3 DOES NOT WORK** - Vector database contains WRONG Phase 1 pattern
+- Vector DB says: "Thank + no follow-up questions in Phase 1"
+- GPT actually does: "Distillation + neutral reframing + questions"
+- chat-v3 has minimal governance (~200 lines) and relies on broken vector content
+- Result: Produces responses that violate BeH2O principles
 
-3. **Database Tables Currently Active:**
-   - `phase_prompts` - Database-driven per-phase guidance (exists but functionality uncertain)
-   - `speakers` - Unknown purpose
-   - ❌ **Vector tables missing:** `bealigned_content`, `bealigned_content_chunks`
+✅ **chat-v2 IS CORRECT** - Contains complete GPT governance
+- 1,537 lines of detailed BeH2O patterns directly from GPT instructions
+- Self-contained, doesn't rely on vector database
+- Includes all GPT patterns: distillation, stuck detection, co-authoring, rhythm
+- **This is the production system and should remain active**
+
+**Current Architecture (chat-v2):**
+
+1. **Governance Source** - `supabase/functions/chat-v2/governance.ts` (1,537 lines)
+   - Based on `assets/master/instructions.md` (GPT operational instructions)
+   - Based on `assets/master/governance.md` (flow engine governance)
+   - Based on `assets/master/knowledge.md` (BeH2O® principles)
+   - Based on `assets/master/heartbeat.md` (The Heartbeat philosophy)
+
+2. **Governance Structure:**
+   - **CORE_GOVERNANCE** (192 lines): Heartbeat, BeH2O principles, voice/tone, anti-drift, presence over progression
+   - **PHASE_GUIDANCE** (1,173 lines): Detailed phase-by-phase patterns
+     - Phase 1: 174 lines (stuck detection, overwhelm protocol, distillation approach, GPT examples)
+     - Phase 2: 135 lines (co-authoring emotions, invitational language, attunement)
+     - Phase 3: 101 lines (co-authoring why, powerful language)
+     - Phase 4: 155 lines (perspective-taking, breakthrough recognition)
+     - Phase 5: 92 lines (child perspective, compassionate reading)
+     - Phase 6: 196 lines (option synthesis, relational over procedural)
+     - Phase 7: 290 lines (CLEAR framework, co-authoring, soft landing)
+
+3. **Key Phase 1 Patterns (The Distillation Approach):**
+   ```
+   When user shares situation:
+   1. Acknowledge effort
+   2. NAME the feelings you hear
+   3. Mirror with "You've named it. Here's what I'm hearing:"
+   4. Reframe in NEUTRAL language (Third Side application)
+   5. DISTILL FIRST, then ask questions
+   ```
 
 **Key Files:**
-- `supabase/functions/chat/index.ts` - **PRIMARY** AI system instructions (ACTIVE)
-- `lib/chat.ts` - Frontend display data only (ACTIVE)
-- `app/(tabs)/chat.tsx` - Chat UI using REFLECTION_STEPS for display
+- `supabase/functions/chat-v2/governance.ts` - **PRIMARY** governance (1,537 lines)
+- `supabase/functions/chat-v2/index.ts` - Flow engine using governance
+- `lib/versionRouter.ts` - Database-driven version routing (v2 is_default = true)
 
-**Architecture Gap Identified:**
-- **Vector knowledge system is missing** - no BeH2O content retrieval
-- **All governance is hardcoded** in Edge Function system prompt
-- **No semantic content enhancement** - running on direct OpenAI only
+**Why chat-v2 Works:**
+- ✅ Complete GPT governance self-contained in code
+- ✅ All BeH2O patterns directly from GPT instructions
+- ✅ Includes stuck detection, overwhelm protocol, breakthrough recognition
+- ✅ Mirror → Validate → Invite → Transition rhythm
+- ✅ Conversational intelligence over rigid rules
+- ✅ "Guide, don't tell" philosophy embedded throughout
 
-**Current Governance Structure:**
-- **Cross-phase governance:** Hardcoded in `chat/index.ts` (BeH2O principles, completion criteria)
-- **Per-phase guidance:** Database `phase_prompts` table (ai_guidance field)
-- **UI display:** Frontend `lib/chat.ts` (titles, descriptions, help text)
+**Why chat-v3 Fails:**
+- ❌ Minimal governance (~200 lines) relies on vector retrieval
+- ❌ Vector database has WRONG Phase 1 pattern
+- ❌ Missing critical GPT patterns (distillation, stuck detection, etc.)
+- ❌ Cannot produce GPT-quality responses without correct vector content
+
+**Vector Database Status:**
+- `bealigned_content`: 13 documents exist
+- `bealigned_content_chunks`: 563 chunks exist
+- **Problem:** Content reflects incorrect Phase 1 methodology
+- **DO NOT USE** until vector content is corrected to match chat-v2 governance
 
 ## CONVERSATIONAL INTELLIGENCE & GOVERNANCE APPROACH
 
@@ -221,7 +257,39 @@ npx expo r -c
 
 **Remember:** The goal is not to replicate the GPT through code, but to create an environment where AI + vector content can naturally produce GPT-aligned responses.
 - just because you can't access the databae doesn't mean you should make stuff up - trying fixing the db connection issue anytime you can't connect and we would benefit from directly access db content
-- i prefer to enter sql updates directly in console
+- **Database Updates:** Use Supabase CLI (`npx supabase`) to apply migrations and execute SQL directly. Prefer CLI over manual console entry.
+
+## DATABASE CONNECTION
+
+### Direct PostgreSQL Access
+**Connection Method:** Use `psql` with credentials from `.env` file
+
+**Working Connection String:**
+```bash
+PGPASSWORD=<SUPABASE_DB_PASSWORD from .env> psql -h db.oohrdabehxzzwdmpmcfv.supabase.co -p 5432 -d postgres -U postgres
+```
+
+**Quick Test Query:**
+```bash
+PGPASSWORD=YyHRGvAWqlnwjTEA psql -h db.oohrdabehxzzwdmpmcfv.supabase.co -p 5432 -d postgres -U postgres -c "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = 'public';"
+```
+
+**Connection Details:**
+- **Host:** `db.oohrdabehxzzwdmpmcfv.supabase.co` (direct database, NOT pooler)
+- **Port:** `5432` (standard PostgreSQL port)
+- **Database:** `postgres`
+- **User:** `postgres`
+- **Password:** Retrieved from `SUPABASE_DB_PASSWORD` in `.env` file
+
+**Why Direct Host (Not Pooler):**
+- The pooler endpoint (`aws-0-us-west-1.pooler.supabase.com:6543`) returns "Tenant or user not found" errors
+- Direct database connection via `db.oohrdabehxzzwdmpmcfv.supabase.co` works reliably
+
+**Usage Notes:**
+- Always use `PGPASSWORD` environment variable for password (avoids interactive prompt)
+- Use `-c` flag for single queries, or omit for interactive session
+- Connection confirmed working as of October 21, 2025
 - StandardModal object should be used for the creation of all new modals
 - never use precise chat examples as the trigger for phase advancement - they can be used as examples but not precise or near precise matching - we must program this to be guided not directed
 - if ever in doubt about the governance for this project, refer to the .md files in assets/master in this project folder
+- **CRITICAL SQL RULE:** Always escape apostrophes in PostgreSQL strings by doubling them ('It''s' not 'It's'). See SQL_CODING_STANDARDS.md for complete reference. NEVER write SQL INSERT statements without checking for unescaped apostrophes first.

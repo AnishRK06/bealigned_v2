@@ -120,26 +120,35 @@ export async function getVersionConfig(version: number): Promise<ChatVersionRow 
 }
 
 /**
- * Get the default chat version from database
+ * Get the default chat version for the current user from their profile
  *
- * @returns The default version number (falls back to 2 if not found)
+ * @returns The user's default version number (falls back to v3 if not found)
  */
 export async function getDefaultChatVersion(): Promise<number> {
   try {
+    // Get current user
+    const { data: { user } } = await supabase.auth.getUser()
+
+    if (!user) {
+      console.warn('⚠️ No user logged in, using v3 default')
+      return 3
+    }
+
+    // Get user's default_chat_version from profile
     const { data, error } = await supabase
-      .from('chat_versions')
-      .select('version')
-      .eq('is_default', true)
+      .from('profiles')
+      .select('default_chat_version')
+      .eq('id', user.id)
       .single()
 
     if (error || !data) {
-      console.warn('⚠️ No default version set, using v2')
-      return 2
+      console.warn('⚠️ No user profile found, using v3 default')
+      return 3
     }
 
-    return data.version
+    return data.default_chat_version ?? 3
   } catch (err) {
-    console.error('❌ Error fetching default version:', err)
-    return 2 // Safe fallback
+    console.error('❌ Error fetching user default version:', err)
+    return 3 // Safe fallback to v3
   }
 }

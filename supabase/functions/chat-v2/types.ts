@@ -44,6 +44,11 @@ export interface AIReflectionRequest {
   flowState: FlowState
   sessionId: string
   sessionContext?: Record<string, any>
+  // Version routing parameters (optional, validated server-side)
+  chatVersion?: number
+  model?: string
+  temperature?: number
+  max_tokens?: number
 }
 
 export interface AIReflectionResponse {

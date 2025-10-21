@@ -41,6 +41,9 @@ import {
 } from '../shared/flow/composer.ts'
 import { composeSystemPrompt as composeGovernancePrompt } from '../shared/governance/systemPrompt.ts'
 import { canonicalPhaseKey } from '../shared/flow/phaseMeta.ts'
+// v3.1 Hybrid imports
+import { scoreDepth, detectValidationKeywords, readyToAdvance, getPromptStrategy } from '../shared/flow/depth.ts'
+import { retrieveGuidanceBullets, retrievePromptsByFamily, detectEmotionalLanguage } from '../shared/flow/guidance.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -49,29 +52,19 @@ const corsHeaders = {
 }
 
 /**
- * Phase label and emoji mapping
+ * Get phase label from database config (database-driven)
+ * Falls back to generic label if not in config
  */
-function phaseToLabel(p: string): string {
-  const map: Record<string, string> = {
-    issue: "🌿 Phase 1 · Let's Name It",
-    feelings: "🌊 Phase 2 · What's Beneath That",
-    why: "🌞 Phase 3 · Why This Matters",
-    perspective: "🌤️ Phase 4 · Perspective",
-    options: "🍃 Phase 5 · Options",
-    choose: "🌱 Phase 6 · Choose",
-    message: "🕊️ Phase 7 · Expression"
-  }
-  return map[p] ?? `Phase · ${p}`
+function getPhaseLabel(phaseKey: string, flowCfg: Record<string, any>): string {
+  return flowCfg[phaseKey]?.phase_label || `PHASE: ${phaseKey.toUpperCase()}`
 }
 
-const phaseEmojiMap: Record<string, string> = {
-  issue: "🌿",
-  feelings: "🌊",
-  why: "🌞",
-  perspective: "🌤️",
-  options: "🍃",
-  choose: "🌱",
-  message: "🕊️"
+/**
+ * Get phase emoji from database config (database-driven)
+ * Falls back to generic emoji if not in config
+ */
+function getPhaseEmoji(phaseKey: string, flowCfg: Record<string, any>): string {
+  return flowCfg[phaseKey]?.phase_emoji || "❖"
 }
 
 /**
@@ -456,9 +449,13 @@ serve(async (req) => {
             content: generateContainmentMessage({ chosenOption: 'deepthink' }),
             phase: phaseKey,
             current_phase: phaseKey,
+            phase_number: phaseCfg.phase_number,
+            phase_key: phaseKey,
+            phase_header: phaseCfg.phase_header,
+            advance_reason: 'none',
             substate: 'deepthink',
-            phase_label: phaseToLabel(phaseKey),
-            phase_emoji: phaseEmojiMap[phaseKey] ?? "❖",
+            phase_label: getPhaseLabel(phaseKey, flowCfg),
+            phase_emoji: getPhaseEmoji(phaseKey, flowCfg),
             phase_changed,
             next_phase_hint: null,
             mode: 'deepthink_pending',
@@ -478,7 +475,7 @@ serve(async (req) => {
             turn_index: flowState?.conversationHistory?.length || 0,
             phase: phaseKey,
             substate: 'deepthink',
-            phase_emoji: phaseEmojiMap[phaseKey] ?? null,
+            phase_emoji: getPhaseEmoji(phaseKey, flowCfg),
             user_input: userInput,
             ai_response: response.content,
             decision: 'offer_deepthink',
@@ -510,9 +507,13 @@ serve(async (req) => {
           content: offerMessage,
           phase: phaseKey,
           current_phase: phaseKey,
+          phase_number: phaseCfg.phase_number,
+          phase_key: phaseKey,
+          phase_header: phaseCfg.phase_header,
+          advance_reason: 'none',
           substate: 'option',
-          phase_label: phaseToLabel(phaseKey),
-          phase_emoji: phaseEmojiMap[phaseKey] ?? "❖",
+          phase_label: getPhaseLabel(phaseKey, flowCfg),
+          phase_emoji: getPhaseEmoji(phaseKey, flowCfg),
           phase_changed,
           next_phase_hint: null,
           decision: 'offer_deepthink',
@@ -531,7 +532,7 @@ serve(async (req) => {
           turn_index: flowState?.conversationHistory?.length || 0,
           phase: phaseKey,
           substate: 'option',
-          phase_emoji: phaseEmojiMap[phaseKey] ?? null,
+          phase_emoji: getPhaseEmoji(phaseKey, flowCfg),
           user_input: userInput,
           ai_response: response.content,
           decision: 'offer_deepthink',
@@ -608,9 +609,13 @@ serve(async (req) => {
         content: aiResponse.content || '',
         phase: phaseKey,
         current_phase: targetPhase,
+        phase_number: phaseCfg.phase_number,
+        phase_key: phaseKey,
+        phase_header: phaseCfg.phase_header,
+        advance_reason: phase7Complete ? 'phase7_complete' : 'none',
         substate: nextSubstate,
-        phase_label: phaseToLabel(targetPhase),
-        phase_emoji: phaseEmojiMap[targetPhase] ?? "❖",
+        phase_label: getPhaseLabel(targetPhase, flowCfg),
+        phase_emoji: getPhaseEmoji(targetPhase, flowCfg),
         phase_changed,
         next_phase_hint: phase7Complete ? null : phaseCfg.next_phase,
         phase_advanced: phase7Complete,
@@ -639,7 +644,7 @@ serve(async (req) => {
         turn_index: flowState?.conversationHistory?.length || 0,
         phase: phaseKey,
         substate,
-        phase_emoji: phaseEmojiMap[phaseKey] ?? null,
+        phase_emoji: getPhaseEmoji(phaseKey, flowCfg),
         user_input: userInput,
         ai_response: response.content,
         readiness: response.readiness,
@@ -665,139 +670,217 @@ serve(async (req) => {
     }
 
     // ==================================================================
-    // PHASES 1-6 HANDLING - DATA-DRIVEN
+    // PHASES 1-6 HANDLING - v3.1 HYBRID (AI-LED, DB-GUIDED)
     // ==================================================================
 
-    // Detect context signals
-    const userSaidClosure = phaseKey === 'issue' ? detectClosure(userInput) : false
-    const feelingNamed = phaseKey === 'feelings' ? detectFeelingNamed(userInput) : false
-    const hasRecentChildCue = phaseKey === 'feelings' ? hasRecentChildImpactCue(
-      flowState?.conversationHistory || [],
-      3
-    ) : false
-    const needsBridge = needsPhaseBridge(phaseKey, prevPhase)
-    const needsNudge = shouldOfferChildImpactNudge(
-      phaseKey,
-      feelingNamed,
-      flowState?.readiness || 0,
-      hasRecentChildCue
-    )
+    // Calculate depth score
+    const turnsInPhase = (flowState?.conversationHistory || []).filter(
+      (m: any) => m.role === 'user' && m.phase === phaseKey
+    ).length
 
-    console.log(`🎯 Context: closure=${userSaidClosure}, feelingNamed=${feelingNamed}, needsBridge=${needsBridge}, needsNudge=${needsNudge}`)
+    // Extract nudge state for adaptive prompting
+    const nudgeLevel = flowState?.nudge_level?.[phaseKey] ?? 0
+    const lastUsedIds = flowState?.last_used_snippet_ids ?? []
 
-    // Single retrieval call - get all flow snippets
-    // The retrieval function should query v3_vector.flows with kind, phase, tags filters
-    // For now, we'll construct a mock response showing the structure
-    // In production, this would call: await supabase.rpc('v3_flows_search', {...})
+    const depthScore = scoreDepth({
+      turnsInPhase,
+      userInput,
+      conversationHistory: flowState?.conversationHistory || [],
+      currentPhase: phaseKey,
+      validationKeywords: phaseCfg.validation_keywords
+    })
 
-    const retrievedFlows: FlowSnippet[] = []  // Placeholder - needs actual retrieval implementation
+    console.log(`📊 Depth: ${depthScore.toFixed(2)} | Turns in phase: ${turnsInPhase}`)
+    console.log(`🎯 Nudge: level=${nudgeLevel} turns=${turnsInPhase}`)
 
-    // TODO: Implement actual retrieval from v3_vector.flows
-    // const { data: flowsData } = await supabaseClient
-    //   .from('v3_vector.flows')
-    //   .select('*')
-    //   .eq('status', 'approved')
-    //   .eq('phase', phaseKey)
-    //   .or(`kind.in.(ack,bridge,contain,prompt,nudge)`)
-    //
-    // Convert to FlowSnippet format and apply light boosts
-    // const retrievedFlows = flowsData.map(item => ({
-    //   id: item.id,
-    //   content: item.content,
-    //   kind: item.kind,
-    //   phase: item.phase,
-    //   weight: item.weight,
-    //   vars: item.vars,
-    //   tags: item.tags,
-    //   steward: item.steward,
-    //   score: calculateScore(item, {phase: phaseKey, userSaidClosure})
-    // }))
+    // Get prompt strategy (opening/shallow/deep)
+    const promptStrategy = getPromptStrategy(depthScore)
 
-    // Compose response from retrieved snippets
-    const composerContext: ComposerContext = {
-      phase: phaseKey,
-      userSaidClosure,
-      needsBridge,
-      needsNudge,
-      childName: extractChildName(flowState),
-      lastFeelingNamed: extractLastFeeling(flowState)
+    console.log(`📋 Strategy: ${promptStrategy.level} (${promptStrategy.usePrompt})`)
+
+    // ==================================================================
+    // PHASE 1 & 2 SPECIAL HANDLING - Bridge vs Nudge Separation
+    // ==================================================================
+
+    let phaseMemory = flowState?.phase_memory || {}
+    let useBridgePrompt = false
+    let selectedFamily = null
+
+    if (phaseKey === 'issue') {
+      // Phase 1: ALWAYS use containment on Turn 1, then check for bridge signals
+      const emotionDetection = detectEmotionalLanguage(userInput)
+
+      // CRITICAL: Turn 1 in Phase 1 must ALWAYS be containment (p1_contain)
+      // Only consider bridge on Turn 2+ when emotional language is present
+      if (turnsInPhase === 0) {
+        // First turn in Phase 1 - ALWAYS contain, never bridge
+        selectedFamily = 'p1_contain'
+        console.log(`🌿 Phase 1 Turn 1: Using containment (p1_contain)`)
+
+        // Store issue summary for phase memory
+        if (!phaseMemory.issue) {
+          phaseMemory.issue = {
+            oneLine: userInput.slice(0, 200),
+            emotionCategory: emotionDetection.emotionCategory
+          }
+        }
+      } else if (emotionDetection.hasEmotionalLanguage && turnsInPhase >= 2) {
+        // Turn 2+: User has shown emotional language - use bridge prompt
+        useBridgePrompt = true
+        selectedFamily = 'bridge_issue_to_feelings'
+        console.log(`🌉 Phase 1 Bridge detected (Turn ${turnsInPhase + 1}): emotion=${emotionDetection.emotionCategory}, words=[${emotionDetection.matchedWords.join(', ')}]`)
+      } else {
+        // Turn 2+: Stay in Phase 1 - use nudge prompts based on tier
+        const tierFamilies = [
+          'p1_grounding_recap',   // Tier 0: Grounding
+          'p1_distill_choices',   // Tier 1: Distillation
+          'p1_sentence_stem',     // Tier 2: Sentence stems
+          'issue_deepen_tier_0'   // Tier 3: Deepen
+        ]
+        selectedFamily = tierFamilies[Math.min(nudgeLevel, tierFamilies.length - 1)]
+        console.log(`🎯 Phase 1 Nudge (Turn ${turnsInPhase + 1}): tier=${nudgeLevel}, family=${selectedFamily}`)
+      }
+    } else if (phaseKey === 'feelings') {
+      // Phase 2: Check if ready for Phase 2→3 bridge
+      const hasNamedFeeling = /\b(angry|hurt|sad|scared|anxious|frustrated|worried|afraid)\b/i.test(userInput)
+      const hasPurposeLanguage = /\b(for (my|our) (kid|child|son|daughter)|because|matters|important|care)\b/i.test(userInput)
+
+      if (hasPurposeLanguage && turnsInPhase >= 2) {
+        // User naturally moved into "why it matters" - use bridge prompt
+        useBridgePrompt = true
+        selectedFamily = 'bridge_feelings_to_why'
+        console.log(`🌉 Phase 2 Bridge detected: purpose language found`)
+
+        // Store feelings summary for phase memory
+        if (!phaseMemory.feelings) {
+          phaseMemory.feelings = {
+            namedEmotion: hasNamedFeeling ? userInput.match(/\b(angry|hurt|sad|scared|anxious|frustrated|worried|afraid)\b/i)?.[0] : 'emotion',
+            intensity: detectEmotionalIntensity(userInput)
+          }
+        }
+      } else {
+        // Stay in Phase 2 - use tier-based emotional exploration
+        const tierFamilies = [
+          'p2_feel_tier_0',   // Tier 0: Name the feeling
+          'p2_feel_tier_1',   // Tier 1: Locate in body
+          'p2_feel_tier_2',   // Tier 2: Differentiate emotions
+          'p2_feel_tier_3'    // Tier 3: Scale and name precisely
+        ]
+        selectedFamily = tierFamilies[Math.min(nudgeLevel, tierFamilies.length - 1)]
+        console.log(`🎯 Phase 2 Nudge: tier=${nudgeLevel}, family=${selectedFamily}`)
+      }
     }
 
-    const composed = compose(retrievedFlows, composerContext)
+    // Retrieve prompts by family if Phase 1 or 2
+    let guidance
+    if ((phaseKey === 'issue' || phaseKey === 'feelings') && selectedFamily) {
+      const familyPrompts = await retrievePromptsByFamily(
+        supabaseClient,
+        phaseKey,
+        selectedFamily,
+        3,  // Get 3 variants
+        lastUsedIds
+      )
 
-    console.log(`📝 Composed from snippets:`, composed.snippets_used)
-
-    // If we have composed content from DB, use it directly as the response
-    if (composed.content && composed.content.length > 10) {
-      // We have a data-driven response - calculate readiness and return
-
-      // Simple readiness calculation based on context
-      let readiness = flowState?.readiness || 0.3
-      if (userSaidClosure) readiness = Math.max(readiness, 0.8)
-      if (feelingNamed) readiness = Math.min(1.0, readiness + 0.15)
-
-      const forceAdvance = shouldForceAdvance(repromptCount, phaseCfg)
-      const phaseAdvanced = canAdvance(readiness, phaseCfg) || forceAdvance
-      const nextPhase = phaseAdvanced ? phaseCfg.next_phase : phaseKey
-      const phase_changed = prevPhase && prevPhase !== nextPhase
-
-      // Phase jump detection: Log if phase change happens within first 2 turns
-      const turnCount = flowState?.conversationHistory?.length || 0
-      const isEarlyPhaseJump = phase_changed && turnCount <= 2
-      if (isEarlyPhaseJump) {
-        console.log(`⚡ Early phase jump detected (data-driven): ${phaseKey} → ${nextPhase} at turn ${turnCount}`)
+      if (familyPrompts.length > 0) {
+        guidance = {
+          bullets: familyPrompts.map(p => p.content),
+          retrieved_ids: familyPrompts.map(p => p.id),
+          tags_used: [selectedFamily, ...familyPrompts[0]?.tags || []],
+          source: 'database'
+        }
+        console.log(`✅ Retrieved ${familyPrompts.length} prompts from family: ${selectedFamily}`)
+      } else {
+        // Fallback to standard guidance retrieval
+        guidance = await retrieveGuidanceBullets(
+          supabaseClient,
+          phaseKey,
+          depthScore,
+          nudgeLevel,
+          lastUsedIds
+        )
       }
+    } else {
+      // Standard guidance retrieval for other phases
+      guidance = await retrieveGuidanceBullets(
+        supabaseClient,
+        phaseKey,
+        depthScore,
+        nudgeLevel,
+        lastUsedIds
+      )
+    }
+
+    console.log(`💡 Guidance bullets: ${guidance.bullets.length} (source: ${guidance.source || 'database'})`)
+
+    // ==================================================================
+    // PHASE 1 TURN 1 BYPASS: Return database prompt directly (no OpenAI)
+    // ==================================================================
+
+    if (phaseKey === 'issue' && turnsInPhase === 0 && guidance.bullets.length > 0) {
+      // Phase 1, Turn 1: Return containment prompt directly from database
+      // This GUARANTEES proper containment without relying on OpenAI to follow instructions
+
+      const selectedPrompt = guidance.bullets[0] // Use first prompt from p1_contain family
+
+      console.log('🌿 Phase 1 Turn 1: Bypassing OpenAI, using database prompt directly')
+      console.log(`Selected prompt: "${selectedPrompt}"`)
 
       const response = {
-        content: composed.content,
+        content: selectedPrompt,
         phase: phaseKey,
-        current_phase: nextPhase,
-        phase_label: phaseToLabel(nextPhase),
-        phase_emoji: phaseEmojiMap[nextPhase] ?? "❖",
-        phase_changed,
-        next_phase_hint: phaseAdvanced ? null : phaseCfg.next_phase,
-        phase_advanced: phaseAdvanced,
-        readiness,
-        signals: {},
-        force_advanced: forceAdvance,
-        retrieved_ids: [],
+        current_phase: phaseKey,
+        phase_number: phaseCfg.phase_number,
+        phase_key: phaseKey,
+        phase_header: phaseCfg.phase_header,
+        advance_reason: 'none',
+        phase_label: getPhaseLabel(phaseKey, flowCfg),
+        phase_emoji: getPhaseEmoji(phaseKey, flowCfg),
+        phase_changed: false,
+        next_phase_hint: phaseCfg.next_phase,
+        phase_advanced: false,
+        readiness: 0.3, // Low readiness on Turn 1
+        signals: {
+          depth_score: 0.1,
+          validation_keywords_detected: [],
+          prompt_strategy: 'containment',
+          bypassed_openai: true
+        },
         flow_state: {
           ...flowState,
-          phase: nextPhase,
-          readiness,
-          repromptCount: phaseAdvanced ? 0 : repromptCount + 1
+          phase: phaseKey,
+          readiness: 0.3,
+          depth_score: 0.1,
+          repromptCount: 0,
+          nudge_level: {
+            ...(flowState?.nudge_level || {}),
+            [phaseKey]: 0
+          },
+          last_used_snippet_ids: guidance.retrieved_ids,
+          phase_memory: phaseMemory,
+          bridge_used: false,
+          selected_family: selectedFamily
         }
       }
 
-      // Write trace with snippet usage
+      // Log to conversation traces
       await supabaseClient.from('conversation_traces').insert({
         session_id: sessionId,
-        turn_index: flowState?.conversationHistory?.length || 0,
+        turn_index: 0,
         phase: phaseKey,
-        phase_emoji: phaseEmojiMap[phaseKey] ?? null,
+        phase_emoji: getPhaseEmoji(phaseKey, flowCfg),
         user_input: userInput,
-        ai_response: response.content,
-        readiness,
-        phase_advanced: phaseAdvanced,
-        next_phase: nextPhase,
-        force_advanced: forceAdvance,
-        reprompt_count: repromptCount,
-        decision: userSaidClosure ? 'contain' : (phaseAdvanced ? 'advance' : 'stay'),
-        retrieved_ids: [],
-        model: 'data-driven',
+        ai_response: selectedPrompt,
+        readiness: 0.3,
+        phase_advanced: false,
+        next_phase: phaseKey,
+        model: 'database-direct',
         metadata: {
-          data_driven: true,
-          snippets_used: composed.snippets_used,
-          user_said_closure: userSaidClosure,
-          feeling_named: feelingNamed,
-          child_impact_nudged: needsNudge,
-          ...(isEarlyPhaseJump ? {
-            phase_jump: {
-              from: phaseKey,
-              to: nextPhase,
-              turn_count: turnCount
-            }
-          } : {})
+          mode: 'phase1_turn1_bypass',
+          bypassed_openai: true,
+          prompt_family: selectedFamily,
+          guidance_bullets: guidance.bullets,
+          phase_memory: phaseMemory
         }
       })
 
@@ -810,29 +893,23 @@ serve(async (req) => {
       )
     }
 
-    // FALLBACK: If no composed content from DB, fall back to AI generation
-    // (This path should rarely execute once DB is populated)
-    console.log('⚠️ Fallback to AI generation - DB content insufficient')
+    // ==================================================================
+    // STANDARD OPENAI FLOW (Phase 1 Turn 2+, all other phases)
+    // ==================================================================
 
-    // Retrieval with phase-specific tags
-    const tags = [phaseKey, `phase${phaseKey}`]
-    const retrieved = await retrieveContext(
-      supabaseClient,
-      userInput,
-      phaseKey,
-      tags,
-      5
+    // Compose hybrid system prompt with database governance + guidance bullets
+    const systemPrompt = composeGovernancePrompt(
+      { phase: phaseKey },
+      guidance.bullets.map((bullet, idx) => ({
+        content: bullet,
+        source: 'v3_vector.flows',
+        score: 1.0 - (idx * 0.1)
+      })),
+      phaseCfg.response_guidance  // REQUIRED: Database governance from phase_prompts table
     )
 
-    const curated = filterAndBoostResults(retrieved, phaseKey, userSaidClosure, userInput)
-
-    console.log(`📚 Retrieved ${curated.length} approved items for ${phaseKey}`)
-
-    // Compose system prompt
-    const systemPrompt = composeSystemPrompt(phaseKey, phaseCfg, curated)
-
-    // Call OpenAI
-    console.log('🤖 Calling OpenAI...')
+    // Call OpenAI with hybrid system prompt
+    console.log('🤖 Calling OpenAI (v3.1 Hybrid)...')
 
     const openaiResponse = await fetch('https://api.openai.com/v1/chat/completions', {
       method: 'POST',
@@ -870,61 +947,99 @@ serve(async (req) => {
       console.error('Failed to parse AI response:', e)
       aiResponse = {
         content: "Let's continue exploring this together...",
-        readiness: 0.3
+        readiness: 0.3,
+        signals: {}
       }
     }
 
-    // Determine phase advancement
-    const readiness = aiResponse.readiness || 0.0
+    // Detect validation keywords in user input
+    const keywordCheck = detectValidationKeywords(
+      userInput,
+      phaseCfg.validation_keywords || []
+    )
+
+    console.log(`🔑 Keywords detected: ${keywordCheck.detected.join(', ') || 'none'}`)
+
+    // Calculate final readiness (depth + keyword boost)
+    let readiness = depthScore
+    if (keywordCheck.met) {
+      readiness = Math.min(1.0, readiness + 0.2)
+    }
+
+    // Check if ready to advance
     const forceAdvance = shouldForceAdvance(repromptCount, phaseCfg)
-    const phaseAdvanced = canAdvance(readiness, phaseCfg) || forceAdvance
+    const advanceDecision = readyToAdvance(
+      readiness,
+      keywordCheck.met,
+      phaseCfg.min_readiness_to_advance
+    )
+    const phaseAdvanced = advanceDecision.canAdvance || forceAdvance
+    const advanceReason = forceAdvance ? 'force_advance' : advanceDecision.reason
 
     const nextPhase = phaseAdvanced ? phaseCfg.next_phase : phaseKey
-    const phase_changed = phaseAdvanced && prevPhase !== nextPhase
+    const phase_changed = prevPhase && prevPhase !== nextPhase
 
-    // Phase jump detection: Log if phase change happens within first 2 turns
+    console.log(`📊 Readiness: ${readiness.toFixed(2)} | Threshold: ${phaseCfg.min_readiness_to_advance} | Advance: ${phaseAdvanced ? 'YES' : 'NO'} | Reason: ${advanceReason}`)
+
+    // Add details log for debugging
+    if (!keywordCheck.met && readiness < phaseCfg.min_readiness_to_advance) {
+      console.log(`   Details: depth=${depthScore.toFixed(2)} < ${phaseCfg.min_readiness_to_advance} or keywords=false`)
+    }
+
+    // Phase jump detection
     const turnCount = flowState?.conversationHistory?.length || 0
     const isEarlyPhaseJump = phase_changed && turnCount <= 2
     if (isEarlyPhaseJump) {
-      console.log(`⚡ Early phase jump detected: ${phaseKey} → ${nextPhase} at turn ${turnCount}`)
+      console.log(`⚡ Early phase jump detected (hybrid): ${phaseKey} → ${nextPhase} at turn ${turnCount}`)
     }
-
-    console.log(`📊 Readiness: ${readiness.toFixed(2)} | Threshold: ${phaseCfg.min_readiness_to_advance} | Reprompts: ${repromptCount}/${phaseCfg.max_reprompts}`)
-    console.log(`${phaseAdvanced ? '✅ Advancing' : '⏸️ Staying'} | Next: ${nextPhase}`)
 
     const response = {
       content: aiResponse.content || '',
       phase: phaseKey,
       current_phase: nextPhase,
-      phase_label: phaseToLabel(nextPhase),
-      phase_emoji: phaseEmojiMap[nextPhase] ?? "❖",
+      phase_number: phaseCfg.phase_number,
+      phase_key: phaseKey,
+      phase_header: phaseCfg.phase_header,
+      advance_reason: advanceReason,
+      phase_label: getPhaseLabel(nextPhase, flowCfg),
+      phase_emoji: getPhaseEmoji(nextPhase, flowCfg),
       phase_changed,
       next_phase_hint: phaseAdvanced ? null : phaseCfg.next_phase,
       phase_advanced: phaseAdvanced,
       readiness,
-      signals: aiResponse.signals || {},
+      signals: {
+        ...aiResponse.signals,
+        depth_score: depthScore,
+        validation_keywords_detected: keywordCheck.detected,
+        prompt_strategy: promptStrategy.level
+      },
       force_advanced: forceAdvance,
-      retrieved_ids: curated.map(r => ({
-        source: r.source,
-        id: r.id,
-        score: r.score,
-        steward: r.steward,
-        status: r.status
-      })),
       flow_state: {
         ...flowState,
         phase: nextPhase,
         readiness,
-        repromptCount: phaseAdvanced ? 0 : repromptCount + 1
+        depth_score: depthScore,
+        repromptCount: phaseAdvanced ? 0 : repromptCount + 1,
+        // Update nudge tracking
+        nudge_level: {
+          ...(flowState?.nudge_level || {}),
+          [phaseKey]: phaseAdvanced ? 0 : Math.min(3, nudgeLevel + 1)
+        },
+        last_used_snippet_ids: [...lastUsedIds, ...guidance.retrieved_ids].slice(-10),
+        // Phase memory for Phase 1 & 2
+        phase_memory: phaseMemory,
+        // Bridge detection metadata
+        bridge_used: useBridgePrompt,
+        selected_family: selectedFamily
       }
     }
 
-    // Write trace
+    // Write trace with v3.1 hybrid metadata
     await supabaseClient.from('conversation_traces').insert({
       session_id: sessionId,
       turn_index: flowState?.conversationHistory?.length || 0,
       phase: phaseKey,
-      phase_emoji: phaseEmojiMap[phaseKey] ?? null,
+      phase_emoji: getPhaseEmoji(phaseKey, flowCfg),
       user_input: userInput,
       ai_response: response.content,
       readiness,
@@ -932,18 +1047,28 @@ serve(async (req) => {
       next_phase: nextPhase,
       force_advanced: forceAdvance,
       reprompt_count: repromptCount,
-      retrieved_ids: response.retrieved_ids,
+      retrieved_ids: guidance.retrieved_ids.map(id => ({
+        id,
+        source: 'v3_flows_guidance'
+      })),
       model: validatedParams.model,
       temperature: validatedParams.temperature,
       max_output_tokens: validatedParams.max_tokens,
       metadata: {
-        signals: aiResponse.signals,
-        config_used: {
-          min_readiness: phaseCfg.min_readiness_to_advance,
-          max_reprompts: phaseCfg.max_reprompts
-        },
-        user_said_closure: userSaidClosure || false,
-        feeling_named: feelingNamed || false,
+        mode: 'hybrid',  // v3.1 hybrid identifier
+        depth: depthScore,
+        prompt_strategy: promptStrategy.level,
+        guidance_bullets: guidance.bullets,
+        validation_keywords_met: keywordCheck.met,
+        keywords_detected: keywordCheck.detected,
+        tags_used: guidance.tags_used,
+        advance_reason: advanceReason,
+        // Phase 1-2 bridge/nudge tracking
+        ...(selectedFamily ? {
+          prompt_family: selectedFamily,
+          bridge_used: useBridgePrompt,
+          phase_memory: phaseMemory
+        } : {}),
         ...(isEarlyPhaseJump ? {
           phase_jump: {
             from: phaseKey,

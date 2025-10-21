@@ -63,6 +63,12 @@ serve(async (req) => {
       throw new Error(`Messages not found: ${messagesError.message}`)
     }
 
+    console.log(`📊 Fetched ${chatMessages?.length || 0} messages for session ${sessionId}`)
+    if (chatMessages && chatMessages.length > 0) {
+      console.log(`📝 First message: ${chatMessages[0].role} - ${chatMessages[0].content.substring(0, 50)}...`)
+      console.log(`📝 Last message: ${chatMessages[chatMessages.length-1].role} - ${chatMessages[chatMessages.length-1].content.substring(0, 50)}...`)
+    }
+
     // Add messages to session object
     session.chat_messages = chatMessages || []
 
@@ -354,42 +360,54 @@ async function generatePDF(session: any, profile: any): Promise<Uint8Array> {
   return await pdfDoc.save()
 }
 
-// Enhanced text processing that preserves emojis and formatting
-function enhanceTextForPDF(text: string): string {
+// Sanitize text for PDF (used for session details)
+function sanitizeTextForPDF(text: string): string {
+  if (!text) return ''
   return text
-    // Keep common BeAligned emojis as-is (they display well in PDFs)
-    .replace(/🌿/g, '🌿')  // Nature emojis work well
-    .replace(/🌊/g, '🌊')
-    .replace(/🌱/g, '🌱')
-    .replace(/💝/g, '💝')
-    .replace(/🕊️/g, '🕊️')
-    .replace(/🌼/g, '🌼')
+    .replace(/[\u2013\u2014]/g, '-')  // Em/en dashes
+    .replace(/[\u2018\u2019]/g, "'")  // Smart quotes
+    .replace(/[\u201C\u201D]/g, '"')  // Smart double quotes
+    .replace(/\u2026/g, '...')        // Ellipsis
+}
 
-    // Convert admin/technical emojis to readable symbols
-    .replace(/✅/g, '✓')   // Checkmarks
-    .replace(/❌/g, '✗')   // X marks
-    .replace(/🎯/g, '•')   // Target
-    .replace(/📝/g, '•')   // Memo
-    .replace(/💡/g, '•')   // Light bulb
-    .replace(/🔍/g, '•')   // Magnifying glass
-    .replace(/⚠️/g, '!')   // Warning
-    .replace(/🎉/g, '•')   // Party
-    .replace(/🚀/g, '•')   // Rocket
+// Enhanced text processing that converts emojis to text labels for PDF compatibility
+function enhanceTextForPDF(text: string): string {
+  if (!text) return ''
+  return text
+    // Replace complete phase headings (emoji + text) with clean text-only version
+    .replace(/🌿\s*\*\*PHASE 1:\*\*\s*\*[^*]+\*/g, 'PHASE 1: NAME IT')
+    .replace(/🌊\s*\*\*PHASE 2:\*\*\s*\*[^*]+\*/g, 'PHASE 2: WHAT\'S BENEATH')
+    .replace(/💫\s*\*\*PHASE 3:\*\*\s*\*[^*]+\*/g, 'PHASE 3: YOUR WHY')
+    .replace(/👥\s*\*\*PHASE 4:\*\*\s*\*[^*]+\*/g, 'PHASE 4: STEP INTO YOUR CO-PARENT\'S SHOES')
+    .replace(/👶\s*\*\*PHASE 5:\*\*\s*\*[^*]+\*/g, 'PHASE 5: SEE THROUGH YOUR CHILD\'S EYES')
+    .replace(/💡\s*\*\*PHASE 6:\*\*\s*\*[^*]+\*/g, 'PHASE 6: EXPLORE ALIGNED OPTIONS')
+    .replace(/✉️\s*\*\*PHASE 7:\*\*\s*\*[^*]+\*/g, 'PHASE 7: CHOOSE + COMMUNICATE')
+
+    // Fallback: Replace any remaining phase emojis with nothing (avoid duplicate labels)
+    .replace(/🌿/g, '')
+    .replace(/🌊/g, '')
+    .replace(/💫/g, '')
+    .replace(/👥/g, '')
+    .replace(/👶/g, '')
+    .replace(/💡/g, '')
+    .replace(/✉️/g, '')
+
+    // Remove any other emojis that might cause encoding issues
+    .replace(/[\u{1F300}-\u{1F9FF}]/gu, '')  // All emoji ranges
+    .replace(/[\u{2600}-\u{26FF}]/gu, '')    // Miscellaneous symbols
+    .replace(/[\u{2700}-\u{27BF}]/gu, '')    // Dingbats
 
     // Preserve markdown-style formatting
     .replace(/\*\*(.*?)\*\*/g, '$1')  // Bold (remove asterisks but keep emphasis)
     .replace(/\*(.*?)\*/g, '$1')      // Italic (remove asterisks)
 
-    // Clean up any remaining problematic Unicode
-    .replace(/\u2026/g, '...')        // Ellipsis
-    .replace(/[""]/g, '"')            // Smart quotes
-    .replace(/['']/g, "'")            // Smart apostrophes
-    .replace(/🤔/g, ':-?')  // Thinking
+    // Clean up smart quotes and special characters
     .replace(/[\u2013\u2014]/g, '-')  // Em/en dashes
     .replace(/[\u2018\u2019]/g, "'")  // Smart quotes
     .replace(/[\u201C\u201D]/g, '"')  // Smart double quotes
     .replace(/\u2026/g, '...')        // Ellipsis
-    .replace(/[^\x00-\x7F]/g, '?')    // Any remaining non-ASCII characters
+    .replace(/[""]/g, '"')            // Curly quotes
+    .replace(/['']/g, "'")            // Curly apostrophes
 }
 
 // Helper function to wrap text properly

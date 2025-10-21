@@ -1,6 +1,7 @@
 import React, { createContext, useContext, useState, useEffect } from 'react'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { setDebugEnabled } from '../lib/debugLogger'
+import { supabase } from '../lib/supabase'
 
 interface AdminContextType {
   adminViewEnabled: boolean
@@ -41,11 +42,25 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
 
   async function loadAdminViewPreference() {
     try {
-      const saved = await AsyncStorage.getItem('adminViewEnabled')
-      // Only load saved preference if user is actually an admin
-      // This prevents regular users from enabling admin view through local storage manipulation
-      if (saved !== null && isActualAdmin) {
-        setAdminViewEnabledState(saved === 'true')
+      // Get current user
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) return
+
+      // Load admin_view_enabled from database profile
+      const { data: profile, error } = await supabase
+        .from('profiles')
+        .select('admin_view_enabled, user_type')
+        .eq('id', user.id)
+        .single()
+
+      if (error) {
+        console.error('Error loading admin view preference from database:', error)
+        return
+      }
+
+      // Only enable admin view if user is actually an admin
+      if (profile && (profile.user_type === 'admin' || profile.user_type === 'super_admin')) {
+        setAdminViewEnabledState(profile.admin_view_enabled || false)
       }
     } catch (error) {
       console.error('Error loading admin view preference:', error)
@@ -74,7 +89,24 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
 
     setAdminViewEnabledState(enabled)
     try {
-      await AsyncStorage.setItem('adminViewEnabled', enabled.toString())
+      // Get current user
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) {
+        console.error('No user found when saving admin view preference')
+        return
+      }
+
+      // Save to database
+      const { error } = await supabase
+        .from('profiles')
+        .update({ admin_view_enabled: enabled })
+        .eq('id', user.id)
+
+      if (error) {
+        console.error('Error saving admin view preference to database:', error)
+      } else {
+        console.log('✅ Admin view preference saved to database:', enabled)
+      }
     } catch (error) {
       console.error('Error saving admin view preference:', error)
     }
@@ -104,7 +136,7 @@ export function AdminProvider({ children }: { children: React.ReactNode }) {
         isActualAdmin,
         setIsActualAdmin,
         debugLogging,
-        setDebugLogging
+        setDebugLogging,
       }}
     >
       {children}

@@ -495,3 +495,190 @@ export function stripPhaseHeadings(text: string): string {
 
   return cleaned;
 }
+
+/**
+ * Build three-why recap for Phase 6 using user's own language
+ *
+ * Extracts the parent's why (Phase 3), co-parent's why (Phase 4),
+ * and child's why (Phase 5) from conversation history.
+ *
+ * @param flowState - Current flow state with conversation history
+ * @returns Object with three whys, or null if insufficient data
+ */
+export function buildThreeWhyRecap(flowState: any): {
+  parentWhy: string | null;
+  coparentWhy: string | null;
+  childWhy: string | null;
+} | null {
+  if (!flowState?.conversationHistory) return null;
+
+  const history = flowState.conversationHistory;
+
+  // Look for Phase 3 (why) content - parent's why
+  let parentWhy: string | null = null;
+  const phase3Messages = history.filter((m: any) =>
+    m.role === 'user' && m.phase === 'why'
+  );
+
+  if (phase3Messages.length > 0) {
+    // Get the last substantial user message from Phase 3
+    const lastPhase3 = phase3Messages[phase3Messages.length - 1];
+    if (lastPhase3.content && lastPhase3.content.length > 10) {
+      parentWhy = lastPhase3.content.trim();
+      // Truncate if too long
+      if (parentWhy.length > 200) {
+        parentWhy = parentWhy.substring(0, 200) + '...';
+      }
+    }
+  }
+
+  // Look for Phase 4 (shoes/perspective) content - co-parent's why
+  let coparentWhy: string | null = null;
+  const phase4Messages = history.filter((m: any) =>
+    m.role === 'user' && (m.phase === 'shoes' || m.phase === 'perspective')
+  );
+
+  if (phase4Messages.length > 0) {
+    const lastPhase4 = phase4Messages[phase4Messages.length - 1];
+    if (lastPhase4.content && lastPhase4.content.length > 10) {
+      coparentWhy = lastPhase4.content.trim();
+      if (coparentWhy.length > 200) {
+        coparentWhy = coparentWhy.substring(0, 200) + '...';
+      }
+    }
+  }
+
+  // Look for Phase 5 (child) content - child's why
+  let childWhy: string | null = null;
+  const phase5Messages = history.filter((m: any) =>
+    m.role === 'user' && (m.phase === 'child' || m.phase === 'options')
+  );
+
+  if (phase5Messages.length > 0) {
+    const lastPhase5 = phase5Messages[phase5Messages.length - 1];
+    if (lastPhase5.content && lastPhase5.content.length > 10) {
+      childWhy = lastPhase5.content.trim();
+      if (childWhy.length > 200) {
+        childWhy = childWhy.substring(0, 200) + '...';
+      }
+    }
+  }
+
+  // Return null if we don't have at least parent's why
+  if (!parentWhy) return null;
+
+  return {
+    parentWhy,
+    coparentWhy,
+    childWhy
+  };
+}
+
+/**
+ * Ensure Phase 7 readiness by checking for required user language
+ *
+ * Phase 7 should NOT draft messages until we have user's own language.
+ * This function checks for missing phrases and returns what's needed.
+ *
+ * @param flowState - Current flow state
+ * @param path - User's chosen path ('outward', 'inward', or 'deepthink')
+ * @returns Object indicating readiness and what's missing
+ */
+export function ensureP7Readiness(
+  flowState: any,
+  path: 'outward' | 'inward' | 'deepthink'
+): {
+  ready: boolean;
+  missing: string[];
+  userLanguage: {
+    whyPhrase?: string;
+    needPhrase?: string;
+    askPhrase?: string;
+    anchorPhrase?: string;
+  };
+} {
+  const missing: string[] = [];
+  const userLanguage: any = {};
+
+  // Extract from Phase 3 (why) - required for all paths
+  const phase3Messages = flowState?.conversationHistory?.filter((m: any) =>
+    m.role === 'user' && m.phase === 'why'
+  ) || [];
+
+  if (phase3Messages.length > 0) {
+    const lastPhase3 = phase3Messages[phase3Messages.length - 1];
+    if (lastPhase3.content && lastPhase3.content.length > 10) {
+      // Extract a concise "why" phrase (first sentence or short clause)
+      const sentences = lastPhase3.content.split(/[.!?]/);
+      userLanguage.whyPhrase = sentences[0].trim();
+    }
+  }
+
+  if (!userLanguage.whyPhrase) {
+    missing.push('why_phrase');
+  }
+
+  // Path-specific requirements
+  if (path === 'outward') {
+    // Outward path needs: specific ask/need
+    // Look for user's ask in recent messages
+    const recentMessages = flowState?.conversationHistory?.slice(-5) || [];
+    const userMessages = recentMessages.filter((m: any) => m.role === 'user');
+
+    // Try to find a clear ask or need statement
+    let foundAsk = false;
+    for (const msg of userMessages.reverse()) {
+      const lower = msg.content.toLowerCase();
+      // Look for phrases indicating a request or need
+      if (
+        lower.includes('want') ||
+        lower.includes('need') ||
+        lower.includes('ask') ||
+        lower.includes('hoping') ||
+        lower.includes('would like')
+      ) {
+        userLanguage.askPhrase = msg.content.trim();
+        if (userLanguage.askPhrase.length > 150) {
+          userLanguage.askPhrase = userLanguage.askPhrase.substring(0, 150) + '...';
+        }
+        foundAsk = true;
+        break;
+      }
+    }
+
+    if (!foundAsk) {
+      missing.push('ask_phrase');
+    }
+
+  } else if (path === 'inward') {
+    // Inward path needs: anchor/grounding phrase
+    // Look for user's grounding language
+    const recentMessages = flowState?.conversationHistory?.slice(-5) || [];
+    const userMessages = recentMessages.filter((m: any) => m.role === 'user');
+
+    // Try to find grounding language
+    let foundAnchor = false;
+    for (const msg of userMessages.reverse()) {
+      if (msg.content && msg.content.length > 20) {
+        userLanguage.anchorPhrase = msg.content.trim();
+        if (userLanguage.anchorPhrase.length > 100) {
+          userLanguage.anchorPhrase = userLanguage.anchorPhrase.substring(0, 100) + '...';
+        }
+        foundAnchor = true;
+        break;
+      }
+    }
+
+    if (!foundAnchor) {
+      missing.push('anchor_phrase');
+    }
+  }
+
+  // Deep think path has no additional requirements - just needs the why
+
+  return {
+    ready: missing.length === 0,
+    missing,
+    userLanguage
+  };
+}

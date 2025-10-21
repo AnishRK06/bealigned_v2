@@ -407,7 +407,6 @@ export default function AdminPanel() {
           last_name,
           email,
           user_type,
-          role,
           alignment_code_used,
           created_at,
           updated_at
@@ -434,10 +433,10 @@ export default function AdminPanel() {
       // Calculate user statistics
       const stats = {
         total: usersData.length,
-        super_admins: usersData.filter(u => (u.user_type || u.role) === 'super_admin').length,
-        admins: usersData.filter(u => (u.user_type || u.role) === 'admin').length,
-        experts: usersData.filter(u => (u.user_type || u.role) === 'expert').length,
-        users: usersData.filter(u => (u.user_type || u.role || 'user') === 'user').length,
+        super_admins: usersData.filter(u => u.user_type === 'super_admin').length,
+        admins: usersData.filter(u => u.user_type === 'admin').length,
+        experts: usersData.filter(u => u.user_type === 'expert').length,
+        users: usersData.filter(u => (u.user_type || 'user') === 'user').length,
         activeToday: 0, // last_login_at column doesn't exist yet
         newThisWeek: usersData.filter(u => {
           const weekAgo = new Date()
@@ -1343,8 +1342,8 @@ export default function AdminPanel() {
                         <View style={styles.userDetailItem}>
                           <Text style={styles.userDetailLabel}>User Type</Text>
                           <Text style={styles.userDetailValue}>
-                            {(user.user_type || user.role) === 'super_admin' ? 'Super Admin' :
-                             ((user.user_type || user.role) || 'user').toUpperCase()}
+                            {user.user_type === 'super_admin' ? 'Super Admin' :
+                             (user.user_type || 'user').toUpperCase()}
                           </Text>
                         </View>
                         <View style={styles.userDetailItem}>
@@ -1500,13 +1499,13 @@ export default function AdminPanel() {
                           </View>
                           <View style={[styles.tierBadge, {
                             backgroundColor:
-                              (user.user_type || user.role) === 'super_admin' ? '#9333EA' :
-                              (user.user_type || user.role) === 'admin' ? ds.colors.danger :
-                              (user.user_type || user.role) === 'expert' ? ds.colors.warning :
+                              user.user_type === 'super_admin' ? '#9333EA' :
+                              user.user_type === 'admin' ? ds.colors.danger :
+                              user.user_type === 'expert' ? ds.colors.warning :
                               ds.colors.success
                           }]}>
                             <Text style={styles.tierText}>
-                              {(user.user_type || user.role) === 'super_admin' ? 'SUPER ADMIN' : ((user.user_type || user.role) || 'user').toUpperCase()}
+                              {user.user_type === 'super_admin' ? 'SUPER ADMIN' : (user.user_type || 'user').toUpperCase()}
                             </Text>
                           </View>
                         </View>
