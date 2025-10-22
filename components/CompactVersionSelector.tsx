@@ -25,25 +25,35 @@ export function CompactVersionSelector({ currentVersion, onVersionChange }: Prop
 
   const loadEnabledVersions = async () => {
     try {
+      console.log('🔍 CompactVersionSelector: Loading enabled versions...')
       const { data, error } = await supabase
         .from('chat_versions')
         .select('version, display_name, is_enabled, is_default')
         .eq('is_enabled', true)
         .order('version')
 
+      console.log('🔍 CompactVersionSelector: Query result:', { data, error })
+
       if (!error && data) {
+        console.log('✅ CompactVersionSelector: Loaded versions:', data)
         setVersions(data)
+      } else if (error) {
+        console.error('❌ CompactVersionSelector: Error loading versions:', error)
       }
     } catch (err) {
-      console.error('Failed to load enabled versions:', err)
+      console.error('❌ CompactVersionSelector: Failed to load enabled versions:', err)
     } finally {
       setLoading(false)
     }
   }
 
-  if (loading || versions.length === 0) return null
+  if (loading || versions.length === 0) {
+    console.log('🔍 CompactVersionSelector: Not rendering -', { loading, versionsCount: versions.length })
+    return null
+  }
 
   const currentVersionName = versions.find(v => v.version === currentVersion)?.display_name || `v${currentVersion}`
+  console.log('✅ CompactVersionSelector: Rendering with', { currentVersion, currentVersionName, versionsCount: versions.length })
 
   return (
     <View style={styles.container}>
