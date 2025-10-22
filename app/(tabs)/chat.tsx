@@ -95,12 +95,9 @@ export default function Chat() {
     })
   }, [messages, loading])
 
-  // Sync selectedChatVersion with the loaded session
-  useEffect(() => {
-    if (session.chatVersion && selectedChatVersion !== session.chatVersion) {
-      setSelectedChatVersion(session.chatVersion)
-    }
-  }, [session.chatVersion])
+  // REMOVED: Auto-sync with loaded session version
+  // This was causing old v3 sessions to propagate forward to new sessions
+  // Now selectedChatVersion stays at its default (v2) unless user explicitly changes it
 
   const copyToClipboard = async (text: string) => {
     try {

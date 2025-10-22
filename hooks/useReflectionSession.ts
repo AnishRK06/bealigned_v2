@@ -406,10 +406,10 @@ export function useReflectionSession(
       // Use the current user's ID
       const effectiveUserId = user.id
 
-
-      // Use preferred version if provided, otherwise get default from database
-      const defaultVersion = preferredVersion ?? (await getDefaultChatVersion())
-      debug.session(`📌 Creating new session with version ${defaultVersion}${preferredVersion ? ' (user selected)' : ' (default)'}`)
+      // CENTRALIZED VERSION DEFAULT: Always use v2 unless explicitly specified
+      // This ensures all new sessions use chat-v2 regardless of legacy data
+      const defaultVersion = preferredVersion ?? 2
+      debug.session(`📌 Creating new session with version ${defaultVersion}${preferredVersion ? ' (user selected)' : ' (hardcoded default: v2)'}`)
 
       // Create new session in database
       const { data, error: sessionError } = await supabase
