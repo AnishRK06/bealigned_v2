@@ -19,6 +19,7 @@ import { supabase } from '../../lib/supabase'
 import { useAdmin } from '../../contexts/AdminContext'
 import InAppNavigationHeader from '../../components/InAppNavigationHeader'
 import { ChatVersionSelector } from '../../components/ChatVersionSelector'
+import { CompactVersionSelector } from '../../components/CompactVersionSelector'
 import ds from '../../styles/design-system'
 import debug from '../../lib/debugLogger'
 
@@ -1162,6 +1163,14 @@ export default function Chat() {
         <View style={styles.headerButtons}>
           {session && messages.length > 0 && (
             <>
+              {/* Admin-only version selector */}
+              {isActualAdmin && adminViewEnabled && (
+                <CompactVersionSelector
+                  currentVersion={session.chatVersion || 2}
+                  onVersionChange={handleVersionChange}
+                />
+              )}
+
               <Pressable
                 onPress={handleExportPDF}
                 style={styles.exportButton}
