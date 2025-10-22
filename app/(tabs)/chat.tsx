@@ -45,7 +45,7 @@ export default function Chat() {
   const [showAdminInput, setShowAdminInput] = useState(false)
   const [isSubmittingAdminFeedback, setIsSubmittingAdminFeedback] = useState(false)
   const [hoveredSessionId, setHoveredSessionId] = useState<string | null>(null)
-  const [selectedChatVersion, setSelectedChatVersion] = useState<number | null>(null)
+  const [selectedChatVersion, setSelectedChatVersion] = useState<number | null>(2) // Default to v2
   const [showCoachingFeedbackModal, setShowCoachingFeedbackModal] = useState(false)
   const [coachingFeedbackContext, setCoachingFeedbackContext] = useState<any>(null)
   const [isSuperAdmin, setIsSuperAdmin] = useState(false)
