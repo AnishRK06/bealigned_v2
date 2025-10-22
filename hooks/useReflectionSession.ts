@@ -195,12 +195,13 @@ export function useReflectionSession(
       // Use the current user's ID
       const effectiveUserId = user.id
 
-      // Check for existing incomplete session
+      // Check for existing incomplete session (v2+ only - ignore legacy v3 sessions)
       const { data: existingSessions, error: sessionError } = await supabase
         .from('reflection_sessions')
         .select('*')
         .eq('owner_id', effectiveUserId)
         .eq('status', 'in_progress')
+        .eq('chat_version', 2)  // Only load v2 sessions
         .order('created_at', { ascending: false })
         .limit(1)
 
