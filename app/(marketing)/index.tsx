@@ -86,8 +86,7 @@ export default function LandingPage() {
           </Text>
           
           <Text style={styles.heroDescription}>
-            Let us help you turn conflict into meaningful connections with our{'\n'}
-            research-backed framework for compassionate communication.
+            BeAligned™ meets you there — helping you sort through the noise and find words that give your child room to just be a kid.
           </Text>
           
           <View style={[styles.ctaButtons, isMobile && styles.ctaButtonsMobile]}>
