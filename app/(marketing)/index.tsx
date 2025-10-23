@@ -50,7 +50,10 @@ export default function LandingPage() {
               No credit card. No strings. Just choice. Together we're learning, growing, and safeguarding childhoods.
             </Text>
             <Pressable
-              style={styles.promoBannerButton}
+              style={({ hovered }) => [
+                styles.promoBannerButton,
+                hovered && styles.promoBannerButtonHovered
+              ]}
               onPress={() => router.push('/(auth)/signup')}
             >
               <Text style={styles.promoBannerButtonText}>Start Free Trial</Text>
@@ -464,6 +467,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: 24,
     paddingVertical: 12,
     borderRadius: 8,
+    transition: 'all 0.3s ease',
+  },
+  promoBannerButtonHovered: {
+    backgroundColor: '#E8886F',
+    transform: [{ scale: 1.05 }],
   },
   promoBannerButtonText: {
     color: '#fff',
