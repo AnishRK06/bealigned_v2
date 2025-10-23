@@ -605,7 +605,7 @@ const styles = StyleSheet.create({
     fontFamily: ds.typography.fontFamily.heading,
   },
   sectionSubtitle: {
-    fontSize: ds.typography.fontSize.xl.size,
+    fontSize: ds.typography.fontSize['2xl'].size,
     color: ds.colors.primary.main,
     textAlign: 'center',
     marginBottom: ds.spacing[8],
