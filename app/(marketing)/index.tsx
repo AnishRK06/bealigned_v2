@@ -465,7 +465,7 @@ const styles = StyleSheet.create({
   promoBannerButton: {
     backgroundColor: '#F4A582',
     paddingHorizontal: 24,
-    paddingVertical: 12,
+    paddingVertical: 8,
     borderRadius: 8,
     transition: 'all 0.3s ease',
   },
