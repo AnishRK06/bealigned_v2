@@ -1206,15 +1206,18 @@ export default function Chat() {
                       // Save the current session ID before refresh
                       const currentSessionId = session.id
 
-                      // Refresh session history
+                      // Refresh session history to get updated data
                       await loadSessionHistory()
 
-                      // Force reload of the current session by toggling selectedSessionId
-                      // This triggers useReflectionSession's useEffect to reload the session data
-                      setSelectedSessionId(null)
-                      setTimeout(() => {
-                        setSelectedSessionId(currentSessionId)
-                      }, 10)
+                      // Force reload by temporarily switching to empty, then back to current session
+                      // Use a unique temporary value to ensure useEffect detects the change
+                      setSelectedSessionId('__RELOADING__')
+
+                      // Small delay to ensure the state update completes
+                      await new Promise(resolve => setTimeout(resolve, 50))
+
+                      // Now switch back to the actual session ID
+                      setSelectedSessionId(currentSessionId)
                     }}
                   />
                 </>
