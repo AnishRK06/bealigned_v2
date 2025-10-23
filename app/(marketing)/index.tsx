@@ -113,7 +113,7 @@ export default function LandingPage() {
       {/* BeAligned™ Breakthrough Section */}
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>BeAligned™ Breakthrough</Text>
-        <Text style={styles.sectionSubtitle}>Conflict to Connection</Text>
+        <Text style={styles.sectionSubtitle}>"It Only Takes One"</Text>
         <Text style={styles.sectionText}>
           Our evidence-based 7-step reflection process helps you navigate difficult conversations{'\n'}
           with clarity and compassion. Transform reactive moments into opportunities for deeper{'\n'}
