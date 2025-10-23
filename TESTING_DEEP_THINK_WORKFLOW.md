@@ -234,10 +234,18 @@ AI: "[Warm acknowledgment]. Here's a [message/approach] you might use: [COMPLETE
 
 ## Key Fixes Implemented
 
-### Phase 6 Option Rejection Flow
+### Phase 6 Option Rejection Flow (Updated October 23, 2025)
 - **Problem:** After "no, i don't like those", AI asked coaching questions instead of generating new options
-- **Fix:** Updated governance to IMMEDIATELY generate NEW creative options when user rejects
-- **Location:** governance.ts Phase 6 section
+- **Specific Example:** AI responded "Let's aim for small, doable steps. What's one thing you could try in the next week?" (from prompt-library.ts reprompts)
+- **Root Cause:** AI was interpreting `next_prompt` field as a question from prompt library when it should contain complete new option list
+- **Fix:**
+  - Added explicit JSON structure example for option rejection responses (governance.ts lines 1105-1117)
+  - Listed FORBIDDEN reprompts that should never appear after rejection (lines 1138-1143)
+  - Clarified `next_prompt` field must contain COMPLETE new numbered option list (1. 2. 3.), NOT a coaching question
+  - Added directive: "DO NOT use reprompts from the prompt library" (line 1097)
+- **Location:** governance.ts lines 1095-1146
+- **Deployed:** October 23, 2025
+- **Test Case:** Session dcb49d51-1641-46a4-a25b-c981f1387d91
 
 ### Conversational Intelligence Disengagement Detection
 - **Problem:** Hard 3-rejection rule was too rigid
