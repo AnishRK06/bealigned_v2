@@ -1202,9 +1202,19 @@ export default function Chat() {
                   <PhaseResetDropdown
                     sessionId={session.id}
                     currentPhase={session.currentStep}
-                    onResetComplete={() => {
-                      // Reload the page to refresh the session
-                      window.location.reload()
+                    onResetComplete={async () => {
+                      // Save the current session ID before refresh
+                      const currentSessionId = session.id
+
+                      // Refresh session history
+                      await loadSessionHistory()
+
+                      // Force reload of the current session by toggling selectedSessionId
+                      // This triggers useReflectionSession's useEffect to reload the session data
+                      setSelectedSessionId(null)
+                      setTimeout(() => {
+                        setSelectedSessionId(currentSessionId)
+                      }, 10)
                     }}
                   />
                 </>
