@@ -161,7 +161,7 @@ export default function Chat() {
       const query = supabase
         .from('reflection_sessions')
         .select('*')
-        .neq('status', 'archived')
+        .eq('status', 'in_progress')  // Only show active/in-progress sessions
         .order('created_at', { ascending: false })
         .limit(50)
 
