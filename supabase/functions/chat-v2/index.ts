@@ -166,6 +166,32 @@ serve(async (req) => {
     // Initialize flow state if not provided
     const activeFlowState = flowState || initializeFlowState()
 
+    // 🔄 CONTEXT RECONSTRUCTION: Rebuild conversationHistory from database if empty
+    // This handles: phase resets, long gaps, session corruption, manual database edits
+    if (sessionId && activeFlowState.conversationHistory.length === 0) {
+      console.log('🔄 Empty conversationHistory detected - rebuilding from database...')
+
+      const { data: allMessages } = await supabaseClient
+        .from('reflection_messages')
+        .select('role, content, created_at')
+        .eq('session_id', sessionId)
+        .order('created_at', { ascending: true })
+
+      if (allMessages && allMessages.length > 0) {
+        // Rebuild conversationHistory from database messages
+        activeFlowState.conversationHistory = allMessages.map(msg => ({
+          role: msg.role,
+          content: msg.content
+        }))
+
+        console.log(`✅ Context reconstructed: ${allMessages.length} messages loaded from database`)
+      } else {
+        console.log('⚠️ No messages found in database for this session')
+      }
+    } else if (activeFlowState.conversationHistory.length > 0) {
+      console.log(`✅ ConversationHistory already populated with ${activeFlowState.conversationHistory.length} messages`)
+    }
+
     // 🔄 DETECT TIME GAPS AND GENERATE RECAP IF NEEDED
     let sessionRecap = ''
     if (activeFlowState.conversationHistory.length > 0 && sessionId) {

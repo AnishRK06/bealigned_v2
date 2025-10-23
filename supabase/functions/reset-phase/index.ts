@@ -163,8 +163,25 @@ Deno.serve(async (req) => {
       }
     }
 
+    // Rebuild conversationHistory from remaining messages
+    // This preserves context after reset so AI knows what happened in previous phases
+    const { data: remainingMessages } = await supabaseAdmin
+      .from('reflection_messages')
+      .select('role, content, created_at')
+      .eq('session_id', sessionId)
+      .order('created_at', { ascending: true })
+
+    const conversationHistory = remainingMessages && remainingMessages.length > 0
+      ? remainingMessages.map(msg => ({
+          role: msg.role,
+          content: msg.content
+        }))
+      : []
+
+    console.log(`🔄 Rebuilt conversationHistory with ${conversationHistory.length} messages`)
+
     // Update session to target phase and remove completed status
-    // Also reset flow_state so the AI starts fresh at the target phase
+    // Preserve conversationHistory from remaining messages so AI has context
     const { error: updateError } = await supabaseAdmin
       .from('reflection_sessions')
       .update({
@@ -176,7 +193,7 @@ Deno.serve(async (req) => {
           context: {},
           lastPrompt: "",
           lastResponse: "",
-          conversationHistory: []
+          conversationHistory: conversationHistory
         },
         updated_at: new Date().toISOString()
       })
