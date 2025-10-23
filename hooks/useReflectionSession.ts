@@ -149,7 +149,6 @@ export function useReflectionSession(
           .eq('id', effectiveUserId)
 
         if (error) {
-          console.error('Error updating first reflection completion:', error)
           return false
         }
 
@@ -165,14 +164,12 @@ export function useReflectionSession(
 
       return false
     } catch (error) {
-      console.error('Error checking first reflection completion:', error)
       return false
     }
   }
 
   // Load or create session when sessionId changes (including initial mount)
   useEffect(() => {
-    console.log('🔍 useReflectionSession mount/update:', { sessionId, hasSession: !!session.id })
     if (sessionId) {
       loadSpecificSession(sessionId)
     } else {
@@ -182,15 +179,11 @@ export function useReflectionSession(
   }, [sessionId])
 
   const loadOrCreateSession = async () => {
-    console.log('🔍 loadOrCreateSession called')
     try {
       const { data: { user } } = await supabase.auth.getUser()
       if (!user) {
-        console.error('❌ No user found in loadOrCreateSession')
         return
       }
-
-      console.log('✅ User found:', user.id)
 
       // Use the current user's ID
       const effectiveUserId = user.id
@@ -206,10 +199,8 @@ export function useReflectionSession(
         .limit(1)
 
       if (sessionError) {
-        console.error('❌ Error checking for existing sessions:', sessionError)
+        // Error checking for existing sessions
       }
-
-      console.log('🔍 Existing sessions found:', existingSessions?.length || 0)
 
       if (existingSessions && existingSessions.length > 0) {
         // Load existing session
@@ -224,14 +215,11 @@ export function useReflectionSession(
           .order('created_at', { ascending: true })
 
         if (messagesError) {
-          console.error('❌ Error loading messages:', messagesError)
+          // Error loading messages
         }
-
-        console.log('📨 Loaded messages for existing session:', messages?.length || 0)
 
         // If the session has no messages, it's essentially empty - start fresh instead
         if (!messages || messages.length === 0) {
-          console.log('⚠️ Existing session has no messages, starting fresh session instead')
           // Delete the empty session
           await supabase
             .from('reflection_sessions')
@@ -269,11 +257,10 @@ export function useReflectionSession(
         })))
       } else {
         // Start new session automatically
-        console.log('🚀 No existing sessions, calling startSession()')
         await startSession()
       }
     } catch (error) {
-      console.error('❌ Error in loadOrCreateSession:', error)
+      // Error in loadOrCreateSession
     }
   }
 
@@ -285,14 +272,6 @@ export function useReflectionSession(
       // Use the current user's ID
       const effectiveUserId = user.id
 
-      console.log('🔍 loadSpecificSession called:', {
-        sessionId: specificSessionId,
-        userId: user.id,
-        effectiveUserId,
-        isActualAdmin,
-        adminViewEnabled
-      })
-
       // Load the specific session
       const { data: sessionData, error: sessionError } = await supabase
         .from('reflection_sessions')
@@ -302,12 +281,10 @@ export function useReflectionSession(
         .single()
 
       if (sessionError) {
-        console.error('❌ Error loading specific session:', sessionError)
-        console.error('   Query params:', { sessionId: specificSessionId, owner_id: effectiveUserId })
+        // Error loading specific session
       }
 
       if (sessionData) {
-        console.log('✅ Session data loaded:', sessionData.id, 'step:', sessionData.current_step)
         setSession({
           id: sessionData.id,
           currentStep: sessionData.current_step || 1,
@@ -318,7 +295,6 @@ export function useReflectionSession(
         })
 
         // Load messages for this specific session
-        console.log('🔍 Loading messages for session:', specificSessionId)
         const { data: messages, error: messagesError } = await supabase
           .from('reflection_messages')
           .select('*')
@@ -326,10 +302,8 @@ export function useReflectionSession(
           .order('created_at', { ascending: true })
 
         if (messagesError) {
-          console.error('❌ Error loading messages:', messagesError)
+          // Error loading messages
         }
-
-        console.log('📨 Messages loaded:', messages?.length || 0, 'messages')
 
         if (messages) {
           setMessages(messages.map(m => ({
@@ -342,11 +316,9 @@ export function useReflectionSession(
         } else {
           setMessages([])
         }
-      } else {
-        console.warn('⚠️ No session data found for ID:', specificSessionId)
       }
     } catch (error) {
-      console.error('Error loading specific session:', error)
+      // Error loading specific session
     }
   }
 
@@ -383,26 +355,21 @@ export function useReflectionSession(
   }, [])
 
   const startSession = async (preferredVersion?: number) => {
-    console.log('🚀 startSession called, preferredVersion:', preferredVersion)
     // Prevent duplicate session creation
     if (isCreatingSession) {
       debug.session('🚫 Session creation already in progress, skipping...')
-      console.log('🚫 Session creation already in progress, skipping...')
       return
     }
 
     try {
-      console.log('📝 Setting isCreatingSession=true, loading=true')
       setIsCreatingSession(true)
       setLoading(true)
       setError(null)
 
       const { data: { user } } = await supabase.auth.getUser()
       if (!user) {
-        console.error('❌ No user in startSession')
         throw new Error('Please sign in to start a session')
       }
-      console.log('✅ User authenticated in startSession:', user.id)
 
       // Use the current user's ID
       const effectiveUserId = user.id
@@ -435,29 +402,22 @@ export function useReflectionSession(
         isComplete: false,
         threadId: null
       })
-      
+
       // Generate natural Phase 1 greeting using enhanced BeH2O-powered welcome system
-      console.log('🎯 Generating Phase 1 greeting...')
       debug.session('🎯 Using enhanced BeH2O welcome system...')
 
       // Try AI-generated welcome with BeH2O methodology first
       let greetingContent
       try {
-        console.log('🔄 Attempting AI-generated welcome...')
         greetingContent = await getAIGeneratedWelcome()
-        console.log('✅ AI welcome succeeded:', greetingContent?.substring(0, 100))
         debug.ai('✅ AI welcome generation succeeded:', greetingContent?.substring(0, 100))
       } catch (welcomeError) {
-        console.warn('⚠️ AI welcome generation failed, using fallback:', welcomeError)
         greetingContent = getRandomWelcomePrompt()
-        console.log('✅ Using fallback welcome:', greetingContent?.substring(0, 100))
         debug.ai('✅ Using fallback welcome:', greetingContent?.substring(0, 100))
       }
 
-      console.log('🔍 DEBUG: Enhanced welcome content =', greetingContent)
       debug.log('🔍 DEBUG: Enhanced welcome content =', greetingContent)
       const phase1 = phases?.[0] || { title: "PHASE 1: LET'S NAME IT" } // Database-driven fallback
-      console.log('🔍 DEBUG: Phase 1 title =', phase1.title)
       debug.phase('🔍 DEBUG: Phase 1 title =', phase1.title)
 
       // Check if this is actually AI-generated or a static fallback
@@ -505,20 +465,12 @@ export function useReflectionSession(
           responseType // 🟢 AI-generated or 🔴 fallback
         }
       }
-      console.log('📝 Created phase1Message:', {
-        id: phase1Message.id,
-        content: phase1Message.content.substring(0, 100),
-        metadata: phase1Message.metadata
-      })
       debug.ai('🔍 DEBUG: Final greeting message with response type:', responseType)
       debug.chat('🔍 DEBUG: Final greeting content =', phase1Message.content)
 
-      console.log('💾 Setting messages state with greeting...')
       setMessages([phase1Message])
 
-      console.log('💾 Saving greeting message to database...')
       await saveMessage(data.id, phase1Message)
-      console.log('✅ Greeting message saved!')
       
       // Notify parent component to add new session to local history immediately
       if (options?.onSessionUpdated) {
@@ -531,12 +483,8 @@ export function useReflectionSession(
         })
       }
     } catch (err) {
-      console.error('❌ ERROR in startSession:', err)
-      console.error('❌ Error message:', err.message)
-      console.error('❌ Error stack:', err.stack)
       setError(err.message)
     } finally {
-      console.log('🔄 Setting loading=false, isCreatingSession=false')
       setLoading(false)
       setIsCreatingSession(false)
     }
@@ -573,16 +521,12 @@ export function useReflectionSession(
         })
 
       if (error) {
-        console.error('❌ Failed to save message to database:', error)
-        console.error('   Session ID:', sessionId)
-        console.error('   Message role:', message.role)
-        console.error('   Content length:', String(message.content).length)
-        console.error('   User ID:', user.id)
+        // Failed to save message to database
       } else {
         debug.db('✅ Message saved to database successfully')
       }
     } catch (err) {
-      console.error('❌ Database error when saving message:', err)
+      // Database error when saving message
     }
   }
 
@@ -675,7 +619,7 @@ export function useReflectionSession(
         options.onSessionUpdated(sessionId, { title })
       }
     } catch (error) {
-      console.error('Error updating session title:', error)
+      // Error updating session title
     }
   }
 
@@ -817,34 +761,25 @@ export function useReflectionSession(
       debug.log('🔍 DEBUG: data keys =', data ? Object.keys(data) : 'no data')
 
       if (error) {
-        console.error('❌ Assistant API Error:', error)
-        console.error('❌ Error details:', error.details || error.message || error)
-        console.error('❌ Error context:', error.context)
-        
         // Try to get the actual error response from the function
         let detailedError = 'Unknown function error'
-        
+
         if (error.context && error.context.body) {
           try {
             // Try to read the response body to get our detailed error
             const responseText = await error.context.text()
-            console.error('❌ Response body:', responseText)
-            
+
             const responseData = JSON.parse(responseText)
             if (responseData.error) {
               detailedError = `${responseData.error} (${responseData.name || 'Unknown'})`
-              if (responseData.stack) {
-                console.error('❌ Function stack trace:', responseData.stack)
-              }
             }
           } catch (parseError) {
-            console.error('❌ Could not parse error response:', parseError)
             detailedError = `HTTP ${error.context.status}: ${error.context.statusText}`
           }
         } else {
           detailedError = error.message || error.details || 'Function returned non-2xx status'
         }
-        
+
         throw new Error(`Function Error: ${detailedError}`)
       }
       
@@ -861,7 +796,7 @@ export function useReflectionSession(
             .update({ thread_id: data.threadId })
             .eq('id', session.id)
         } catch (dbError) {
-          console.warn('⚠️ reflection_sessions table not found (skipping database update):', dbError)
+          // reflection_sessions table not found (skipping database update)
         }
       }
 
@@ -874,14 +809,6 @@ export function useReflectionSession(
       // Handle structured JSON response from new chat function
       const aiContent = data.content || data.response
       const phaseAdvanced = data.phase_advanced || false
-
-      console.log('🔍 DEBUG: Processing chat-v3 response:', {
-        hasDataContent: !!data.content,
-        hasDataResponse: !!data.response,
-        aiContentLength: aiContent?.length || 0,
-        aiContentPreview: aiContent?.substring(0, 100) || 'EMPTY',
-        phaseAdvanced
-      })
 
       // Convert phase names to numbers for UI (chat-v2 uses names like 'feelings', UI uses numbers like 2)
       const currentPhaseFromResponse = typeof data.current_phase === 'string'
@@ -917,17 +844,6 @@ export function useReflectionSession(
         current_phase: data.current_phase,
         next_phase: nextPhase,
         phase_status: data.phase_status
-      })
-
-      console.log('🔍 DEBUG: Chat-v3 response data for phase header check:', {
-        phase_label: data.phase_label,
-        phase_emoji: data.phase_emoji,
-        phase_advanced: data.phase_advanced,
-        phase_changed: data.phase_changed,
-        current_phase: data.current_phase,
-        next_phase: nextPhase,
-        hasPhaseData: !!data.phase_data,
-        phaseDataTitle: data.phase_data?.title
       })
 
       // Hide typing indicator
@@ -1028,7 +944,7 @@ export function useReflectionSession(
             })
             .eq('id', session.id)
         } catch (dbError) {
-          console.warn('⚠️ reflection_sessions table not found (skipping phase update):', dbError)
+          // reflection_sessions table not found (skipping phase update)
         }
 
         setSession(prev => ({
@@ -1047,14 +963,6 @@ export function useReflectionSession(
           title: data.phase_data?.title
         })
 
-        console.log('🔍 PHASE HEADER CHECK:', {
-          condition1_hasLabel: !!(data.phase_label || data.phase_data?.title),
-          condition2_phaseAdvanced: data.phase_advanced,
-          willShowHeader: !!(data.phase_label || data.phase_data?.title) && data.phase_advanced,
-          nextPhase,
-          sessionCurrentStep: session.currentStep
-        })
-
         // Check for phase_label (chat-v3) OR phase_data.title (legacy)
         if ((data.phase_label || data.phase_data?.title) && data.phase_advanced) {
           const phaseTitle = data.phase_label || data.phase_data?.title
@@ -1068,13 +976,6 @@ export function useReflectionSession(
             // Combine phase header with the AI's response content
             const aiContentText = aiResponse.content || ''
             const combinedContent = `**${phaseTitle}**\n\n${aiContentText}`
-
-            console.log('🔍 DEBUG: Combining phase header with content:', {
-              phaseTitle,
-              aiContentLength: aiContentText.length,
-              aiContentPreview: aiContentText.substring(0, 100),
-              combinedLength: combinedContent.length
-            })
 
             const phaseHeaderMessage: Message = {
               id: `phase-header-${nextPhase}-${Date.now()}`,
@@ -1103,15 +1004,16 @@ export function useReflectionSession(
             setMessages(prev => [...prev, phaseHeaderMessage])
             await saveMessage(session.id!, phaseHeaderMessage)
           } catch (error) {
-            console.error('❌ Failed to add phase header:', error)
+            // Failed to add phase header
           } finally {
             // Hide phase transition indicator
             setIsPhaseTransitioning(false)
           }
         }
-      } else if (session.currentStep === 7 && nextPhase >= 7) {
+      } else if (session.currentStep === 7 && nextPhase >= 7 && session.chatVersion !== 2) {
         // Session complete - add comprehensive Phase 7 completion sequence
-        
+        // NOTE: This is ONLY for chat-v3. chat-v2 provides its own complete drafts in the Edge Function.
+
         // Extract context from session responses for personalized completion
         const context: SimplePhase7Context = {
           issue: updatedResponses.step1?.userInput,
@@ -1120,10 +1022,10 @@ export function useReflectionSession(
           childNeeds: updatedResponses.step5?.userInput,
           chosenOption: updatedResponses.step6?.userInput || updatedResponses.step7?.userInput
         }
-        
+
         // Generate simplified Phase 7 response matching GPT gold standard
         const phase7Response = generateSimplePhase7Response(context)
-        
+
         // Add CLEAR message draft
         setTimeout(async () => {
           const clearMessage: Message = {
@@ -1133,7 +1035,7 @@ export function useReflectionSession(
             timestamp: new Date(),
             metadata: { isCompletion: true }
           }
-          
+
           setMessages(prev => [...prev, clearMessage])
           await saveMessage(session.id!, clearMessage)
         }, 1000)
@@ -1171,7 +1073,6 @@ export function useReflectionSession(
         }, 3000) // Single 3-second delay for closing
       }
     } catch (error) {
-      console.error('Failed to generate AI response:', error)
       setIsTyping(false)
       
       // Add detailed error message for debugging
@@ -1204,7 +1105,6 @@ export function useReflectionSession(
       // Start a fresh session with preferred version
       await startSession(preferredVersion)
     } catch (error) {
-      console.error('Error starting new session:', error)
       setError('Failed to start new session')
     }
   }

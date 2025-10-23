@@ -72,6 +72,64 @@ function initializeFlowState(): FlowState {
   }
 }
 
+/**
+ * Generate a recap of the session when there's a long gap
+ */
+async function generateSessionRecap(
+  conversationHistory: Array<{role: string, content: string}>,
+  currentPhase: FlowPhase
+): Promise<string> {
+  console.log('🔄 Generating session recap due to time gap...')
+
+  // Take last 15 messages for context (should cover most of the key points)
+  const recentMessages = conversationHistory.slice(-15)
+
+  const recapPrompt = `You are reviewing a co-parenting reflection session that has been paused and is now resuming.
+
+Current Phase: ${currentPhase}
+
+Recent conversation:
+${recentMessages.map(msg => `${msg.role}: ${msg.content}`).join('\n\n')}
+
+Please provide a concise recap (3-4 sentences) covering:
+1. What situation/challenge they're reflecting on
+2. Key insights discovered (their why, emotions, co-parent perspective, child's needs)
+3. Where they are in the process (current phase and what's been accomplished)
+4. What should happen next
+
+Keep it brief and factual. This will help provide context for the next response.`
+
+  try {
+    const recapResponse = await fetch('https://api.openai.com/v1/chat/completions', {
+      method: 'POST',
+      headers: {
+        'Authorization': `Bearer ${Deno.env.get('OPENAI_API_KEY')}`,
+        'Content-Type': 'application/json',
+      },
+      body: JSON.stringify({
+        model: 'gpt-4o-mini',
+        messages: [{
+          role: 'user',
+          content: recapPrompt
+        }],
+        temperature: 0.3,
+        max_tokens: 300
+      })
+    })
+
+    if (recapResponse.ok) {
+      const recapData = await recapResponse.json()
+      const recap = recapData.choices[0]?.message?.content || ''
+      console.log('✅ Session recap generated:', recap.substring(0, 100) + '...')
+      return recap
+    }
+  } catch (error) {
+    console.error('❌ Failed to generate recap:', error)
+  }
+
+  return ''
+}
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders })
@@ -108,6 +166,35 @@ serve(async (req) => {
     // Initialize flow state if not provided
     const activeFlowState = flowState || initializeFlowState()
 
+    // 🔄 DETECT TIME GAPS AND GENERATE RECAP IF NEEDED
+    let sessionRecap = ''
+    if (activeFlowState.conversationHistory.length > 0 && sessionId) {
+      // Get the last message timestamp from the database
+      const { data: recentMessages } = await supabaseClient
+        .from('reflection_messages')
+        .select('created_at')
+        .eq('session_id', sessionId)
+        .order('created_at', { ascending: false })
+        .limit(1)
+
+      if (recentMessages && recentMessages.length > 0) {
+        const lastMessageTime = new Date(recentMessages[0].created_at)
+        const now = new Date()
+        const hoursSinceLastMessage = (now.getTime() - lastMessageTime.getTime()) / (1000 * 60 * 60)
+
+        console.log(`⏰ Time since last message: ${hoursSinceLastMessage.toFixed(2)} hours`)
+
+        // If more than 1 hour has passed, generate a recap
+        if (hoursSinceLastMessage > 1) {
+          console.log('🔄 Long gap detected - generating session recap...')
+          sessionRecap = await generateSessionRecap(
+            activeFlowState.conversationHistory,
+            currentPhase as FlowPhase
+          )
+        }
+      }
+    }
+
     // 🚨 CRITICAL PREPROCESSOR: Force Phase 7 draft when user selects option in Phase 6
     console.log(`🔍 Preprocessor check - currentPhase: "${currentPhase}", userInput: "${userInput.trim()}"`)
     const isPhase6OptionSelection = currentPhase === 'options' && /^[123]$/.test(userInput.trim())
@@ -124,12 +211,24 @@ serve(async (req) => {
 
     // Build system prompt
     console.log('📋 Building system prompt from master governance...')
-    const systemPrompt = buildSystemPrompt(
+    let systemPrompt = buildSystemPrompt(
       currentPhase as FlowPhase,
       activeFlowState,
       userInput,
       isPhase6OptionSelection  // Pass the flag to force Phase 7 draft
     )
+
+    // Inject session recap if generated
+    if (sessionRecap) {
+      console.log('📝 Injecting session recap into system prompt')
+      systemPrompt = `${systemPrompt}
+
+## 🔄 SESSION RECAP (After Time Gap)
+
+${sessionRecap}
+
+Use this recap to provide context-aware responses. The user is continuing from where they left off.`
+    }
 
     console.log('🤖 Calling OpenAI with readiness-based prompting...')
 

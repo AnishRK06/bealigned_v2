@@ -24,6 +24,7 @@ import AdminSettings from '../../components/AdminSettings'
 import CommunityManager from '../../components/admin/CommunityManager'
 import AlignmentCodesPanel from '../../components/admin/AlignmentCodesPanel'
 import FAQManager from '../../components/admin/FAQManager'
+import DeepThinkQueue from '../../components/admin/DeepThinkQueue'
 import WaveCircle from '../../components/WaveCircle'
 import PulsatingHighlight from '../../components/PulsatingHighlight'
 import RippleBackground from '../../components/RippleBackground'
@@ -103,6 +104,7 @@ export default function AdminPanel() {
 
   const adminSections = [
     { id: 'alignment-codes', title: 'Alignment Codes', icon: 'key-outline' },
+    { id: 'deep-think', title: 'Deep Think Queue', icon: 'bulb-outline' },
     { id: 'seo', title: 'SEO Management', icon: 'search-outline' },
     { id: 'content', title: 'Content Management', icon: 'document-text-outline' },
     { id: 'config', title: 'App Configuration', icon: 'settings-outline' },
@@ -2125,9 +2127,12 @@ export default function AdminPanel() {
 
   const renderFaqSection = () => <FAQManager />
 
+  const renderDeepThinkSection = () => <DeepThinkQueue />
+
   const renderActiveSection = () => {
     switch (activeSection) {
       case 'alignment-codes': return renderAlignmentCodesSection()
+      case 'deep-think': return renderDeepThinkSection()
       case 'seo': return renderSeoSection()
       case 'content': return renderContentSection()
       case 'config': return renderConfigSection()

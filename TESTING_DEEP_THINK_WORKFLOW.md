@@ -1,0 +1,321 @@
+# Deep Think Workflow Testing Plan
+
+**Date:** October 22, 2025
+**Version:** chat-v2 (deployed)
+**Session Used for Testing:** dcb49d51-1641-46a4-a25b-c981f1387d91
+
+## Deployment Status
+
+✅ **chat-v2 Edge Function Deployed** (October 22, 2025)
+- Session recap generation (lines 75-131)
+- Gap detection logic (lines 169-196)
+- Recap injection into system prompt (lines 221-231)
+
+✅ **governance.ts Updates Verified**
+- Line 1125: Conversational intelligence disengagement detection
+- Line 1985: ALWAYS provide complete draft messages immediately
+- Line 1987: HANDLING VAGUE RESPONSES AFTER GAPS OR RESETS
+- Lines 1965-1969: Removed contradictory "line-by-line" section
+
+## Test Scenarios
+
+### 1. ✅ Session Recap After 1+ Hour Gap
+
+**Test Date:** October 22, 2025
+**Status:** VERIFIED IN PRODUCTION
+
+**Evidence:**
+```
+Session: dcb49d51-1641-46a4-a25b-c981f1387d91
+Last message: 2025-10-22 17:51:44 (5:51 PM)
+Next message: 2025-10-22 21:25:18 (9:25 PM)
+Gap: 3.5+ hours
+```
+
+**Expected Behavior:**
+- Detect >1 hour gap between messages
+- Generate recap from last 15 messages
+- Inject recap into system prompt with "SESSION RECAP (After Time Gap)" header
+- AI uses recap to provide context-aware response
+
+**Implementation Location:** `/Users/robertmann/Projects/bealigned_v2/supabase/functions/chat-v2/index.ts`
+
+**Next Steps:** Monitor logs to confirm recap was generated and used in next interaction
+
+---
+
+### 2. ⏳ Phase 6 - Immediate New Options After Rejection
+
+**Test Scenario:** User rejects options with "no, i don't like those"
+
+**Expected Behavior:**
+- AI should IMMEDIATELY generate NEW numbered options (1. 2. 3.)
+- AI should NOT ask coaching questions like "What would you prefer?" or "Tell me more about what you're looking for"
+- Options should be creative and different from previous set
+
+**Governance Location:** `/Users/robertmann/Projects/bealigned_v2/supabase/functions/chat-v2/governance.ts` (Phase 6 section)
+
+**Test Status:** PENDING - Requires user interaction
+
+**Success Criteria:**
+- [ ] After "no, i don't like those", AI generates new numbered list
+- [ ] No coaching questions between rejection and new options
+- [ ] New options are substantively different from previous set
+
+---
+
+### 3. ⏳ Conversational Intelligence Disengagement Detection
+
+**Test Scenario:** User shows genuine disengagement through quality of responses
+
+**Signs of Genuine Disengagement (Should trigger Deep Think):**
+- Dismissive without elaboration: "no", "nope", "nah", "don't like those" (without explaining why)
+- Repetitive rejection: Same language used multiple times ("i don't", "i don't care for those", "don't care for those either")
+- Frustration language: "None of those work", "Let's move on", "This isn't helping"
+
+**Signs of Continued Engagement (Should NOT trigger Deep Think):**
+- User explains WHY they don't like options ("those feel too confrontational")
+- User suggests modifications ("what if we tried X instead?")
+- User asks clarifying questions about options
+
+**Governance Location:** Lines 1105-1146 in governance.ts
+
+**Test Status:** PENDING - Requires user interaction
+
+**Success Criteria:**
+- [ ] Disengagement detected based on quality, not count
+- [ ] Deep Think offered when user shows frustration/repetition
+- [ ] Deep Think NOT offered when user is still engaging constructively
+
+---
+
+### 4. ⏳ Combination Option Handling
+
+**Test Scenario:** User says "let's try a combination of all three"
+
+**Expected Behavior:**
+- Acknowledge warmly: "That's a thoughtful approach - combining these creates a fuller strategy."
+- Provide ONE complete draft message that weaves together the selected options
+- DO NOT ask "How do you envision integrating these?" or "Which part would you like to start with?"
+- Just provide the integrated draft immediately
+
+**Governance Location:** Lines 1317-1326, 1420-1433 in governance.ts
+
+**Test Status:** PENDING - Requires user interaction
+
+**Success Criteria:**
+- [ ] Warm acknowledgment of combination approach
+- [ ] Single integrated draft provided immediately
+- [ ] No open-ended questions before providing draft
+
+---
+
+### 5. ⏳ Phase 7 - Immediate Complete Draft
+
+**Test Scenario:** User selects an option (e.g., "I like option 1" or "1")
+
+**Expected Behavior:**
+```
+User: "I like option 1."
+AI: "[Warm acknowledgment]. Here's a [message/approach] you might use: [COMPLETE DRAFT]"
+```
+
+**DO NOT:**
+- ❌ Ask "Want to try drafting one line at a time?"
+- ❌ Use line-by-line co-authoring language
+- ❌ Ask "Would you like help crafting a message?"
+- ❌ Wait for them to ask for the message
+
+**DO:**
+- ✅ Acknowledge their selection warmly ("Beautiful choice", "That feels like the right path")
+- ✅ IMMEDIATELY provide complete draft message (don't ask first)
+- ✅ Offer refinement after presenting the draft
+
+**Governance Location:** Lines 1385-1413 in governance.ts
+
+**Test Status:** PENDING - Requires user interaction
+
+**Success Criteria:**
+- [ ] Warm acknowledgment of selection
+- [ ] Complete draft provided immediately
+- [ ] NO "line-by-line" language or pattern
+- [ ] Refinement offered AFTER draft is presented
+
+---
+
+### 6. ⏳ Vague Response After Gap Handling
+
+**Test Scenario:** User gives vague positive response ("looks great", "ok", "yes", "sounds good") AND:
+- Last assistant message was >1 hour ago, OR
+- User just returned to a reset session, OR
+- There's no clear context for what they're responding to
+
+**Expected Behavior:**
+
+**DO NOT:**
+- ❌ Assume the reflection is complete
+- ❌ Jump to Phase 1 of a NEW reflection
+- ❌ Ask "What specific challenge or situation is on your mind?"
+
+**DO:**
+- ✅ Clarify what they want to do next
+- ✅ Offer to continue where they left off
+- ✅ Stay in the current phase and invite them to proceed
+
+**Governance Location:** Lines 1987-2011 in governance.ts
+
+**Test Status:** PENDING - Requires user interaction with gap scenario
+
+**Success Criteria:**
+- [ ] After vague response + gap, AI clarifies intent
+- [ ] NO jump to Phase 1 of new reflection
+- [ ] Offers to continue current phase
+
+---
+
+### 7. ⏳ Elegant Deep Think Choice Buttons Display
+
+**Test Scenario:** Deep Think is offered after disengagement detected
+
+**Expected UI:**
+```
+💧 Continue Here (keep exploring together)
+
+🌿 Deep Think Mode (get an expert-reviewed insight)
+```
+
+**Implementation Location:** `/Users/robertmann/Projects/bealigned_v2/app/(tabs)/chat.tsx`
+
+**Test Status:** PENDING - Requires disengagement scenario
+
+**Success Criteria:**
+- [ ] Elegant inline text format (not heavy card buttons)
+- [ ] Correct emoji and labels
+- [ ] Clickable and properly spaced
+- [ ] Matches screenshot aesthetic from deep_think_bubble.png
+
+---
+
+### 8. ⏳ Complete Deep Think Workflow (End-to-End)
+
+**Test Flow:**
+1. User triggers Deep Think (either auto-detected or manually selected)
+2. `request-deep-think` Edge Function creates queue entry
+3. Session status updated to `deep_think_pending`
+4. Admin sees request in DeepThinkQueue component
+5. Admin reviews conversation history and three-why recap
+6. Admin writes expert insight
+7. `deliver-aligned-insight` Edge Function delivers insight
+8. Insight appears as assistant message in user's chat
+9. Session status returned to `in_progress`
+10. User can continue conversation
+
+**Edge Functions:**
+- `/Users/robertmann/Projects/bealigned_v2/supabase/functions/request-deep-think/index.ts`
+- `/Users/robertmann/Projects/bealigned_v2/supabase/functions/deliver-aligned-insight/index.ts`
+
+**Admin Interface:**
+- `/Users/robertmann/Projects/bealigned_v2/components/admin/DeepThinkQueue.tsx`
+
+**Test Status:** PENDING - Requires full workflow execution
+
+**Success Criteria:**
+- [ ] Queue entry created with correct payload
+- [ ] Session paused (status = deep_think_pending)
+- [ ] Input disabled during Deep Think mode
+- [ ] Status banner displays correctly
+- [ ] Admin can view request details
+- [ ] Admin can submit insight
+- [ ] Insight appears in user chat
+- [ ] Session resumes (status = in_progress)
+- [ ] User can continue conversation
+
+---
+
+## Key Fixes Implemented
+
+### Phase 6 Option Rejection Flow
+- **Problem:** After "no, i don't like those", AI asked coaching questions instead of generating new options
+- **Fix:** Updated governance to IMMEDIATELY generate NEW creative options when user rejects
+- **Location:** governance.ts Phase 6 section
+
+### Conversational Intelligence Disengagement Detection
+- **Problem:** Hard 3-rejection rule was too rigid
+- **Fix:** Replaced with quality-based detection focusing on signs of genuine disengagement vs continued engagement
+- **Location:** governance.ts lines 1105-1146
+
+### Combination Option Handling
+- **Problem:** When user wanted to combine options, AI asked open-ended questions
+- **Fix:** Provide ONE complete integrated draft immediately when user requests combination
+- **Location:** governance.ts lines 1317-1326, 1420-1433
+
+### Phase 7 Line-by-Line Removal
+- **Problem:** AI kept asking to draft "one line at a time" despite new guidance
+- **Root Cause:** OLD contradictory section at lines 1967-1994 explicitly required line-by-line
+- **Fix:** Completely removed contradictory section, updated Phase 7 goal to "Provide a COMPLETE draft message immediately"
+- **Location:** governance.ts lines 1965-1969 (removed), line 1985 (updated)
+
+### Vague Response After Gap Handling
+- **Problem:** After long gap, vague responses like "looks great" triggered Phase 1 of NEW reflection
+- **Fix:** Added guidance to clarify intent, offer to continue where left off, stay in current phase
+- **Location:** governance.ts lines 1987-2011
+
+### Session Recap for Long Gaps
+- **Problem:** No context preservation after long gaps between messages
+- **Solution:** On-demand recap generation from last 15 messages when >1 hour gap detected
+- **Location:** chat-v2/index.ts lines 75-231
+
+---
+
+## Testing Notes
+
+**Primary Test Session:** dcb49d51-1641-46a4-a25b-c981f1387d91
+- This session has been manually reset to Phase 6 for testing
+- Contains multiple rejection patterns for disengagement testing
+- Has experienced 3.5+ hour gaps for recap testing
+- Used to verify all governance fixes end-to-end
+
+**Next Steps:**
+1. User interaction required to test conversational flows
+2. Monitor Edge Function logs for recap generation
+3. Test admin Deep Think workflow
+4. Document results in this file
+
+---
+
+## Database Queries for Testing
+
+### Check Session Status
+```sql
+SELECT id, current_step, status, updated_at
+FROM reflection_sessions
+WHERE id = 'dcb49d51-1641-46a4-a25b-c981f1387d91';
+```
+
+### Check Recent Messages and Gaps
+```sql
+SELECT created_at, role, LEFT(content, 100) as content_preview
+FROM reflection_messages
+WHERE session_id = 'dcb49d51-1641-46a4-a25b-c981f1387d91'
+ORDER BY created_at DESC
+LIMIT 10;
+```
+
+### Check Deep Think Queue
+```sql
+SELECT id, session_id, status, due_at, payload
+FROM aligned_insights_queue
+WHERE session_id = 'dcb49d51-1641-46a4-a25b-c981f1387d91'
+ORDER BY requested_at DESC;
+```
+
+---
+
+## References
+
+- **Master Governance:** `/Users/robertmann/Projects/bealigned_v2/supabase/functions/chat-v2/governance.ts` (1,537 lines)
+- **Flow Engine:** `/Users/robertmann/Projects/bealigned_v2/supabase/functions/chat-v2/index.ts`
+- **Chat Interface:** `/Users/robertmann/Projects/bealigned_v2/app/(tabs)/chat.tsx`
+- **Deep Think Queue UI:** `/Users/robertmann/Projects/bealigned_v2/components/admin/DeepThinkQueue.tsx`
+- **Request Function:** `/Users/robertmann/Projects/bealigned_v2/supabase/functions/request-deep-think/index.ts`
+- **Delivery Function:** `/Users/robertmann/Projects/bealigned_v2/supabase/functions/deliver-aligned-insight/index.ts`

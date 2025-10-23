@@ -130,9 +130,9 @@ export const PROMPT_LIBRARY: Record<FlowPhase, PromptSet> = {
       "Let's craft it in a way that centers your child's stability."
     ],
     reprompt: [
-      "That's close. Want to see if it passes the CLEAR test?",
-      "What might make this message easier for the other person to receive?",
-      "How might you open this message with appreciation or neutrality?"
+      "Let me know if you'd like to personalize this message further, or if there's anything you'd like to adjust to match your voice.",
+      "Does this feel aligned with what you want to say?",
+      "Would you like to adjust any part of this message?"
     ]
   }
 }

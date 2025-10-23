@@ -20,6 +20,7 @@ import { useAdmin } from '../../contexts/AdminContext'
 import InAppNavigationHeader from '../../components/InAppNavigationHeader'
 import { ChatVersionSelector } from '../../components/ChatVersionSelector'
 import { CompactVersionSelector } from '../../components/CompactVersionSelector'
+import { PhaseResetDropdown } from '../../components/PhaseResetDropdown'
 import ds from '../../styles/design-system'
 import debug from '../../lib/debugLogger'
 
@@ -82,19 +83,7 @@ export default function Chat() {
     onSessionUpdated: updateSessionHistory
   }, phases)
 
-  // DEBUG: Log messages changes
-  useEffect(() => {
-    console.log('🎨 Chat component - messages changed:', {
-      count: messages.length,
-      loading,
-      forceHideLoading,
-      firstMessage: messages[0] ? {
-        id: messages[0].id,
-        role: messages[0].role,
-        content: messages[0].content.substring(0, 100)
-      } : null
-    })
-  }, [messages, loading])
+  // Removed DEBUG logging
 
   // REMOVED: Auto-sync with loaded session version
   // This was causing old v3 sessions to propagate forward to new sessions
@@ -130,11 +119,11 @@ export default function Chat() {
       // Calculate the position of the current step (each step is roughly 80px height)
       const stepHeight = 80
       const scrollToY = Math.max(0, (session.currentStep - 2) * stepHeight)
-      
+
       setTimeout(() => {
-        progressScrollViewRef.current?.scrollTo({ 
-          y: scrollToY, 
-          animated: true 
+        progressScrollViewRef.current?.scrollTo({
+          y: scrollToY,
+          animated: true
         })
       }, 300) // Delay to ensure the step has been rendered
     }
@@ -158,8 +147,7 @@ export default function Chat() {
 
       // Also update admin view enabled state from database
       if (isAdmin && profile?.admin_view_enabled) {
-        // This will be synced via AdminContext, but we can log it for debugging
-        console.log('Admin view enabled from database:', profile.admin_view_enabled)
+        // This will be synced via AdminContext
       }
     }
   }
@@ -182,21 +170,15 @@ export default function Chat() {
       // 2. Admins with admin view enabled: see all sessions
       if (!(isActualAdmin && adminViewEnabled)) {
         // Regular user or admin with admin view disabled
-        console.log('🔍 Loading sessions for current user:', user.id)
         query.eq('owner_id', user.id)
-      } else {
-        console.log('🔍 Loading all sessions (admin view enabled)')
       }
 
       const { data, error } = await query
       if (!error && data) {
-        console.log(`✅ Loaded ${data.length} sessions`)
         setSessionHistory(data)
-      } else if (error) {
-        console.error('❌ Error loading sessions:', error)
       }
     } catch (error) {
-      console.error('Error loading session history:', error)
+      // Error loading session history
     } finally {
       setLoadingHistory(false)
     }
@@ -218,11 +200,10 @@ export default function Chat() {
           .eq('id', sessionToDelete)
         
         if (error) {
-          console.error('Delete error:', error)
           Alert.alert('Error', `Failed to delete session: ${error.message}`)
           return
         }
-        
+
         await loadSessionHistory()
         if (sessionToDelete === session.id) {
           startNewSession()
@@ -230,7 +211,6 @@ export default function Chat() {
         setDeleteModalVisible(false)
         setSessionToDelete(null)
       } catch (error) {
-        console.error('Delete error:', error)
         Alert.alert('Error', 'Failed to delete session')
       }
     }
@@ -283,8 +263,6 @@ export default function Chat() {
         await handleSkipPhase()
         break
       // Add more command handlers here
-      default:
-        console.warn('Unknown command:', command)
     }
   }
 
@@ -324,7 +302,6 @@ export default function Chat() {
       // Reload the session to update UI
       window.location.reload()
     } catch (error) {
-      console.error('Error skipping phase:', error)
       Alert.alert('Error', 'Failed to skip phase. Please try again.')
     }
   }
@@ -411,7 +388,6 @@ export default function Chat() {
         ]
       )
     } catch (error) {
-      console.error('Error completing reflection:', error)
       Alert.alert('Error', 'Failed to complete reflection. Please try again.')
     }
   }
@@ -459,7 +435,6 @@ export default function Chat() {
 
       if (!response.ok) {
         const errorText = await response.text()
-        console.error('Export error:', errorText)
         Alert.alert('Export Failed', `HTTP ${response.status}: ${errorText}`)
         return
       }
@@ -490,10 +465,9 @@ export default function Chat() {
       link.click()
       document.body.removeChild(link)
       window.URL.revokeObjectURL(url)
-      
+
       Alert.alert('Success', `Chat exported as ${filename}`)
     } catch (error) {
-      console.error('Export error:', error)
       const errorMessage = error.message || 'Could not export chat as PDF. Please try again.'
       Alert.alert('Export Failed', errorMessage)
     }
@@ -519,7 +493,6 @@ export default function Chat() {
         .single()
 
       if (fetchError) {
-        console.error('❌ Failed to fetch current session:', fetchError)
         Alert.alert('Error', 'Failed to fetch session data')
         return
       }
@@ -556,7 +529,6 @@ export default function Chat() {
           .single()
 
         if (createError || !newSession) {
-          console.error('❌ Failed to create new session:', createError)
           Alert.alert('Error', 'Failed to create new session')
           return
         }
@@ -590,14 +562,12 @@ export default function Chat() {
           .eq('id', session.id)
 
         if (updateError) {
-          console.error('❌ Failed to update session config:', updateError)
           Alert.alert('Error', 'Failed to update version settings')
         } else {
           debug.log('✅ Session config updated successfully')
         }
       }
     } catch (error) {
-      console.error('❌ Exception updating version:', error)
       Alert.alert('Error', 'Failed to update version settings')
     }
   }
@@ -661,7 +631,6 @@ export default function Chat() {
       debug.log('🔍 Raw result:', result)
 
       if (result.error) {
-        console.error('❌ Supabase function error:', result.error)
         Alert.alert('Error', `Failed to submit feedback: ${result.error.message || 'Unknown error'}`)
       } else {
         debug.log('✅ Admin feedback processed successfully:', result.data)
@@ -747,8 +716,6 @@ export default function Chat() {
         setAdminFeedbackText('')
       }
     } catch (error) {
-      console.error('❌ Exception submitting admin feedback:', error)
-      console.error('❌ Error details:', JSON.stringify(error, null, 2))
       Alert.alert('Error', `Failed to submit feedback: ${error.message || 'Network error'}`)
     } finally {
       // Always reset loading state
@@ -770,14 +737,11 @@ export default function Chat() {
       })
 
       if (result.error) {
-        console.error('❌ Error submitting coaching feedback:', result.error)
         Alert.alert('Error', 'Failed to submit feedback')
       } else {
-        console.log('✅ Coaching feedback saved:', result.data)
         Alert.alert('Success', result.data.message || 'Coaching feedback saved!')
       }
     } catch (error) {
-      console.error('❌ Exception submitting coaching feedback:', error)
       Alert.alert('Error', 'Failed to submit feedback')
     }
   }
@@ -905,6 +869,62 @@ export default function Chat() {
                     {message.content || 'No content'}
                   </MarkdownText>
                 )}
+
+                {/* Deep Think Mode Choice Options */}
+                {message.metadata?.deepThinkOffered && !message.metadata?.deepThinkResponded && (
+                  <View style={styles.deepThinkChoices}>
+                    <Pressable
+                      style={styles.deepThinkChoice}
+                      onPress={async () => {
+                        // User chose to continue - just send a simple message
+                        await sendMessage('💧 Continue Here')
+                      }}
+                    >
+                      <Text style={styles.deepThinkChoiceText}>
+                        💧 <Text style={styles.deepThinkChoiceLabel}>Continue Here</Text>
+                        <Text style={styles.deepThinkChoiceSubtext}> (keep exploring together)</Text>
+                      </Text>
+                    </Pressable>
+
+                    <Pressable
+                      style={styles.deepThinkChoice}
+                      onPress={async () => {
+                        // User chose Deep Think - invoke the Edge Function
+                        try {
+                          const { data, error } = await supabase.functions.invoke('request-deep-think', {
+                            body: {
+                              sessionId: session.id,
+                              trigger: 'user-selected',
+                              context: 'User selected Deep Think Mode from Phase 6 options',
+                              recentMessages: messages.slice(-5).map(m => ({
+                                role: m.role,
+                                content: m.content
+                              }))
+                            }
+                          })
+
+                          if (error) {
+                            Alert.alert('Error', 'Failed to request Deep Think. Please try again.')
+                          } else {
+                            // Reload session history to show updated status
+                            await loadSessionHistory()
+                            Alert.alert(
+                              '🌿 Deep Think Mode Activated',
+                              'Your reflection is being held with care. You\'ll receive a thoughtful Aligned Insight within 48 hours.'
+                            )
+                          }
+                        } catch (error) {
+                          Alert.alert('Error', 'Failed to request Deep Think.')
+                        }
+                      }}
+                    >
+                      <Text style={styles.deepThinkChoiceText}>
+                        🌿 <Text style={styles.deepThinkChoiceLabel}>Deep Think Mode</Text>
+                        <Text style={styles.deepThinkChoiceSubtext}> (get an expert-reviewed insight)</Text>
+                      </Text>
+                    </Pressable>
+                  </View>
+                )}
                 {isActualAdmin && adminViewEnabled && (
                   <>
                     <Pressable
@@ -971,7 +991,9 @@ export default function Chat() {
         ) : (
           <ScrollView style={styles.historyList} showsVerticalScrollIndicator={false}>
             {sessionHistory.map((sessionItem) => {
+              // Only highlight the actually loaded session
               const isActive = sessionItem.id === session.id
+              const isLoading = sessionItem.id === selectedSessionId && sessionItem.id !== session.id
               const isArchived = sessionItem.status === 'archived'
               const createdDate = new Date(sessionItem.created_at)
               
@@ -981,6 +1003,7 @@ export default function Chat() {
                   style={[
                     styles.sessionItem,
                     isActive && styles.activeSessionItem,
+                    isLoading && styles.loadingSessionItem,
                     isArchived && styles.archivedSessionItem
                   ]}
                   onPress={() => {
@@ -994,11 +1017,11 @@ export default function Chat() {
                     <View style={styles.sessionInfo}>
                       {sessionItem.title ? (
                         <Text style={[styles.sessionTitle, isActive && styles.activeText]} numberOfLines={2}>
-                          {isActive ? '▶ ' : ''}{sessionItem.title}
+                          {isActive ? '▶ ' : ''}{isLoading ? '⏳ ' : ''}{sessionItem.title}
                         </Text>
                       ) : (
                         <Text style={[styles.sessionTitle, styles.untitledSession, isActive && styles.activeText]}>
-                          {isActive ? '▶ ' : ''}{sessionItem.status === 'in_progress' ? '✨ New Reflection' : '📝 Untitled Session'}
+                          {isActive ? '▶ ' : ''}{isLoading ? '⏳ ' : ''}{sessionItem.status === 'in_progress' ? '✨ New Reflection' : '📝 Untitled Session'}
                         </Text>
                       )}
                       <Text style={[styles.sessionDate, isActive && styles.activeText]}>
@@ -1018,14 +1041,20 @@ export default function Chat() {
                     {!isArchived && (
                       <View style={styles.sessionControls}>
                         <Pressable
-                          onPress={() => handleArchiveSession(sessionItem.id)}
+                          onPress={(e) => {
+                            e?.stopPropagation?.()
+                            handleArchiveSession(sessionItem.id)
+                          }}
                           style={styles.archiveButton}
                         >
                           <Ionicons name="archive-outline" size={18} color={ds.colors.primary.main} />
                         </Pressable>
                         {isActualAdmin && adminViewEnabled && (
                           <Pressable
-                            onPress={() => handleDeleteSession(sessionItem.id)}
+                            onPress={(e) => {
+                              e?.stopPropagation?.()
+                              handleDeleteSession(sessionItem.id)
+                            }}
                             style={styles.adminButton}
                           >
                             <Ionicons name="trash-outline" size={18} color={ds.colors.danger} />
@@ -1165,10 +1194,20 @@ export default function Chat() {
             <>
               {/* Admin-only version selector */}
               {isActualAdmin && adminViewEnabled && (
-                <CompactVersionSelector
-                  currentVersion={session.chatVersion || 2}
-                  onVersionChange={handleVersionChange}
-                />
+                <>
+                  <CompactVersionSelector
+                    currentVersion={session.chatVersion || 2}
+                    onVersionChange={handleVersionChange}
+                  />
+                  <PhaseResetDropdown
+                    sessionId={session.id}
+                    currentPhase={session.currentStep}
+                    onResetComplete={() => {
+                      // Reload the page to refresh the session
+                      window.location.reload()
+                    }}
+                  />
+                </>
               )}
 
               <Pressable
@@ -1215,6 +1254,21 @@ export default function Chat() {
       </View>
 
       <View style={styles.content}>
+        {/* Deep Think Status Indicator */}
+        {session.id && sessionHistory.find(s => s.id === session.id)?.status === 'deep_think_pending' && (
+          <View style={styles.deepThinkBanner}>
+            <View style={styles.deepThinkContent}>
+              <Ionicons name="bulb" size={24} color="#F59E0B" />
+              <View style={styles.deepThinkText}>
+                <Text style={styles.deepThinkTitle}>🌿 Deep Think Mode Active</Text>
+                <Text style={styles.deepThinkDescription}>
+                  Your reflection is being held with care. You'll receive a thoughtful Aligned Insight within 48 hours.
+                </Text>
+              </View>
+            </View>
+          </View>
+        )}
+
         {/* Session History on the left - only show on tablet or when mobile menu is open */}
         {(isTablet || showMobileHistory) && renderSessionHistoryPanel()}
         
@@ -1247,11 +1301,7 @@ export default function Chat() {
               </View>
             ) : (
               <>
-                {console.log('🎨 RENDERING: About to map messages, count:', messages.length)}
-                {messages.map((message, index) => {
-                  console.log('🎨 RENDERING message', index, ':', message.role, message.content.substring(0, 50))
-                  return renderMessage(message, index)
-                })}
+                {messages.map((message, index) => renderMessage(message, index))}
                 {(aiTyping || isPhaseTransitioning) && <TypingIndicator visible={aiTyping || isPhaseTransitioning} />}
 
                 {/* Complete Reflection Button - appears after closing reflection */}
@@ -1379,11 +1429,16 @@ export default function Chat() {
               style={styles.input}
               value={inputText}
               onChangeText={handleInputChange}
-              placeholder={adminViewEnabled ? "Type your message... (or / for commands)" : "Type your message..."}
+              placeholder={
+                sessionHistory.find(s => s.id === session.id)?.status === 'deep_think_pending'
+                  ? "Session paused for Deep Think..."
+                  : adminViewEnabled ? "Type your message... (or / for commands)" : "Type your message..."
+              }
               multiline
               maxLength={1000}
               onSubmitEditing={handleSendMessage}
               blurOnSubmit={true}
+              editable={sessionHistory.find(s => s.id === session.id)?.status !== 'deep_think_pending'}
             />
             {session.currentStep === 3 && (
               <Pressable
@@ -1783,6 +1838,12 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.1,
     shadowRadius: 4,
     elevation: 3,
+  },
+  loadingSessionItem: {
+    backgroundColor: ds.colors.neutral[100],
+    borderColor: ds.colors.neutral[400],
+    borderWidth: 1,
+    opacity: 0.8,
   },
   archivedSessionItem: {
     opacity: 0.6,
@@ -2466,5 +2527,65 @@ const styles = StyleSheet.create({
     fontWeight: ds.typography.fontWeight.semibold,
     color: '#065F46', // Dark green text for contrast
     fontFamily: ds.typography.fontFamily.heading,
+  },
+  // Deep Think Banner Styles
+  deepThinkBanner: {
+    position: 'absolute',
+    top: 0,
+    left: 0,
+    right: 0,
+    backgroundColor: '#FEF3C7', // Light amber background
+    borderBottomWidth: 2,
+    borderBottomColor: '#F59E0B', // Amber border
+    zIndex: 100,
+    shadowColor: '#F59E0B',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  deepThinkContent: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    padding: ds.spacing[4],
+    gap: ds.spacing[3],
+  },
+  deepThinkText: {
+    flex: 1,
+  },
+  deepThinkTitle: {
+    fontSize: ds.typography.fontSize.base.size,
+    fontWeight: ds.typography.fontWeight.semibold,
+    color: '#92400E', // Dark amber text
+    fontFamily: ds.typography.fontFamily.heading,
+    marginBottom: ds.spacing[1],
+  },
+  deepThinkDescription: {
+    fontSize: ds.typography.fontSize.sm.size,
+    color: '#78350F', // Darker amber
+    fontFamily: ds.typography.fontFamily.base,
+    lineHeight: ds.typography.fontSize.sm.lineHeight,
+  },
+  // Deep Think Choice Options (elegant inline format)
+  deepThinkChoices: {
+    marginTop: ds.spacing[4],
+    gap: ds.spacing[2],
+  },
+  deepThinkChoice: {
+    paddingVertical: ds.spacing[2],
+  },
+  deepThinkChoiceText: {
+    fontSize: ds.typography.fontSize.base.size,
+    color: ds.colors.text.primary,
+    fontFamily: ds.typography.fontFamily.base,
+    lineHeight: ds.typography.fontSize.base.lineHeight * 1.4,
+  },
+  deepThinkChoiceLabel: {
+    fontWeight: ds.typography.fontWeight.semibold,
+    color: ds.colors.text.primary,
+  },
+  deepThinkChoiceSubtext: {
+    color: ds.colors.text.secondary,
+    fontStyle: 'normal',
   },
 })
