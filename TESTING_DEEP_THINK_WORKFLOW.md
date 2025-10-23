@@ -364,6 +364,46 @@ Based on sessions: 1f9ab485-8f0c-405e-b1a3-d13c6fe22690 (90-95%), 91caea73-bd0a-
 - Three-why recap uses actual user language with quotes
 - Natural advancement instead of redundant loops
 
+### Phase 3→4 Transition Fix - October 23, 2025
+
+Based on session: 1c86c892-50fd-432b-9239-3d65abec51fd
+
+**Issue #6: Phase Drift During Transition**
+- **Problem:** AI advancing to Phase 4 (header shows) but asking Phase 3 validation question
+  - User gave strong why: "stand strong in the face of adversity to set an example..."
+  - AI response included Phase 4 header BUT asked "Does that capture your deeper why?" (Phase 3 question)
+  - Should have ONLY asked Phase 4 co-parent perspective question
+- **Root Cause:** AI collapsing two-step validation process into one response
+  - Line 768 explicitly forbids: "Combine invitational reflection with Phase 4 question in same response"
+  - AI detected high readiness but combined Phase 3 validation + Phase 4 advancement
+- **Fix:** Added "CRITICAL PHASE TRANSITION RULE" section
+- **Location:** governance.ts lines 772-794
+- **Rule:** IF Phase 4 header is added, ONLY ask Phase 4 question (no Phase 3 validation allowed)
+
+**Example - WRONG (what was happening):**
+```
+👥 PHASE 4: STEP INTO YOUR CO-PARENT'S SHOES
+
+That's a powerful stance. It sounds like what matters most is being a role model for your sons, showing them resilience and integrity. Does that capture your deeper why?
+```
+❌ Phase 4 header + Phase 3 validation question
+
+**Example - CORRECT (what should happen):**
+```
+👥 PHASE 4: STEP INTO YOUR CO-PARENT'S SHOES
+
+If your co-parent described this, how might they see it? Even if you don't agree—what do you imagine they were feeling or needing?
+```
+✓ Phase 4 header + ONLY Phase 4 question
+
+**Deployed:** October 23, 2025 (chat-v2 Edge Function)
+**Test Session:** 1c86c892-50fd-432b-9239-3d65abec51fd
+
+**Expected Improvement:**
+- Clean phase transitions without mixing previous phase language
+- Phase 3 validation happens in separate response before advancing
+- When Phase 4 header appears, ONLY Phase 4 perspective-taking question asked
+
 ---
 
 ## Testing Notes
