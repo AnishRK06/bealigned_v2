@@ -90,8 +90,11 @@ export default function LandingPage() {
           </Text>
           
           <View style={[styles.ctaButtons, isMobile && styles.ctaButtonsMobile]}>
-            <Pressable 
-              style={styles.primaryButton} 
+            <Pressable
+              style={({ hovered }) => [
+                styles.primaryButton,
+                hovered && styles.primaryButtonHovered
+              ]}
               onPress={() => router.push('/(auth)/signup')}
             >
               <Text style={styles.primaryButtonText}>Start Using BeAligned™</Text>
@@ -542,6 +545,7 @@ const styles = StyleSheet.create({
     paddingVertical: 10,
     borderRadius: 8,
     elevation: 3,
+    transition: 'all 0.3s ease',
     ...createShadow({
       color: '#000',
       offset: { width: 0, height: 3 },
@@ -549,6 +553,9 @@ const styles = StyleSheet.create({
       radius: 6,
       elevation: 3,
     }),
+  },
+  primaryButtonHovered: {
+    backgroundColor: '#78C0DC',
   },
   primaryButtonText: {
     color: '#FFFFFF',
