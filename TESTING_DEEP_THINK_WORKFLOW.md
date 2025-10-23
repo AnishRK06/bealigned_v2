@@ -404,6 +404,69 @@ If your co-parent described this, how might they see it? Even if you don't agree
 - Phase 3 validation happens in separate response before advancing
 - When Phase 4 header appears, ONLY Phase 4 perspective-taking question asked
 
+### Phase 6 Prompt Library Reprompt Fix - October 23, 2025
+
+Based on session: 1c86c892-50fd-432b-9239-3d65abec51fd (revisited)
+
+**Issue #7: Using Prompt Library Reprompts Instead of Mandatory Questions**
+- **Problem:** After recap confirmation, AI asked coaching question from prompt library
+  - User confirmed recap: "it does for sure"
+  - AI asked: "Let's aim for small, doable steps. What's one thing you could try in the next week?" (prompt-library.ts line 116)
+  - Should have asked MANDATORY Step 2 question: "Before I offer anything, do you already have any ideas..."
+- **Root Cause:** AI falling back to prompt library reprompts instead of following mandatory governance steps
+  - Prompt library contains reprompts for exploration: "Let's aim for small, doable steps..."
+  - These are explicitly forbidden after recap confirmation (line 1199)
+  - AI ignored mandatory Step 2 question and used prompt library instead
+- **Trina's Original Feedback:** "AI used prompt library reprompts instead of generating new option list"
+- **Fix:** Added two "CRITICAL RULE" sections with explicit examples
+- **Location:**
+  - governance.ts lines 1196-1226 (Step 2 recap confirmation)
+  - governance.ts lines 1277-1315 (Option rejection response)
+
+**CRITICAL RULE #1 - After Recap Confirmation (lines 1196-1226):**
+
+**ABSOLUTELY FORBIDDEN QUESTIONS:**
+- ❌ "Let's aim for small, doable steps. What's one thing you could try in the next week?"
+- ❌ "Which option feels most possible given where things are right now?"
+- ❌ "What have you already tried that worked even a little?"
+- ❌ ANY question from prompt library reprompts
+
+**MUST USE:**
+✓ "Before I offer anything, do you already have any ideas about what might help or feel possible here — for your child, for you, and maybe even for your co-parent?"
+
+**CRITICAL RULE #2 - After Option Rejection (lines 1277-1315):**
+
+**ABSOLUTELY FORBIDDEN:**
+- ❌ Coaching questions ("What's one thing you could try...")
+- ❌ Prompt library reprompts
+- ❌ Open-ended exploration questions
+
+**MUST DO:**
+✓ Immediately generate NEW numbered options (1. 2. 3.)
+
+**Example - WRONG (what was happening):**
+```
+User: "it does for sure" (confirming recap)
+AI: "Let's aim for small, doable steps. What's one thing you could try in the next week?"
+```
+❌ Prompt library reprompt instead of mandatory Step 2 question
+
+**Example - CORRECT (what should happen):**
+```
+User: "it does for sure" (confirming recap)
+AI: "Before I offer anything, do you already have any ideas about what might help or feel possible here — for your child, for you, and maybe even for your co-parent?"
+```
+✓ Exact mandatory Step 2 question
+
+**Deployed:** October 23, 2025 (chat-v2 Edge Function)
+**Test Session:** 1c86c892-50fd-432b-9239-3d65abec51fd
+
+**Expected Improvement:**
+- After recap confirmation, always ask exact Step 2 question (never prompt library reprompt)
+- After option rejection, immediately generate new numbered options (never coaching questions)
+- Complete elimination of prompt library reprompts in Phase 6 mandatory flows
+- Aligns with Trina's feedback: "AI should generate new options, not ask coaching questions"
+
 ---
 
 ## Testing Notes
