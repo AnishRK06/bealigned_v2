@@ -113,9 +113,13 @@ export const PROMPT_LIBRARY: Record<FlowPhase, PromptSet> = {
       "What possibilities might we uncover?"
     ],
     reprompt: [
-      "Let's aim for small, doable steps. What's one thing you could try in the next week?",
-      "Which option feels most possible given where things are right now?",
-      "What have you already tried that worked even a little?"
+      // CRITICAL: These reprompts are FORBIDDEN after recap confirmation in Phase 6
+      // After user confirms recap, you MUST immediately provide numbered options (1. 2. 3.)
+      // DO NOT use these questions - they violate Trina's "GENERATE CONTENT FIRST" rule
+      // See governance.ts lines 1095-1121 (EMERGENCY OVERRIDE)
+      "Let's hold the 'whys' in mind and explore a few possibilities:\n\n1. [First option using their exact language]\n\n2. [Second option with context]\n\n3. [Third option]\n\nDo any of these feel close?",
+      "Here are a few different possibilities:\n\n1. [Creative option]\n\n2. [Another approach]\n\n3. [Third alternative]\n\nDo any of these feel closer?",
+      "Let's try fresh ideas:\n\n1. [New option]\n\n2. [Different approach]\n\n3. [Third possibility]\n\nShould we keep exploring together?"
     ],
     transition: "Would you like help choosing or crafting a message?"
   },
