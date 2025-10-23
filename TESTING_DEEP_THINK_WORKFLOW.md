@@ -408,31 +408,35 @@ If your co-parent described this, how might they see it? Even if you don't agree
 
 Based on session: 1c86c892-50fd-432b-9239-3d65abec51fd (revisited)
 
-**Issue #7: Using Prompt Library Reprompts Instead of Mandatory Questions**
-- **Problem:** After recap confirmation, AI asked coaching question from prompt library
+**Issue #7: Using Prompt Library Reprompts Instead of Immediately Providing Options**
+- **Problem:** After recap confirmation, AI asked open-ended question instead of immediately providing numbered options
   - User confirmed recap: "it does for sure"
   - AI asked: "Let's aim for small, doable steps. What's one thing you could try in the next week?" (prompt-library.ts line 116)
-  - Should have asked MANDATORY Step 2 question: "Before I offer anything, do you already have any ideas..."
+  - Should have IMMEDIATELY provided numbered options (1. 2. 3.)
 - **Root Cause:** AI falling back to prompt library reprompts instead of following mandatory governance steps
-  - Prompt library contains reprompts for exploration: "Let's aim for small, doable steps..."
-  - These are explicitly forbidden after recap confirmation (line 1199)
-  - AI ignored mandatory Step 2 question and used prompt library instead
-- **Trina's Original Feedback:** "AI used prompt library reprompts instead of generating new option list"
-- **Fix:** Added two "CRITICAL RULE" sections with explicit examples
+  - Prompt library contains open-ended reprompts: "Let's aim for small, doable steps..."
+  - These violate Trina's sequencing feedback: "GENERATE CONTENT FIRST, THEN ask about it"
+  - AI ignored mandatory action to immediately provide options
+- **Trina's Original Feedback:**
+  - "AI used prompt library reprompts instead of generating new option list"
+  - Issue #2: Sequencing - "GENERATE CONTENT FIRST, THEN ask about it"
+- **Fix:** Strengthened "STEP 2" to IMMEDIATELY provide options (no intermediate questions)
 - **Location:**
-  - governance.ts lines 1196-1226 (Step 2 recap confirmation)
+  - governance.ts lines 1186-1231 (Step 2 - immediate option generation after recap confirmation)
   - governance.ts lines 1277-1315 (Option rejection response)
 
-**CRITICAL RULE #1 - After Recap Confirmation (lines 1196-1226):**
+**CRITICAL RULE #1 - After Recap Confirmation (lines 1186-1231):**
 
-**ABSOLUTELY FORBIDDEN QUESTIONS:**
+**ABSOLUTELY FORBIDDEN AFTER RECAP CONFIRMATION:**
 - ❌ "Let's aim for small, doable steps. What's one thing you could try in the next week?"
 - ❌ "Which option feels most possible given where things are right now?"
 - ❌ "What have you already tried that worked even a little?"
+- ❌ "Before I offer anything, do you already have any ideas..." (open-ended question)
 - ❌ ANY question from prompt library reprompts
+- ❌ ANY open-ended question before showing options
 
-**MUST USE:**
-✓ "Before I offer anything, do you already have any ideas about what might help or feel possible here — for your child, for you, and maybe even for your co-parent?"
+**MUST DO:**
+✓ IMMEDIATELY provide 2-3 numbered options using user's exact language
 
 **CRITICAL RULE #2 - After Option Rejection (lines 1277-1315):**
 
@@ -448,24 +452,31 @@ Based on session: 1c86c892-50fd-432b-9239-3d65abec51fd (revisited)
 ```
 User: "it does for sure" (confirming recap)
 AI: "Let's aim for small, doable steps. What's one thing you could try in the next week?"
+AI: "Before I offer anything, do you already have any ideas..." (also wrong - asks before showing)
 ```
-❌ Prompt library reprompt instead of mandatory Step 2 question
+❌ Open-ended questions before generating options (violates Trina's sequencing rule)
 
 **Example - CORRECT (what should happen):**
 ```
 User: "it does for sure" (confirming recap)
-AI: "Before I offer anything, do you already have any ideas about what might help or feel possible here — for your child, for you, and maybe even for your co-parent?"
-```
-✓ Exact mandatory Step 2 question
+AI: "Let's hold the 'whys' in mind and explore a few possibilities:
 
-**Deployed:** October 23, 2025 (chat-v2 Edge Function)
+1. [Specific option using their exact language]
+2. [Second option with context]
+3. [Third option]
+
+Do any of these feel close?"
+```
+✓ Immediate numbered options (GENERATE CONTENT FIRST per Trina's feedback)
+
+**Deployed:** October 23, 2025 (chat-v2 Edge Function) - **CORRECTED VERSION**
 **Test Session:** 1c86c892-50fd-432b-9239-3d65abec51fd
 
 **Expected Improvement:**
-- After recap confirmation, always ask exact Step 2 question (never prompt library reprompt)
+- After recap confirmation, IMMEDIATELY provide numbered options (no intermediate questions)
 - After option rejection, immediately generate new numbered options (never coaching questions)
-- Complete elimination of prompt library reprompts in Phase 6 mandatory flows
-- Aligns with Trina's feedback: "AI should generate new options, not ask coaching questions"
+- Complete elimination of prompt library reprompts AND open-ended questions in Phase 6 flows
+- Strictly follows Trina's sequencing rule: "GENERATE CONTENT FIRST, THEN ask about it"
 
 ---
 
