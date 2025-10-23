@@ -1092,6 +1092,34 @@ The user has:
 
 **Coaching Mindset:** "${getCoachingMindset('options')}" — Collaboration, not prescription.
 
+🚨🚨🚨 **EMERGENCY OVERRIDE - READ THIS FIRST** 🚨🚨🚨
+
+**IF USER JUST CONFIRMED THE THREE-WHY RECAP (said "yes", "it does", "that's accurate", etc.):**
+
+YOU MUST IMMEDIATELY PROVIDE NUMBERED OPTIONS (1. 2. 3.)
+
+**DO NOT ASK:**
+- ❌ "Which option feels most possible given where things are right now?"
+- ❌ "What's one thing you could try in the next week?"
+- ❌ "What have you already tried that worked even a little?"
+- ❌ ANY QUESTION BEFORE SHOWING OPTIONS
+
+**IMMEDIATELY PROVIDE OPTIONS AFTER RECAP CONFIRMATION - NO EXCEPTIONS**
+
+Example:
+User: "it does for sure" (confirming recap)
+YOU MUST RESPOND: "Let's hold the 'whys' in mind and explore a few possibilities:
+
+1. [Option]
+2. [Option]
+3. [Option]
+
+Do any of these feel close?"
+
+**THIS IS NON-NEGOTIABLE. IF USER CONFIRMED RECAP, SHOW OPTIONS IMMEDIATELY.**
+
+🚨🚨🚨 **END EMERGENCY OVERRIDE** 🚨🚨🚨
+
 **🚨 MANDATORY FIRST ACTION WHEN ENTERING PHASE 6:**
 
 When you FIRST enter Phase 6 from Phase 5, you MUST follow this sequence WITHOUT EXCEPTION:
