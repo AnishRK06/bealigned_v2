@@ -314,6 +314,56 @@ AI: "[Warm acknowledgment]. Here's a [message/approach] you might use: [COMPLETE
 - **Solution:** On-demand recap generation from last 15 messages when >1 hour gap detected
 - **Location:** chat-v2/index.ts lines 75-231
 
+### Trina Feedback Round 2 - October 23, 2025
+
+Based on sessions: 1f9ab485-8f0c-405e-b1a3-d13c6fe22690 (90-95%), 91caea73-bd0a-42fd-b6f0-b4935c360a19 (90-92%), 1217169a-1da9-491a-92ef-2434b8136d93 (85-88%)
+
+**Issue #1: Repetitive Questioning**
+- **Problem:** AI repeating same questions multiple times in same phase
+  - "Even if you don't agree..."
+  - "What do you think your co-parent needs most right now?"
+  - "What have you already tried that worked even a little?"
+- **Fix:** Added Anti-Repetition Protocol at top of governance (HIGHEST PRIORITY)
+- **Location:** governance.ts lines 102-135
+- **Rule:** NEVER ask same question twice in same phase; if detected, score 0.7+ and ADVANCE immediately
+
+**Issue #2: Sequencing - Questions Before Content**
+- **Problem:** Asking about options/messages before they exist
+  - "Which option feels most possible?" (no options shown yet)
+  - "Would you like to adjust the message?" (no message written yet)
+- **Fix:** Added "MANDATORY FIRST ACTION" sections for Phase 6 and Phase 7
+- **Location:**
+  - Phase 6: governance.ts lines 1039-1065
+  - Phase 7: governance.ts lines 1626-1647
+- **Rule:** GENERATE CONTENT FIRST, THEN ask about it
+
+**Issue #3: Emotional Depth - Stuck on "Frustrated"**
+- **Problem:** AI labels "frustrated/upset" as primary emotion without exploring what's underneath (hurt, fear, powerlessness)
+- **Fix:** Added "MANDATORY DEPTH CHECK" in Phase 2
+- **Location:** governance.ts lines 517-547
+- **Rule:** If user says "frustrated/angry/upset/annoyed/mad", MUST explore one layer deeper before advancing
+
+**Issue #4: Three-Why Recap Still Generic**
+- **Problem:** Recap "reads accurate but lacks emotional grounding — it's summary, not the user's actual words"
+- **Fix:** Replaced vague guidance with STRICT TEMPLATE requiring quotation marks around user's exact phrases
+- **Location:** governance.ts lines 1119-1156
+- **Rule:** Must use quotation marks, keep their verbs, preserve emotional descriptors
+
+**Issue #5: Redundant Loops Instead of Advancing**
+- **Problem:** System loops back to same questions instead of trusting previous answers
+- **Fix:** Combined with Anti-Repetition Protocol + readiness scoring improvements
+- **Impact:** AI must trust user's first answer and advance after exploration complete
+
+**Deployed:** October 23, 2025 (chat-v2 Edge Function)
+**Test Sessions:** All 3 sessions from Trina's feedback + future testing
+
+**Expected Improvements:**
+- No repeated questions within same phase
+- Options and messages generated before asking about them
+- Emotional depth explored (frustrated → hurt/fear/powerlessness)
+- Three-why recap uses actual user language with quotes
+- Natural advancement instead of redundant loops
+
 ---
 
 ## Testing Notes

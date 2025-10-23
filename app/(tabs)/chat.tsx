@@ -162,16 +162,9 @@ export default function Chat() {
         .from('reflection_sessions')
         .select('*')
         .eq('status', 'in_progress')  // Only show active/in-progress sessions
+        .eq('owner_id', user.id)  // ALWAYS filter by current user - never show other users' sessions
         .order('created_at', { ascending: false })
         .limit(50)
-
-      // Filter logic:
-      // 1. Regular users: see only their own sessions
-      // 2. Admins with admin view enabled: see all sessions
-      if (!(isActualAdmin && adminViewEnabled)) {
-        // Regular user or admin with admin view disabled
-        query.eq('owner_id', user.id)
-      }
 
       const { data, error } = await query
       if (!error && data) {
