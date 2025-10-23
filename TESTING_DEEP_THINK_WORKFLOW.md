@@ -234,18 +234,59 @@ AI: "[Warm acknowledgment]. Here's a [message/approach] you might use: [COMPLETE
 
 ## Key Fixes Implemented
 
-### Phase 6 Option Rejection Flow (Updated October 23, 2025)
-- **Problem:** After "no, i don't like those", AI asked coaching questions instead of generating new options
-- **Specific Example:** AI responded "Let's aim for small, doable steps. What's one thing you could try in the next week?" (from prompt-library.ts reprompts)
-- **Root Cause:** AI was interpreting `next_prompt` field as a question from prompt library when it should contain complete new option list
-- **Fix:**
-  - Added explicit JSON structure example for option rejection responses (governance.ts lines 1105-1117)
-  - Listed FORBIDDEN reprompts that should never appear after rejection (lines 1138-1143)
-  - Clarified `next_prompt` field must contain COMPLETE new numbered option list (1. 2. 3.), NOT a coaching question
-  - Added directive: "DO NOT use reprompts from the prompt library" (line 1097)
-- **Location:** governance.ts lines 1095-1146
-- **Deployed:** October 23, 2025
-- **Test Case:** Session dcb49d51-1641-46a4-a25b-c981f1387d91
+### Phase 6 Three-Why Recap & Options Must Use User's Actual Language (Updated October 23, 2025)
+
+**Trina/Flo Feedback:**
+"The options don't connect to the real issue. They're generic rather than grounded in what the user actually said. The recap of the three whys wasn't accurate — it summarized, but didn't use the user's actual language or capture the emotional nuance."
+
+**Problem 1: Generic Three-Why Recap**
+- **What AI Said:** "You want to create a calm environment for your child"
+- **What User Actually Said:** "no running off the financial cliff" and "reduce the already really heavy conflict"
+- **Issue:** AI paraphrased and sanitized, stripping away emotional weight
+
+**Problem 2: Generic Options**
+- **What AI Offered:** Generic templates like "Have a weekly check-in" or "Create shared calendar"
+- **What Should Happen:** "You want to stop 'running off the financial cliff'... what if you proposed a simple shared spreadsheet just for tracking shared expenses like gifts and necessities?"
+- **Issue:** Options didn't reference specific context or use user's emotional language
+
+**Problem 3: Option Rejection → Coaching Questions**
+- **What AI Said:** "Let's aim for small, doable steps. What's one thing you could try in the next week?"
+- **What Should Happen:** NEW numbered options (1. 2. 3.) immediately
+- **Issue:** AI used prompt library reprompts instead of generating new option list
+
+**Root Causes:**
+1. No directive to use user's EXACT WORDS in three-why recap
+2. No guidance to connect options to user's actual language from Phases 1-5
+3. AI interpreting `next_prompt` field as a question instead of option list
+
+**Fix Implemented:**
+
+**1. Three-Why Recap (governance.ts lines 1006-1050):**
+- ✅ Added explicit directive: "USE THE USER'S EXACT WORDS AND PHRASES"
+- ✅ ❌ DO NOT paraphrase, sanitize, or use generic therapy-speak
+- ✅ DO quote/reference their exact phrases with emotional weight
+- ✅ Provided WRONG vs CORRECT examples using actual session data
+
+**2. Option Generation (governance.ts lines 1420-1473):**
+- ✅ Each option must EXPLICITLY connect to three whys using user's actual language
+- ✅ Structure: "You want [their exact why]... What if [option]?"
+- ✅ Use their actual words: "financial cliff," "broken trust," "bad guy," etc.
+- ✅ Reference specific context (money, gifts, debt, kids' perception)
+- ✅ Provided full example using financial betrayal scenario
+
+**3. Option Rejection Handling (governance.ts lines 1095-1146):**
+- ✅ JSON structure example for rejection responses
+- ✅ FORBIDDEN reprompts list
+- ✅ `next_prompt` field must contain COMPLETE new option list, NOT question
+
+**Deployed:** October 23, 2025 (chat-v2 Edge Function)
+**Test Case:** Session dcb49d51-1641-46a4-a25b-c981f1387d91
+
+**Expected Behavior After Fix:**
+- Three-why recap uses user's exact phrases with emotional weight preserved
+- Options reference specific details ("financial cliff," "broken trust," "bad guy")
+- Each option connects to user's why + co-parent's why + child's needs
+- After rejection, AI generates NEW numbered options (not coaching questions)
 
 ### Conversational Intelligence Disengagement Detection
 - **Problem:** Hard 3-rejection rule was too rigid
