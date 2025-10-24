@@ -2376,11 +2376,25 @@ GENERATE THE OPTIONS NOW.
 ` : '';
 
   // 🔄 PHASE RESET OVERRIDE: Detect if this is a phase reset and inject reset-specific instructions
+  const phaseResetInstructions = phase === 'message'
+    ? `1. Check conversationHistory to see if user indicated they want communication/message
+2. If they said "all of those would be great", "opening communication", "yes please", etc.:
+   → IMMEDIATELY provide COMPLETE draft message using their full story from conversationHistory
+3. If unclear what they want:
+   → Ask: "Would you like help crafting a message that reflects this shared purpose?"
+4. DO NOT skip straight to "Let me know if you'd like to personalize..."
+5. DO NOT act like you already provided a draft
+6. PROVIDE THE DRAFT FIRST, THEN offer to personalize`
+    : `1. Start fresh at the beginning of Phase ${phase}
+2. Ask the appropriate opening question for this phase
+3. Do NOT assume previous phase content has been validated
+4. Follow the standard phase flow from the start`
+
   const phaseResetOverride = flowState.context?.phase_reset ? `
 
 🔄🔄🔄 PHASE RESET DETECTED 🔄🔄🔄
 
-**CRITICAL: This session was RESET to Phase ${flowState.context.reset_target_phase}.**
+**CRITICAL: This session was RESET to Phase ${flowState.context.reset_target_phase || phase}.**
 
 You are starting fresh at this phase. The user has NOT yet:
 - Received ${phase === 'message' ? 'a draft message' : 'content for this phase'}
@@ -2388,21 +2402,7 @@ You are starting fresh at this phase. The user has NOT yet:
 - Completed any actions in this phase
 
 **YOU MUST:**
-${phase === 'message' ? `
-1. Check conversationHistory to see if user indicated they want communication/message
-2. If they said "all of those would be great", "opening communication", "yes please", etc.:
-   → IMMEDIATELY provide COMPLETE draft message using their full story from conversationHistory
-3. If unclear what they want:
-   → Ask: "Would you like help crafting a message that reflects this shared purpose?"
-4. DO NOT skip straight to "Let me know if you'd like to personalize..."
-5. DO NOT act like you already provided a draft
-6. PROVIDE THE DRAFT FIRST, THEN offer to personalize
-` : `
-1. Start fresh at the beginning of Phase ${phase}
-2. Ask the appropriate opening question for this phase
-3. Do NOT assume previous phase content has been validated
-4. Follow the standard phase flow from the start
-`}
+${phaseResetInstructions}
 
 This is a RESET. Start the phase from the beginning.
 

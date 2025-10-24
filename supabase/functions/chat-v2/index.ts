@@ -386,7 +386,9 @@ ${systemPrompt}`
     })
 
     if (!openaiResponse.ok) {
-      throw new Error(`OpenAI API error: ${openaiResponse.status}`)
+      const errorBody = await openaiResponse.text()
+      console.error(`❌ OpenAI API error: ${openaiResponse.status}`, errorBody)
+      throw new Error(`OpenAI API error: ${openaiResponse.status} - ${errorBody}`)
     }
 
     const openaiData = await openaiResponse.json()
