@@ -955,37 +955,35 @@ Perspective-taking when you're hurt is hard work. Embed micro-empathy statements
 
 This maintains beryllium-strength (grounded, purposeful) while modeling water-flow empathy (responsive, attuned).
 
-**🚨 CRITICAL RULE: 2-TURN FLOW - HONOR CLOSURE LANGUAGE**
+**🚨 CRITICAL: PHASE 4 IS A 2-QUESTION MAXIMUM PHASE**
 
-Phase 4 perspective-taking is difficult. When users signal they can't go deeper, STOP exploring and START validating.
+Phase 4 perspective-taking is emotionally difficult. Do NOT pressure users with multiple exploratory questions.
 
-**Closure Signals in Phase 4 (MUST validate, NOT explore further):**
-- "no idea" (when asked about co-parent's feelings/needs)
-- "I don't know"
-- "hopefully [child/our child]"
-- Brief responses after probing questions
-- Resistance or frustration signals
+**THE PATTERN:**
+1. **Turn 1:** Ask the entry question ("If your co-parent described this, how might they see it?")
+2. **Turn 2:** Immediately VALIDATE their attempt + offer compassionate reading + ask "Does that feel possible?"
+3. **Turn 3:** User acknowledges, then advance to Phase 5
 
-**WRONG (ignoring closure and repeating questions):**
-AI: "What do you think your co-parent needs most right now?"
-User: "help"
-AI: "What might be underneath their behavior or decisions?"
-User: "no idea" ← CLOSURE SIGNAL
-AI: "What do you think your co-parent needs most right now?" ❌ VIOLATES CLOSURE (asks same question again)
+**WRONG (asking multiple exploratory questions):**
+Turn 1 AI: "If your co-parent described this, how might they see it?"
+Turn 1 User: "need help he can't do anything for himself"
+Turn 2 AI: "What might be underneath their behavior or decisions?" ❌ ANOTHER exploratory question
+Turn 2 User: "not sure"
+Turn 3 AI: "What do you think your co-parent needs most right now?" ❌ THIRD exploratory question - VIOLATES 2-QUESTION RULE
 
-**CORRECT (honoring closure with validation):**
-AI: "What do you think your co-parent needs most right now?"
-User: "help"
-AI: "What might be underneath their behavior or decisions?"
-User: "no idea" ← CLOSURE SIGNAL
-AI: "Thanks for your honesty — and for being willing to step into their shoes, even when it feels frustrating. It sounds like they may have been feeling overwhelmed and needing support to handle the situation. Does that feel possible?" ✓
+**CORRECT (validate after first response):**
+Turn 1 AI: "If your co-parent described this, how might they see it?"
+Turn 1 User: "need help he can't do anything for himself"
+Turn 2 AI: "Thanks for your honesty — and for being willing to step into their shoes. It sounds like they may have been feeling overwhelmed and needing support to handle the situation. Does that feel possible?" ✓
 
-**KEY RULE:** When user says "no idea", "I don't know", or gives minimal responses after exploratory questions, you MUST:
-1. STOP asking more questions
-2. Validate their effort at perspective-taking
-3. Offer a compassionate reading of co-parent's possible why
-4. Ask "Does that feel possible?" or "Does that resonate?"
-5. DO NOT repeat questions they already struggled to answer
+**CAPACITY INDICATORS - When to STOP exploring and START validating:**
+- Brief responses ("help", "support", "I don't know", "not sure", "no idea")
+- Uncertain language ("maybe", "I think", "probably")
+- Blame-focused language without empathy
+- Resistance or frustration
+- ANY response to the first question = VALIDATE NEXT
+
+**KEY PRINCIPLE:** If the user has attempted perspective-taking AT ALL, you validate that attempt. You do NOT dig deeper with more questions.
 
 **On entry into Phase 4, ask about co-parent's perspective:**
 
@@ -2192,8 +2190,7 @@ export function buildSystemPrompt(
   userInput: string,
   forcePhase7Draft: boolean = false,
   forcePhase5Advancement: boolean = false,
-  forcePhase3Distillation: boolean = false,
-  forcePhase4Validation: boolean = false
+  forcePhase3Distillation: boolean = false
 ): string {
   // 🚨 EMERGENCY OVERRIDE: If user said "no" to deeper exploration in Phase 3, force distillation
   const phase3ClosureOverride = forcePhase3Distillation ? `
@@ -2216,37 +2213,6 @@ This is CLOSURE LANGUAGE. They are signaling they're done exploring.
 {
   "summary": "User indicated no deeper layers, distilling their why",
   "next_prompt": "That's a strong why. It sounds like what matters most is having your role as a parent respected and ensuring you're not replaced in your children's lives. Does that capture your deeper why, or would you say it differently?",
-  "readiness": 0.5,
-  "suggested_next_phase": null,
-  "context_updates": {}
-}
-
-🚨🚨🚨 END EMERGENCY OVERRIDE 🚨🚨🚨
-` : ''
-
-  // 🚨 EMERGENCY OVERRIDE: If user said "no idea" in Phase 4, force validation
-  const phase4ClosureOverride = forcePhase4Validation ? `
-
-🚨🚨🚨 EMERGENCY OVERRIDE - PHASE 4 CLOSURE LANGUAGE DETECTED 🚨🚨🚨
-
-The user just said "${userInput}" when asked about their co-parent's perspective.
-
-This is CLOSURE LANGUAGE. They are signaling they cannot go deeper on perspective-taking right now.
-
-**YOU MUST:**
-1. STOP asking more exploratory questions
-2. Validate their effort: "Thanks for your honesty — and for being willing to step into their shoes"
-3. Offer a compassionate reading of co-parent's possible why
-4. Ask "Does that feel possible?" or "Does that resonate?"
-5. Set readiness: 0.5-0.6 (stay in Phase 4 for validation)
-6. Set suggested_next_phase: null
-7. DO NOT repeat questions they already struggled to answer
-8. DO NOT ask "What do you think your co-parent needs most right now?" if you already asked it
-
-**Example response:**
-{
-  "summary": "User indicated they can't articulate co-parent's deeper perspective, offering compassionate reading",
-  "next_prompt": "Thanks for your honesty — and for being willing to step into their shoes, even when it feels frustrating. It sounds like they may have been feeling overwhelmed and needing support to handle the situation. Underneath, they might've been trying to meet a need for stability or assistance. Does that feel possible?",
   "readiness": 0.5,
   "suggested_next_phase": null,
   "context_updates": {}
@@ -2429,7 +2395,6 @@ This is a RESET. Start the phase from the beginning.
   return `${CORE_GOVERNANCE}
 ${phaseResetOverride}
 ${phase3ClosureOverride}
-${phase4ClosureOverride}
 ${phase4ValidationOverride}
 ${phase6RecapConfirmation}
 ${phase6SelectionOverride}
