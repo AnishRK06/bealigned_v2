@@ -161,7 +161,7 @@ export default function Chat() {
       const query = supabase
         .from('reflection_sessions')
         .select('*')
-        .eq('status', 'in_progress')  // Only show active/in-progress sessions
+        .in('status', ['in_progress', 'completed'])  // Show active and recently completed sessions
         .eq('owner_id', user.id)  // ALWAYS filter by current user - never show other users' sessions
         .order('created_at', { ascending: false })
         .limit(50)

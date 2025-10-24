@@ -266,6 +266,11 @@ export function useReflectionSession(
 
   const loadSpecificSession = async (specificSessionId: string) => {
     try {
+      // Guard against temporary placeholder session IDs
+      if (specificSessionId === '__RELOADING__') {
+        return
+      }
+
       const { data: { user } } = await supabase.auth.getUser()
       if (!user) return
 
@@ -947,11 +952,32 @@ export function useReflectionSession(
           // reflection_sessions table not found (skipping phase update)
         }
 
-        setSession(prev => ({
-          ...prev,
-          currentStep: nextPhase,
-          responses: updatedResponses
-        }))
+        // Fetch updated session status to check if backend marked it complete
+        try {
+          const { data: updatedSession } = await supabase
+            .from('reflection_sessions')
+            .select('status, completed_at')
+            .eq('id', session.id)
+            .single()
+
+          setSession(prev => ({
+            ...prev,
+            currentStep: nextPhase,
+            responses: updatedResponses,
+            isComplete: updatedSession?.status === 'completed'
+          }))
+
+          if (updatedSession?.status === 'completed') {
+            debug.session('✅ Session marked as complete by backend')
+          }
+        } catch (fetchError) {
+          // Fallback if fetch fails - just update without completion status
+          setSession(prev => ({
+            ...prev,
+            currentStep: nextPhase,
+            responses: updatedResponses
+          }))
+        }
 
         // Generate combined phase header + opening content (like Phase 1 pattern)
         // ONLY when phase actually advanced

@@ -3,6 +3,7 @@ import { View, Text, TouchableOpacity, TextInput, Alert, Modal, Pressable, Scrol
 import { Ionicons } from '@expo/vector-icons'
 import { supabase } from '../lib/supabase'
 import ds from '../styles/design-system'
+import AcknowledgementModal from './AcknowledgementModal'
 
 interface FeedbackSurveyProps {
   visible: boolean
@@ -19,6 +20,7 @@ export default function FeedbackSurvey({ visible, onSubmit, onSkip, reflectionId
   const [feelingWord, setFeelingWord] = useState('')
   const [additionalFeedback, setAdditionalFeedback] = useState('')
   const [isSubmitting, setIsSubmitting] = useState(false)
+  const [showAcknowledgement, setShowAcknowledgement] = useState(false)
 
   const resetForm = () => {
     setHelpfulnessRating(null)
@@ -76,13 +78,9 @@ export default function FeedbackSurvey({ visible, onSubmit, onSkip, reflectionId
       // Close modal first
       onSubmit()
 
-      // Then show success message
+      // Show acknowledgement modal
       setTimeout(() => {
-        Alert.alert(
-          'Thank You!',
-          'Your feedback helps us make BeAligned™ clearer, stronger and more supportive for families like yours.',
-          [{ text: 'Continue' }]
-        )
+        setShowAcknowledgement(true)
       }, 100)
     } catch (error) {
       console.error('Error submitting feedback:', error)
@@ -159,18 +157,19 @@ export default function FeedbackSurvey({ visible, onSubmit, onSkip, reflectionId
   }
 
   return (
-    <Modal
-      visible={visible}
-      transparent={true}
-      animationType="fade"
-      onRequestClose={handleClose}
-    >
-      <View style={styles.modalOverlay}>
-        <View style={styles.modalContainer}>
-          {/* Close Button - Outside ScrollView to remain stationary */}
-          <Pressable style={styles.closeButton} onPress={handleClose}>
-            <Ionicons name="close" size={20} color={ds.colors.text.secondary} />
-          </Pressable>
+    <>
+      <Modal
+        visible={visible}
+        transparent={true}
+        animationType="fade"
+        onRequestClose={handleClose}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContainer}>
+            {/* Close Button - Outside ScrollView to remain stationary */}
+            <Pressable style={styles.closeButton} onPress={handleClose}>
+              <Ionicons name="close" size={20} color={ds.colors.text.secondary} />
+            </Pressable>
 
           <ScrollView
             showsVerticalScrollIndicator={false}
@@ -248,7 +247,15 @@ export default function FeedbackSurvey({ visible, onSubmit, onSkip, reflectionId
           </View>
         </View>
       </View>
-    </Modal>
+      </Modal>
+
+      <AcknowledgementModal
+        visible={showAcknowledgement}
+        title="Thank You!"
+        message="Your feedback helps us make BeAligned™ clearer, stronger and more supportive for families like yours."
+        onClose={() => setShowAcknowledgement(false)}
+      />
+    </>
   )
 }
 

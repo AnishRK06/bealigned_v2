@@ -11,6 +11,7 @@ import NavigationHeader from '../../components/NavigationHeader'
 import SEOHead from '../../components/SEOHead'
 import { createShadow, createTextShadow } from '../../utils/platformStyles'
 import MarketingFooter from '../../components/MarketingFooter'
+import Svg, { Polygon } from 'react-native-svg'
 
 export default function LandingPage() {
   const router = useRouter()
@@ -111,14 +112,64 @@ export default function LandingPage() {
       </AnimatedWaveHero>
 
       {/* BeAligned™ Breakthrough Section */}
-      <View style={styles.section}>
+      <View style={[styles.section, { backgroundColor: '#F0F8FF' }]}>
         <Text style={styles.sectionTitle}>BeAligned™ Breakthrough</Text>
         <Text style={styles.sectionSubtitle}>"It Only Takes One"</Text>
-        <Text style={styles.sectionText}>
-          Our evidence-based 7-step reflection process helps you navigate difficult conversations{'\n'}
-          with clarity and compassion. Transform reactive moments into opportunities for deeper{'\n'}
-          understanding and stronger relationships.
-        </Text>
+
+        {/* Content Box/Panel */}
+        <View style={{
+          backgroundColor: '#FFFFFF',
+          borderRadius: 16,
+          padding: 32,
+          marginTop: 24,
+          shadowColor: '#000',
+          shadowOffset: { width: 0, height: 2 },
+          shadowOpacity: 0.1,
+          shadowRadius: 8,
+          elevation: 3,
+        }}>
+          {/* First paragraph with tapered underline */}
+          <View style={{ marginBottom: 24 }}>
+            <Text style={[styles.sectionText, { marginBottom: 12, textAlign: 'center' }]}>
+              Most platforms track conflict. <Text style={{ color: '#5EC3EA', fontWeight: '600' }}>BeAligned™ transforms it.</Text>
+            </Text>
+            {/* Tapered wedge underline using SVG */}
+            <View style={{ alignItems: 'center', width: '100%' }}>
+              <Svg height="4" width="60%" viewBox="0 0 300 4" style={{ alignSelf: 'center' }}>
+                <Polygon
+                  points="0,0 300,0 300,4 150,2"
+                  fill="#F5A893"
+                  opacity="0.85"
+                />
+              </Svg>
+            </View>
+          </View>
+
+          {/* Second paragraph */}
+          <Text style={[styles.sectionText, { marginBottom: 20 }]}>
+            You don't need both parents to sign up, agree, or play nice to begin.
+          </Text>
+
+          {/* Third paragraph */}
+          <Text style={[styles.sectionText, { marginBottom: 32 }]}>
+            One parent can start, reflect privately, find child-centered options, and invite collaboration — replacing reactive fights with aligned solutions.
+          </Text>
+
+          {/* Horizontal separator */}
+          <View style={{
+            height: 1,
+            backgroundColor: '#D1D5DB',
+            marginBottom: 24,
+            width: '100%'
+          }} />
+
+          {/* Final sentence with multi-colored text */}
+          <Text style={[styles.sectionText, { textAlign: 'center' }]}>
+            <Text style={{ color: '#5EC3EA' }}>The power of </Text>
+            <Text style={{ color: '#F5A893' }}>one aligned parent</Text>
+            <Text style={{ color: '#5EC3EA' }}> is greater than the noise of two stuck ones.</Text>
+          </Text>
+        </View>
       </View>
 
       {/* BeH2O Section */}

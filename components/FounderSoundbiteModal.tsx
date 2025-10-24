@@ -2,6 +2,7 @@ import React, { useState } from 'react'
 import { View, Text, TextInput, Alert, TouchableOpacity } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import StandardModal from './StandardModal'
+import AcknowledgementModal from './AcknowledgementModal'
 import { supabase } from '../lib/supabase'
 import ds from '../styles/design-system'
 
@@ -28,6 +29,7 @@ export default function FounderSoundbiteModal({ visible, onClose }: FounderSound
   const [priority, setPriority] = useState<PriorityLevel>('low')
   const [isSubmitting, setIsSubmitting] = useState(false)
   const [isPriorityDropdownOpen, setIsPriorityDropdownOpen] = useState(false)
+  const [showAcknowledgement, setShowAcknowledgement] = useState(false)
 
   const resetForm = () => {
     setSituation('')
@@ -150,13 +152,9 @@ export default function FounderSoundbiteModal({ visible, onClose }: FounderSound
       resetForm()
       onClose()
 
-      // Show success message
+      // Show acknowledgement modal
       setTimeout(() => {
-        Alert.alert(
-          'Request Submitted!',
-          'Your founder soundbite request has been submitted. You will receive a personalized audio message from Trina within 2-5 business days. Priority requests may receive faster responses.',
-          [{ text: 'OK' }]
-        )
+        setShowAcknowledgement(true)
       }, 100)
     } catch (error) {
       console.error('Error submitting founder soundbite request:', error)
@@ -172,16 +170,17 @@ export default function FounderSoundbiteModal({ visible, onClose }: FounderSound
   }
 
   return (
-    <StandardModal
-      visible={visible}
-      onClose={onClose}
-      title="Request Founder Soundbite"
-      maxWidth={600}
-      buttons={[
-        { text: 'Cancel', onPress: handleCancel, variant: 'secondary' },
-        { text: 'Submit Request', onPress: handleSubmit, variant: 'primary', loading: isSubmitting, icon: 'mic' },
-      ]}
-    >
+    <>
+      <StandardModal
+        visible={visible}
+        onClose={onClose}
+        title="Request Founder Soundbite"
+        maxWidth={600}
+        buttons={[
+          { text: 'Cancel', onPress: handleCancel, variant: 'secondary' },
+          { text: 'Submit Request', onPress: handleSubmit, variant: 'primary', loading: isSubmitting, icon: 'mic' },
+        ]}
+      >
       <View style={styles.container}>
         {/* Header with icon */}
         <View style={styles.header}>
@@ -264,7 +263,16 @@ export default function FounderSoundbiteModal({ visible, onClose }: FounderSound
           Response time: 2-5 business days. Priority requests may receive faster responses.
         </Text>
       </View>
-    </StandardModal>
+      </StandardModal>
+
+      <AcknowledgementModal
+        visible={showAcknowledgement}
+        title="Request Submitted!"
+        message="Your founder soundbite request has been submitted. You will receive a personalized audio message from Trina within 2-5 business days. Priority requests may receive faster responses."
+        iconName="checkmark-circle"
+        onClose={() => setShowAcknowledgement(false)}
+      />
+    </>
   )
 }
 

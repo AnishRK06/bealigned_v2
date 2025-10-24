@@ -479,7 +479,7 @@ export default function AdminPanel() {
         supabase
           .from('reflection_sessions')
           .select('id, created_at, updated_at, current_phase, messages_count:messages(count)')
-          .eq('user_id', userId)
+          .eq('owner_id', userId)
           .order('created_at', { ascending: false })
           .limit(10),
 

@@ -1,6 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { View, Text, StyleSheet, TouchableOpacity, ScrollView, ActivityIndicator, Alert, Linking } from 'react-native';
-import { useSearchParams } from 'expo-router';
+import { useLocalSearchParams } from 'expo-router';
 import { supabase } from '../../lib/supabase';
 
 interface SubscriptionProduct {
@@ -26,7 +26,7 @@ export default function SubscriptionScreen() {
   const [checkoutLoading, setCheckoutLoading] = useState(false);
   const [user, setUser] = useState<any>(null);
   const [checkoutMessage, setCheckoutMessage] = useState<string | null>(null);
-  const searchParams = useSearchParams();
+  const searchParams = useLocalSearchParams();
 
   useEffect(() => {
     loadSubscriptionData();
@@ -34,8 +34,8 @@ export default function SubscriptionScreen() {
 
   // Handle success/cancel from Stripe checkout
   useEffect(() => {
-    const success = searchParams.get('success');
-    const canceled = searchParams.get('canceled');
+    const success = searchParams.success;
+    const canceled = searchParams.canceled;
 
     if (success === 'true') {
       setCheckoutMessage('🎉 Subscription activated successfully! Welcome to BeAligned Premium.');

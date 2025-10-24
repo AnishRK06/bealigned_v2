@@ -182,6 +182,7 @@ Deno.serve(async (req) => {
 
     // Update session to target phase and remove completed status
     // Preserve conversationHistory from remaining messages so AI has context
+    // Add phase_reset flag to signal this is a reset (not natural progression)
     const { error: updateError } = await supabaseAdmin
       .from('reflection_sessions')
       .update({
@@ -190,7 +191,11 @@ Deno.serve(async (req) => {
         completed_at: null,
         flow_state: {
           readiness: 0.0,
-          context: {},
+          context: {
+            phase_reset: true,
+            reset_target_phase: targetPhase,
+            reset_timestamp: new Date().toISOString()
+          },
           lastPrompt: "",
           lastResponse: "",
           conversationHistory: conversationHistory

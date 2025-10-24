@@ -121,6 +121,106 @@ serve(async (req) => {
   }
 })
 
+// Helper function to draw rounded rectangles (simulated with multiple shapes)
+function drawRoundedRect(page: any, options: {
+  x: number,
+  y: number,
+  width: number,
+  height: number,
+  radius: number,
+  color: any,
+  borderColor?: any,
+  borderWidth?: number,
+  opacity?: number
+}) {
+  const { x, y, width, height, radius, color, borderColor, borderWidth = 0, opacity = 1 } = options
+
+  // Draw main rectangle body
+  page.drawRectangle({
+    x: x + radius,
+    y,
+    width: width - (radius * 2),
+    height,
+    color,
+    opacity,
+  })
+
+  // Draw left and right side rectangles
+  page.drawRectangle({
+    x,
+    y: y + radius,
+    width: radius,
+    height: height - (radius * 2),
+    color,
+    opacity,
+  })
+
+  page.drawRectangle({
+    x: x + width - radius,
+    y: y + radius,
+    width: radius,
+    height: height - (radius * 2),
+    color,
+    opacity,
+  })
+
+  // Draw four corner circles for rounded effect
+  const corners = [
+    { x: x + radius, y: y + radius }, // bottom-left
+    { x: x + width - radius, y: y + radius }, // bottom-right
+    { x: x + radius, y: y + height - radius }, // top-left
+    { x: x + width - radius, y: y + height - radius }, // top-right
+  ]
+
+  corners.forEach(corner => {
+    page.drawCircle({
+      x: corner.x,
+      y: corner.y,
+      size: radius,
+      color,
+      opacity,
+    })
+  })
+
+  // Draw border if specified
+  if (borderColor && borderWidth > 0) {
+    // Top border
+    page.drawRectangle({
+      x: x + radius,
+      y: y + height - borderWidth,
+      width: width - (radius * 2),
+      height: borderWidth,
+      color: borderColor,
+    })
+
+    // Bottom border
+    page.drawRectangle({
+      x: x + radius,
+      y,
+      width: width - (radius * 2),
+      height: borderWidth,
+      color: borderColor,
+    })
+
+    // Left and right borders (simplified - could be improved)
+    page.drawRectangle({
+      x,
+      y: y + radius,
+      width: borderWidth,
+      height: height - (radius * 2),
+      color: borderColor,
+    })
+
+    page.drawRectangle({
+      x: x + width - borderWidth,
+      y: y + radius,
+      width: borderWidth,
+      height: height - (radius * 2),
+      color: borderColor,
+    })
+  }
+}
+
 async function generatePDF(session: any, profile: any): Promise<Uint8Array> {
   const pdfDoc = await PDFDocument.create()
   let currentPage = pdfDoc.addPage([595, 842]) // A4 size
@@ -128,6 +228,8 @@ async function generatePDF(session: any, profile: any): Promise<Uint8Array> {
   
   const titleFont = await pdfDoc.embedFont(StandardFonts.HelveticaBold)
   const font = await pdfDoc.embedFont(StandardFonts.Helvetica)
+  const boldFont = await pdfDoc.embedFont(StandardFonts.HelveticaBold)
+  const italicFont = await pdfDoc.embedFont(StandardFonts.HelveticaOblique)
   
   // BeAligned brand colors matching the chat UI
   const beAlignedBlue = rgb(0.365, 0.765, 0.918) // #5EC3EA - User message bubbles
@@ -234,103 +336,127 @@ async function generatePDF(session: any, profile: any): Promise<Uint8Array> {
     new Date(a.created_at).getTime() - new Date(b.created_at).getTime()
   )
 
-  sortedMessages.forEach((message: any) => {
-    const messageTime = new Date(message.created_at)
-    const timeString = messageTime.toLocaleTimeString('en-US', {
-      hour: 'numeric',
-      minute: '2-digit',
-      hour12: true
-    })
+  sortedMessages.forEach((message: any, index: number) => {
+    try {
+      const messageTime = new Date(message.created_at)
+      const timeString = messageTime.toLocaleTimeString('en-US', {
+        hour: 'numeric',
+        minute: '2-digit',
+        hour12: true
+      })
 
-    const isUser = message.role === 'user'
+      const isUser = message.role === 'user'
 
-    // Enhanced text processing - preserve emojis and markdown formatting
-    const processedContent = enhanceTextForPDF(message.content)
-    const lines = wrapText(processedContent, isUser ? 60 : 65) // Shorter lines for user bubbles
+      // Enhanced text processing - preserve emojis and markdown formatting
+      const processedContent = enhanceTextForPDF(message.content)
+      const maxWidth = isUser ? 60 : 70 // More room for assistant messages
+      const lines = wrapText(processedContent, maxWidth)
 
-    // Calculate bubble dimensions
-    const bubbleMargin = isUser ? 80 : 50 // User messages more indented
-    const bubbleWidth = width - bubbleMargin - 50
-    const bubblePadding = 12
-    const lineHeight = 14
-    const bubbleHeight = (lines.length * lineHeight) + (bubblePadding * 2)
-    const totalSpaceNeeded = bubbleHeight + 35 // Include timestamp and spacing
+      console.log(`Processing message ${index + 1}/${sortedMessages.length}: ${isUser ? 'user' : 'assistant'}, lines: ${lines.length}`)
+
+    // Calculate bubble dimensions matching chat UI more closely
+    const bubblePaddingX = 16 // Matches chat UI padding: 16
+    const bubblePaddingY = 16 // Matches chat UI padding: 16
+    const lineHeight = 15 // Slightly larger for better readability (chat uses lineHeight: 22-24)
+    const fontSize = 11 // Matches chat UI fontSize: 16 (scaled for PDF)
+
+    // Calculate actual text content height
+    const textHeight = lines.length * lineHeight
+    const bubbleHeight = textHeight + (bubblePaddingY * 2)
+
+    // Calculate max width percentage (chat uses maxWidth: 85%)
+    const maxBubbleWidth = width * 0.7 // 70% of page width
+    const minBubbleWidth = 120
+
+    // Estimate bubble width based on longest line (with safety check for empty lines)
+    const longestLine = lines.length > 0 ? Math.max(...lines.map(l => l.length)) : 20
+    const estimatedBubbleWidth = Math.min(Math.max(longestLine * 6, minBubbleWidth), maxBubbleWidth)
+
+    const totalSpaceNeeded = bubbleHeight + 40 // Include timestamp and spacing
 
     checkAndAddNewPage(totalSpaceNeeded)
 
-    // Position bubble (user messages align right, assistant left)
-    const bubbleX = isUser ? bubbleMargin : 50
+    // Position bubble (user messages align right, assistant left - matching chat UI)
+    const marginSize = 60 // Matches chat marginLeft/Right: 40 (scaled)
+    const bubbleX = isUser
+      ? width - estimatedBubbleWidth - 50 // Align right for user
+      : 50 + marginSize // Align left with indent for assistant
 
-    // Draw chat bubble with rounded rectangle effect
+    // Draw shadow FIRST (behind the bubble) for depth
+    const shadowOffset = 3
+    const cornerRadius = 12 // Rounded corners (matching chat UI borderRadius: 20 scaled)
+
+    // Shadow with rounded effect
+    drawRoundedRect(currentPage, {
+      x: bubbleX + shadowOffset,
+      y: yPosition - bubbleHeight + 5 - shadowOffset,
+      width: estimatedBubbleWidth,
+      height: bubbleHeight,
+      radius: cornerRadius,
+      color: rgb(0.85, 0.85, 0.85),
+      opacity: 0.3,
+    })
+
+    // Draw main bubble with rounded corners
     if (isUser) {
-      // User bubble - BeAligned blue with border
-      currentPage.drawRectangle({
+      // User bubble - BeAligned blue (#5EC3EA) with border (#4FAED1)
+      drawRoundedRect(currentPage, {
         x: bubbleX,
         y: yPosition - bubbleHeight + 5,
-        width: bubbleWidth,
+        width: estimatedBubbleWidth,
         height: bubbleHeight,
+        radius: cornerRadius,
         color: beAlignedBlue,
         borderColor: userBlueBorder,
-        borderWidth: 1,
-      })
-
-      // Add subtle shadow effect
-      currentPage.drawRectangle({
-        x: bubbleX + 2,
-        y: yPosition - bubbleHeight + 3,
-        width: bubbleWidth,
-        height: bubbleHeight,
-        color: rgb(0.8, 0.8, 0.8),
-        opacity: 0.2,
+        borderWidth: 1.5,
       })
     } else {
-      // Assistant bubble - white with light border
-      currentPage.drawRectangle({
+      // Assistant bubble - white with subtle gray border (#E5E7EB)
+      drawRoundedRect(currentPage, {
         x: bubbleX,
         y: yPosition - bubbleHeight + 5,
-        width: bubbleWidth,
+        width: estimatedBubbleWidth,
         height: bubbleHeight,
+        radius: cornerRadius,
         color: assistantWhite,
         borderColor: assistantBorder,
         borderWidth: 1,
       })
-
-      // Add subtle shadow effect
-      currentPage.drawRectangle({
-        x: bubbleX + 2,
-        y: yPosition - bubbleHeight + 3,
-        width: bubbleWidth,
-        height: bubbleHeight,
-        color: rgb(0.9, 0.9, 0.9),
-        opacity: 0.3,
-      })
     }
 
-    // Message content inside bubble
-    let lineY = yPosition - bubblePadding - 2
-    lines.forEach(line => {
+    // Message content inside bubble with better line spacing
+    let lineY = yPosition - bubblePaddingY - 4
+    lines.forEach((line, index) => {
       currentPage.drawText(line, {
-        x: bubbleX + bubblePadding,
+        x: bubbleX + bubblePaddingX,
         y: lineY,
-        size: 11,
+        size: fontSize,
         font,
         color: isUser ? userText : assistantText,
       })
       lineY -= lineHeight
     })
 
-    // Timestamp below bubble (subtle)
-    yPosition -= bubbleHeight + 8
-    const timestampX = isUser ? bubbleX + bubbleWidth - 60 : bubbleX
+    // Timestamp below bubble (subtle, matching chat UI)
+    yPosition -= bubbleHeight + 12
+    const timestampX = isUser
+      ? bubbleX + estimatedBubbleWidth - 80 // Right-align for user
+      : bubbleX // Left-align for assistant
+
     currentPage.drawText(timeString, {
       x: timestampX,
       y: yPosition,
-      size: 8,
+      size: 9,
       font,
       color: gray,
     })
 
-    yPosition -= 25 // Space between messages
+      yPosition -= 30 // Space between messages (marginBottom: 20 in chat UI)
+    } catch (messageError) {
+      console.error(`❌ Error processing message ${index + 1}:`, messageError)
+      console.error('Message content:', message)
+      throw new Error(`Failed to process message ${index + 1}: ${messageError.message}`)
+    }
   })
   
   // Add final footer and fix page numbers on all pages
@@ -370,36 +496,28 @@ function sanitizeTextForPDF(text: string): string {
     .replace(/\u2026/g, '...')        // Ellipsis
 }
 
-// Enhanced text processing that converts emojis to text labels for PDF compatibility
+// Enhanced text processing that removes emojis and cleans up formatting for PDF
 function enhanceTextForPDF(text: string): string {
   if (!text) return ''
   return text
-    // Replace complete phase headings (emoji + text) with clean text-only version
-    .replace(/🌿\s*\*\*PHASE 1:\*\*\s*\*[^*]+\*/g, 'PHASE 1: NAME IT')
-    .replace(/🌊\s*\*\*PHASE 2:\*\*\s*\*[^*]+\*/g, 'PHASE 2: WHAT\'S BENEATH')
+    // Replace complete phase headings - clean text only
+    .replace(/🌿\s*\*\*PHASE 1:\*\*\s*\*[^*]+\*/g, 'PHASE 1: LET\'S NAME IT')
+    .replace(/🌊\s*\*\*PHASE 2:\*\*\s*\*[^*]+\*/g, 'PHASE 2: WHAT\'S BENEATH THAT?')
     .replace(/💫\s*\*\*PHASE 3:\*\*\s*\*[^*]+\*/g, 'PHASE 3: YOUR WHY')
     .replace(/👥\s*\*\*PHASE 4:\*\*\s*\*[^*]+\*/g, 'PHASE 4: STEP INTO YOUR CO-PARENT\'S SHOES')
     .replace(/👶\s*\*\*PHASE 5:\*\*\s*\*[^*]+\*/g, 'PHASE 5: SEE THROUGH YOUR CHILD\'S EYES')
     .replace(/💡\s*\*\*PHASE 6:\*\*\s*\*[^*]+\*/g, 'PHASE 6: EXPLORE ALIGNED OPTIONS')
     .replace(/✉️\s*\*\*PHASE 7:\*\*\s*\*[^*]+\*/g, 'PHASE 7: CHOOSE + COMMUNICATE')
+    .replace(/🌿\s*\*\*Deep Think Mode\*\*/g, 'DEEP THINK MODE')
 
-    // Fallback: Replace any remaining phase emojis with nothing (avoid duplicate labels)
-    .replace(/🌿/g, '')
-    .replace(/🌊/g, '')
-    .replace(/💫/g, '')
-    .replace(/👥/g, '')
-    .replace(/👶/g, '')
-    .replace(/💡/g, '')
-    .replace(/✉️/g, '')
-
-    // Remove any other emojis that might cause encoding issues
+    // Remove all emojis - we'll revisit this later
     .replace(/[\u{1F300}-\u{1F9FF}]/gu, '')  // All emoji ranges
     .replace(/[\u{2600}-\u{26FF}]/gu, '')    // Miscellaneous symbols
     .replace(/[\u{2700}-\u{27BF}]/gu, '')    // Dingbats
 
-    // Preserve markdown-style formatting
-    .replace(/\*\*(.*?)\*\*/g, '$1')  // Bold (remove asterisks but keep emphasis)
-    .replace(/\*(.*?)\*/g, '$1')      // Italic (remove asterisks)
+    // Remove markdown formatting (bold/italic)
+    .replace(/\*\*(.*?)\*\*/g, '$1')  // Bold
+    .replace(/\*(.*?)\*/g, '$1')      // Italic
 
     // Clean up smart quotes and special characters
     .replace(/[\u2013\u2014]/g, '-')  // Em/en dashes

@@ -53,13 +53,12 @@ export default function UserMenu({ user }: UserMenuProps) {
         .eq('status', 'in_progress')
         .order('created_at', { ascending: false })
         .limit(1)
-        .single()
 
       // Combine profile and session data
       if (profileData) {
         setProfile({
           ...profileData,
-          active_chat_version: sessionData?.chat_version || 3 // Default to v3 if no active session
+          active_chat_version: sessionData?.[0]?.chat_version || 3 // Default to v3 if no active session
         })
       }
 
@@ -150,6 +149,12 @@ export default function UserMenu({ user }: UserMenuProps) {
     setShowDropdown(false)
 
     switch (action) {
+      case 'dashboard':
+        router.push('/(tabs)/dashboard')
+        break
+      case 'chat':
+        router.push('/(tabs)/chat')
+        break
       case 'profile':
         router.push('/(tabs)/settings')
         break
@@ -217,11 +222,13 @@ export default function UserMenu({ user }: UserMenuProps) {
                   <Text style={styles.userName}>{getDisplayName()}</Text>
                   <Text style={styles.userEmail}>{user?.email}</Text>
                   <View style={styles.badgeContainer}>
-                    {/* Chat Version Badge - shown for all users */}
-                    <View style={styles.versionBadge}>
-                      <Ionicons name="chatbubbles" size={12} color={ds.colors.text.secondary} />
-                      <Text style={styles.versionText}>Chat v{profile?.active_chat_version || 3}</Text>
-                    </View>
+                    {/* Chat Version Badge - shown only for admins */}
+                    {isAdmin && (
+                      <View style={styles.versionBadge}>
+                        <Ionicons name="chatbubbles" size={12} color={ds.colors.text.secondary} />
+                        <Text style={styles.versionText}>Chat v{profile?.active_chat_version || 3}</Text>
+                      </View>
+                    )}
                     {/* Admin Badge - shown only for admins */}
                     {isAdmin && (
                       <View style={styles.roleBadge}>
@@ -235,6 +242,22 @@ export default function UserMenu({ user }: UserMenuProps) {
 
               {/* Menu Items */}
               <View style={styles.menuSection}>
+                <Pressable
+                  style={styles.menuItem}
+                  onPress={() => handleMenuAction('dashboard')}
+                >
+                  <Ionicons name="home-outline" size={20} color={ds.colors.text.secondary} />
+                  <Text style={styles.menuText}>Dashboard</Text>
+                </Pressable>
+
+                <Pressable
+                  style={styles.menuItem}
+                  onPress={() => handleMenuAction('chat')}
+                >
+                  <Ionicons name="chatbubbles-outline" size={20} color={ds.colors.text.secondary} />
+                  <Text style={styles.menuText}>Chat</Text>
+                </Pressable>
+
                 <Pressable
                   style={styles.menuItem}
                   onPress={() => handleMenuAction('settings')}

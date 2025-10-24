@@ -167,18 +167,21 @@ export default function Dashboard() {
       const { data: { session } } = await supabase.auth.getSession()
       setSession(session)
 
-      if (session?.user?.user_metadata?.first_name) {
-        setFirstName(session.user.user_metadata.first_name)
-      }
-
       if (session?.user) {
         const { data: profileData } = await supabase
           .from('profiles')
-          .select('user_type, your_why, social_media_settings')
+          .select('user_type, your_why, social_media_settings, first_name')
           .eq('id', session.user.id)
           .single()
 
         setIsAdmin(profileData?.user_type === 'admin' || profileData?.user_type === 'super_admin')
+
+        // Set first name from profile data (takes precedence over user_metadata)
+        if (profileData?.first_name) {
+          setFirstName(profileData.first_name)
+        } else if (session.user.user_metadata?.first_name) {
+          setFirstName(session.user.user_metadata.first_name)
+        }
 
         // Set user's Your Why or use default
         if (profileData?.your_why) {
@@ -728,35 +731,22 @@ export default function Dashboard() {
             <Text style={styles.actionSubtitle}>Transform today's challenges into tomorrow's wisdom</Text>
 
             <View style={styles.actionButtons}>
-              {/* For first-time users with in-progress session, only show Continue button if they haven't progressed past initial steps */}
-              {completedReflections === 0 && inProgressSession && inProgressSession.current_step <= 2 ? (
+              <Pressable
+                style={[styles.actionButton, styles.primaryButton]}
+                onPress={() => router.push('/(tabs)/chat')}
+              >
+                <Ionicons name="play" size={16} color={ds.colors.text.inverse} style={styles.buttonIcon} />
+                <Text style={styles.primaryButtonText}>Start Reflection</Text>
+              </Pressable>
+
+              {inProgressSession && (
                 <Pressable
-                  style={[styles.actionButton, styles.primaryButton]}
+                  style={[styles.actionButton, styles.secondaryButton]}
                   onPress={() => router.push(`/session/${inProgressSession.id}`)}
                 >
-                  <Ionicons name="refresh" size={16} color={ds.colors.text.inverse} style={styles.buttonIcon} />
-                  <Text style={styles.primaryButtonText}>Continue Reflection</Text>
+                  <Ionicons name="refresh" size={16} color={ds.colors.primary.main} style={styles.buttonIcon} />
+                  <Text style={styles.secondaryButtonText}>Continue Reflection</Text>
                 </Pressable>
-              ) : (
-                <>
-                  <Pressable
-                    style={[styles.actionButton, styles.primaryButton]}
-                    onPress={() => router.push('/(tabs)/chat')}
-                  >
-                    <Ionicons name="play" size={16} color={ds.colors.text.inverse} style={styles.buttonIcon} />
-                    <Text style={styles.primaryButtonText}>Start New Reflection</Text>
-                  </Pressable>
-
-                  {inProgressSession && (
-                    <Pressable
-                      style={[styles.actionButton, styles.secondaryButton]}
-                      onPress={() => router.push(`/session/${inProgressSession.id}`)}
-                    >
-                      <Ionicons name="refresh" size={16} color={ds.colors.primary.main} style={styles.buttonIcon} />
-                      <Text style={styles.secondaryButtonText}>Continue Reflection</Text>
-                    </Pressable>
-                  )}
-                </>
               )}
             </View>
           </View>

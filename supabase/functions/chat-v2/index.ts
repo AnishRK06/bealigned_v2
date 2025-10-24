@@ -221,6 +221,33 @@ serve(async (req) => {
       }
     }
 
+    // 🔄 PHASE 7 CONTEXT BOOST: Load recent + key messages from database
+    // Phase 7 needs complete narrative but loading ALL messages can overwhelm the AI
+    // Strategy: Load last 10 messages to avoid token limit issues with verbose Phase 7 governance
+    if (sessionId && currentPhase === 'message') {
+      console.log('🔄 Phase 7 detected - loading recent conversationHistory from database for message drafting context...')
+
+      const { data: allMessages } = await supabaseClient
+        .from('reflection_messages')
+        .select('role, content, created_at')
+        .eq('session_id', sessionId)
+        .order('created_at', { ascending: true })
+
+      if (allMessages && allMessages.length > 0) {
+        // Take last 10 messages (Phases 5-7 context) - reduced from 15 to prevent JSON parsing failures
+        const recentMessages = allMessages.slice(-10)
+
+        activeFlowState.conversationHistory = recentMessages.map(msg => ({
+          role: msg.role,
+          content: msg.content
+        }))
+
+        console.log(`✅ Phase 7 context boost: ${recentMessages.length} recent messages loaded (from total ${allMessages.length}) - limited to 10 to prevent token overflow`)
+      } else {
+        console.log('⚠️ No messages found in database for Phase 7 context')
+      }
+    }
+
     // 🚨 CRITICAL PREPROCESSOR: Force Phase 7 draft when user selects option in Phase 6
     console.log(`🔍 Preprocessor check - currentPhase: "${currentPhase}", userInput: "${userInput.trim()}"`)
     const isPhase6OptionSelection = currentPhase === 'options' && /^[123]$/.test(userInput.trim())
@@ -256,7 +283,11 @@ ${sessionRecap}
 Use this recap to provide context-aware responses. The user is continuing from where they left off.`
     }
 
+    // Phase 7 needs extra output tokens for complete draft generation
+    const maxTokensForPhase = currentPhase === 'message' ? 2000 : validatedParams.max_tokens
+
     console.log('🤖 Calling OpenAI with readiness-based prompting...')
+    console.log(`📊 Token config - Phase: ${currentPhase}, Max tokens: ${maxTokensForPhase}`)
 
     // Generate AI response using validated parameters
     const openaiResponse = await fetch('https://api.openai.com/v1/chat/completions', {
@@ -282,7 +313,7 @@ Use this recap to provide context-aware responses. The user is continuing from w
           }
         ],
         temperature: validatedParams.temperature,
-        max_tokens: validatedParams.max_tokens,
+        max_tokens: maxTokensForPhase,
         top_p: 0.95
       })
     })
@@ -313,13 +344,51 @@ Use this recap to provide context-aware responses. The user is continuing from w
 
     } catch (parseError) {
       console.error('❌ Failed to parse AI response:', parseError)
-      // Fallback response
-      aiResponse = {
-        summary: 'Processing your response...',
-        next_prompt: selectPrompt(currentPhase as FlowPhase, 'reprompt'),
-        readiness: 0.5,
-        suggested_next_phase: null,
-        context_updates: {}
+      console.error('❌ Raw response that failed:', rawResponse)
+      console.error('❌ Error details:', parseError.message)
+
+      // Phase 7-specific fallback: Use raw response as message draft
+      // This happens when AI generates good content but fails to wrap it in JSON
+      if (currentPhase === 'message') {
+        console.log('🔧 Phase 7 JSON parse failure - using raw response as draft')
+
+        // Extract the actual draft message from raw response
+        // The AI likely generated a good draft, just not in JSON format
+        let draftMessage = rawResponse
+
+        // Clean up common JSON artifacts that might be in the response
+        draftMessage = draftMessage
+          .replace(/^```json\s*/i, '')
+          .replace(/\s*```$/, '')
+          .replace(/^[\s\n]*\{[\s\S]*"next_prompt":\s*"/i, '')
+          .replace(/"\s*,?\s*"readiness"[\s\S]*\}[\s\n]*$/i, '')
+          .trim()
+
+        // If the cleaned response is too short, it's likely not a draft
+        if (draftMessage.length < 50) {
+          draftMessage = "I'd like to help you integrate these options into a message. Based on what you've shared:\n\n" +
+            "- Creating consistent routines for stability\n" +
+            "- Supporting each other's healing while prioritizing the children\n" +
+            "- Seeking external support like family therapy\n\n" +
+            "Would you like me to draft a message to your co-parent that addresses these together?"
+        }
+
+        aiResponse = {
+          summary: 'Generated Phase 7 draft from raw response',
+          next_prompt: draftMessage,
+          readiness: 0.8,
+          suggested_next_phase: null,
+          context_updates: { recovered_from_parse_error: true }
+        }
+      } else {
+        // Standard fallback for other phases
+        aiResponse = {
+          summary: 'Processing your response...',
+          next_prompt: selectPrompt(currentPhase as FlowPhase, 'reprompt'),
+          readiness: 0.5,
+          suggested_next_phase: null,
+          context_updates: {}
+        }
       }
     }
 
@@ -376,12 +445,25 @@ Use this recap to provide context-aware responses. The user is continuing from w
 
     // Save to database if sessionId provided
     if (sessionId) {
+      // Check if session should be marked as complete
+      const isSessionComplete = updatedFlowState.context?.session_complete === true ||
+                                (nextPhase === 'message' && aiResponse.readiness >= 0.9)
+
+      const updateData: any = {
+        current_step: PHASE_SEQUENCE.indexOf(nextPhase as FlowPhase) + 1, // Convert to 1-7
+        flow_state: updatedFlowState
+      }
+
+      // Mark session as completed if final reflection is done
+      if (isSessionComplete) {
+        updateData.status = 'completed'
+        updateData.completed_at = new Date().toISOString()
+        console.log('✅ Marking reflection session as completed')
+      }
+
       const { error: updateError } = await supabaseClient
         .from('reflection_sessions')
-        .update({
-          current_step: PHASE_SEQUENCE.indexOf(nextPhase as FlowPhase) + 1, // Convert to 1-7
-          flow_state: updatedFlowState
-        })
+        .update(updateData)
         .eq('id', sessionId)
 
       if (updateError) {

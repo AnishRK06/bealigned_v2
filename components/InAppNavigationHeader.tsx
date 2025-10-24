@@ -42,7 +42,7 @@ export default function InAppNavigationHeader({ onLogoPress }: InAppNavigationHe
         .eq('user_id', user.id)
         .eq('is_read', false)
 
-      // Count threads with unread messages
+      // Count threads with unread messages (excluding archived)
       const { data: threads, error: threadsError } = await supabase
         .from('message_thread_participants')
         .select(`
@@ -51,6 +51,7 @@ export default function InAppNavigationHeader({ onLogoPress }: InAppNavigationHe
           message_threads!inner(updated_at)
         `)
         .eq('user_id', user.id)
+        .is('archived_at', null)
 
       if (threadsError) {
         console.error('Error loading threads:', threadsError)
@@ -82,6 +83,11 @@ export default function InAppNavigationHeader({ onLogoPress }: InAppNavigationHe
       .on(
         'postgres_changes',
         { event: '*', schema: 'public', table: 'messages' },
+        () => loadUnreadCount()
+      )
+      .on(
+        'postgres_changes',
+        { event: '*', schema: 'public', table: 'message_thread_participants' },
         () => loadUnreadCount()
       )
       .subscribe()

@@ -61,7 +61,7 @@ export default function ProofOfReflectionModal({ visible, onClose, userId }: Pro
       const { data: reflections, error } = await supabase
         .from('reflection_sessions')
         .select('id, created_at, completed_at, status')
-        .eq('user_id', userId)
+        .eq('owner_id', userId)
         .gte('created_at', startDate.toISOString())
 
       if (error) throw error

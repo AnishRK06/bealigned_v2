@@ -84,11 +84,7 @@ export default function Settings() {
   const getSettingsSections = () => {
     const baseSections = [
       { id: 'profile', title: 'Profile', icon: 'person-outline' },
-      { id: 'notifications', title: 'Notifications', icon: 'notifications-outline' },
-      { id: 'privacy', title: 'Privacy & Data', icon: 'shield-checkmark-outline' },
       { id: 'account', title: 'Account', icon: 'card-outline' },
-      { id: 'connected', title: 'Connected Services', icon: 'link-outline' },
-      { id: 'support', title: 'Support', icon: 'help-circle-outline' },
     ]
 
     // Only show Reflection Settings for admins
