@@ -263,6 +263,14 @@ serve(async (req) => {
 
     console.log(`🔍 isPhase3ClosureLanguage: ${isPhase3ClosureLanguage}`)
 
+    // 🚨 CRITICAL PREPROCESSOR: Detect closure language in Phase 4
+    // Pattern: User says "no idea" or "I don't know" when asked about co-parent's perspective
+    const isPhase4ClosureLanguage = currentPhase === 'coparent' &&
+      /^(no idea|i don't know|don't know|no clue|not sure|idk|hopefully (our )?child(ren)?|hopefully (the )?kids?)$/i.test(userInput.trim()) &&
+      activeFlowState.conversationHistory.length > 0
+
+    console.log(`🔍 isPhase4ClosureLanguage: ${isPhase4ClosureLanguage}`)
+
     // 🚨 CRITICAL PREPROCESSOR: Detect validation acknowledgment in Phase 4 and force advancement
     // Pattern: Last AI message asked "Does that feel possible?" and user says "yes"
     const isPhase4ValidationAcknowledgment = currentPhase === 'coparent' &&
@@ -278,6 +286,9 @@ serve(async (req) => {
     } else if (isPhase3ClosureLanguage) {
       console.log(`🚨 PHASE 3 CLOSURE LANGUAGE DETECTED: User said "${userInput.trim()}" when asked about deeper layers`)
       console.log('🚨 FORCING distillation and validation instead of more exploration')
+    } else if (isPhase4ClosureLanguage) {
+      console.log(`🚨 PHASE 4 CLOSURE LANGUAGE DETECTED: User said "${userInput.trim()}" signaling they can't go deeper on co-parent perspective`)
+      console.log('🚨 FORCING validation with compassionate reading instead of more exploratory questions')
     } else if (isPhase4ValidationAcknowledgment) {
       console.log(`🚨 PHASE 4 VALIDATION ACKNOWLEDGMENT DETECTED: User said "${userInput.trim()}" after validation`)
       console.log('🚨 FORCING advancement to Phase 5 to prevent repetition loop')
@@ -295,7 +306,8 @@ serve(async (req) => {
       userInput,
       isPhase6OptionSelection,  // Pass the flag to force Phase 7 draft
       isPhase4ValidationAcknowledgment,  // Pass the flag to force Phase 5 advancement
-      isPhase3ClosureLanguage  // Pass the flag to force Phase 3 distillation
+      isPhase3ClosureLanguage,  // Pass the flag to force Phase 3 distillation
+      isPhase4ClosureLanguage  // Pass the flag to force Phase 4 validation
     )
 
     // Inject session recap if generated
@@ -549,9 +561,17 @@ ${systemPrompt}`
         if (currentPhase === 'why' && nextPhase === 'coparent') {
           const hasUserWhy = updatedContext.user_why || updatedContext.why ||
                             aiResponse.context_updates.user_why || aiResponse.context_updates.why
+
+          // Also check if AI is still asking Phase 3 validation question
+          const isStillValidating = aiResponse.next_prompt.includes('Does that capture your deeper why') ||
+                                   aiResponse.next_prompt.includes('Would you say it differently')
+
           if (!hasUserWhy) {
             blockAdvancement = true
             blockReason = 'user_why not captured in Phase 3'
+          } else if (isStillValidating) {
+            blockAdvancement = true
+            blockReason = 'AI still asking Phase 3 validation question - cannot advance yet'
           }
         }
 
