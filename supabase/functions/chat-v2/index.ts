@@ -253,9 +253,34 @@ serve(async (req) => {
     const isPhase6OptionSelection = currentPhase === 'options' && /^[123]$/.test(userInput.trim())
     console.log(`🔍 isPhase6OptionSelection: ${isPhase6OptionSelection}`)
 
+    // 🚨 CRITICAL PREPROCESSOR: Detect closure language in Phase 3
+    // Pattern: User says "no" when asked if there's another layer
+    const isPhase3ClosureLanguage = currentPhase === 'why' &&
+      /^(no|nope|not really|that's it|that's all|nothing else)$/i.test(userInput.trim()) &&
+      activeFlowState.conversationHistory.length > 0 &&
+      (activeFlowState.conversationHistory[activeFlowState.conversationHistory.length - 1]?.content?.includes('another layer') ||
+       activeFlowState.conversationHistory[activeFlowState.conversationHistory.length - 1]?.content?.includes('underneath'))
+
+    console.log(`🔍 isPhase3ClosureLanguage: ${isPhase3ClosureLanguage}`)
+
+    // 🚨 CRITICAL PREPROCESSOR: Detect validation acknowledgment in Phase 4 and force advancement
+    // Pattern: Last AI message asked "Does that feel possible?" and user says "yes"
+    const isPhase4ValidationAcknowledgment = currentPhase === 'coparent' &&
+      /^(yes|yeah|yep|sure|ok|okay|i think so|maybe|i suppose)$/i.test(userInput.trim()) &&
+      activeFlowState.conversationHistory.length > 0 &&
+      activeFlowState.conversationHistory[activeFlowState.conversationHistory.length - 1]?.content?.includes('Does that feel possible?')
+
+    console.log(`🔍 isPhase4ValidationAcknowledgment: ${isPhase4ValidationAcknowledgment}`)
+
     if (isPhase6OptionSelection) {
       console.log(`🚨 PHASE 6 OPTION SELECTION DETECTED: User selected option ${userInput.trim()}`)
       console.log('🚨 FORCING advancement to Phase 7 with message draft')
+    } else if (isPhase3ClosureLanguage) {
+      console.log(`🚨 PHASE 3 CLOSURE LANGUAGE DETECTED: User said "${userInput.trim()}" when asked about deeper layers`)
+      console.log('🚨 FORCING distillation and validation instead of more exploration')
+    } else if (isPhase4ValidationAcknowledgment) {
+      console.log(`🚨 PHASE 4 VALIDATION ACKNOWLEDGMENT DETECTED: User said "${userInput.trim()}" after validation`)
+      console.log('🚨 FORCING advancement to Phase 5 to prevent repetition loop')
     } else if (currentPhase === 'options') {
       console.log(`⚠️ Phase is 'options' but userInput "${userInput.trim()}" doesn't match /^[123]$/`)
     } else if (/^[123]$/.test(userInput.trim())) {
@@ -268,7 +293,9 @@ serve(async (req) => {
       currentPhase as FlowPhase,
       activeFlowState,
       userInput,
-      isPhase6OptionSelection  // Pass the flag to force Phase 7 draft
+      isPhase6OptionSelection,  // Pass the flag to force Phase 7 draft
+      isPhase4ValidationAcknowledgment,  // Pass the flag to force Phase 5 advancement
+      isPhase3ClosureLanguage  // Pass the flag to force Phase 3 distillation
     )
 
     // Inject session recap if generated
@@ -288,6 +315,46 @@ Use this recap to provide context-aware responses. The user is continuing from w
 
     console.log('🤖 Calling OpenAI with readiness-based prompting...')
     console.log(`📊 Token config - Phase: ${currentPhase}, Max tokens: ${maxTokensForPhase}`)
+
+    // 🚨 CRITICAL: Check for repeated AI messages in conversation history
+    // If the last 2 assistant messages are identical, force advancement to prevent loops
+    const conversationHistory = activeFlowState.conversationHistory || []
+    const lastTwoAssistantMessages = conversationHistory
+      .filter(msg => msg.role === 'assistant')
+      .slice(-2)
+      .map(msg => msg.content?.trim())
+
+    const hasRepeatedMessage = lastTwoAssistantMessages.length === 2 &&
+                              lastTwoAssistantMessages[0] === lastTwoAssistantMessages[1]
+
+    if (hasRepeatedMessage) {
+      console.warn('🚨 REPETITION DETECTED: Last two assistant messages are identical!')
+      console.warn(`🚨 Repeated message: "${lastTwoAssistantMessages[0]?.substring(0, 100)}..."`)
+      console.warn('🚨 Adding strong anti-repetition override to system prompt')
+
+      systemPrompt = `🚨🚨🚨 CRITICAL EMERGENCY - REPETITION DETECTED 🚨🚨🚨
+
+YOU JUST ASKED THE EXACT SAME QUESTION TWICE IN A ROW.
+
+The user already answered with: "${userInput}"
+
+YOU MUST NOT ASK THIS QUESTION AGAIN.
+
+**YOU MUST:**
+1. ACCEPT their answer as valid (even if brief like "not sure")
+2. Set readiness: 0.8
+3. Set suggested_next_phase to the next sequential phase
+4. Move forward with the next phase question
+
+DO NOT:
+- Re-ask the same question
+- Ask for more clarification
+- Loop back to previous questions
+
+🚨🚨🚨 END CRITICAL EMERGENCY 🚨🚨🚨
+
+${systemPrompt}`
+    }
 
     // Generate AI response using validated parameters
     const openaiResponse = await fetch('https://api.openai.com/v1/chat/completions', {
@@ -340,6 +407,50 @@ Use this recap to provide context-aware responses. The user is continuing from w
       // Validate required fields
       if (!aiResponse.summary || !aiResponse.next_prompt || aiResponse.readiness === undefined) {
         throw new Error('Missing required fields in AI response')
+      }
+
+      // 🚨 POST-GENERATION REPETITION CHECK
+      // Get last assistant message from database for accurate comparison
+      let lastAssistantMessage = ''
+      if (sessionId) {
+        const { data: lastMessage } = await supabaseClient
+          .from('reflection_messages')
+          .select('content')
+          .eq('session_id', sessionId)
+          .eq('role', 'assistant')
+          .order('created_at', { ascending: false })
+          .limit(1)
+          .single()
+
+        lastAssistantMessage = lastMessage?.content?.trim() || ''
+      }
+
+      if (lastAssistantMessage && aiResponse.next_prompt.trim() === lastAssistantMessage) {
+        console.warn('🚨 POST-GENERATION REPETITION DETECTED!')
+        console.warn(`🚨 AI generated same message as last time: "${aiResponse.next_prompt.substring(0, 100)}..."`)
+        console.warn('🚨 FORCING readiness to 0.8 and advancing to next phase')
+
+        // Force advancement
+        aiResponse.readiness = 0.8
+        const nextPhaseInSequence = getNextPhase(currentPhase as FlowPhase)
+        aiResponse.suggested_next_phase = nextPhaseInSequence
+
+        // Generate appropriate next phase question based on current phase
+        if (currentPhase === 'coparent') {
+          // Phase 4 → Phase 5: Ask about child's perspective
+          aiResponse.next_prompt = "Let's shift now — into your child's perspective. What might they be noticing or feeling in this situation?"
+          aiResponse.context_updates = {
+            coparent_why: "Feeling overwhelmed and in need of support or stability"
+          }
+        } else if (currentPhase === 'child') {
+          // Phase 5 → Phase 6: Present options
+          aiResponse.next_prompt = "Thanks for sitting with all of that. Based on what you've shared — your why, your co-parent's possible why, and your child's needs — here are a few options that might reflect all those perspectives:\n\n1. [Create a structured conversation about expectations]\n\n2. [Propose a specific compromise or boundary]\n\n3. [Seek external support or mediation]\n\nDo any of these feel close?"
+          aiResponse.context_updates = {
+            child_need: "To be cared for and feel supported by both parents"
+          }
+        }
+
+        console.warn('✅ Repetition override applied - will advance to next phase')
       }
 
     } catch (parseError) {
@@ -395,6 +506,22 @@ Use this recap to provide context-aware responses. The user is continuing from w
     console.log('📊 READINESS SCORE:', aiResponse.readiness.toFixed(2))
     console.log('🎯 SUGGESTED PHASE:', aiResponse.suggested_next_phase || 'stay in current')
 
+    // 🚨 CRITICAL: Strip any phase headers AI mistakenly included in next_prompt
+    // Phase headers are auto-generated by system, AI should NEVER include them
+    let originalPrompt = aiResponse.next_prompt
+
+    // Strip phase headers - match the full line including emoji, phase marker, and description
+    // Format: [emoji] **PHASE [N]:** *[description]*\n
+    const phaseHeaderPattern = /^[🌿🌊💫👥👶💡✉️]\s*\*\*PHASE\s*\d+:?\*\*[^\n]*\n+/i
+
+    aiResponse.next_prompt = aiResponse.next_prompt.replace(phaseHeaderPattern, '')
+
+    if (originalPrompt !== aiResponse.next_prompt) {
+      console.warn('⚠️ STRIPPED PHASE HEADER FROM AI RESPONSE - AI violated "no headers in next_prompt" rule')
+      console.warn('Original:', originalPrompt.substring(0, 100))
+      console.warn('Cleaned:', aiResponse.next_prompt.substring(0, 100))
+    }
+
     // Determine next phase based on readiness
     let nextPhase = currentPhase
     let phaseAdvanced = false
@@ -402,9 +529,70 @@ Use this recap to provide context-aware responses. The user is continuing from w
     if (aiResponse.readiness >= READINESS_THRESHOLD) {
       // User is ready to advance
       if (aiResponse.suggested_next_phase && aiResponse.suggested_next_phase !== currentPhase) {
-        nextPhase = aiResponse.suggested_next_phase
-        phaseAdvanced = true
-        console.log(`🚀 Phase advancement: ${currentPhase} → ${nextPhase}`)
+        // 🚨 CRITICAL: Validate AI suggestion is sequential - prevent phase skipping
+        const expectedNext = getNextPhase(currentPhase as FlowPhase)
+
+        if (aiResponse.suggested_next_phase !== expectedNext) {
+          console.warn(`⚠️ PHASE SKIP DETECTED! Current: ${currentPhase}, AI suggested: ${aiResponse.suggested_next_phase}, Expected: ${expectedNext}`)
+          console.warn(`⚠️ Overriding AI suggestion to prevent phase skipping`)
+          nextPhase = expectedNext
+        } else {
+          nextPhase = aiResponse.suggested_next_phase
+        }
+
+        // 🚨 CRITICAL: Data Completeness Validation - prevent phase advancement without required data
+        const updatedContext = { ...activeFlowState.context, ...aiResponse.context_updates }
+        let blockAdvancement = false
+        let blockReason = ''
+
+        // Check Phase 3→4: Require user_why to be captured (accept both new "user_why" and legacy "why")
+        if (currentPhase === 'why' && nextPhase === 'coparent') {
+          const hasUserWhy = updatedContext.user_why || updatedContext.why ||
+                            aiResponse.context_updates.user_why || aiResponse.context_updates.why
+          if (!hasUserWhy) {
+            blockAdvancement = true
+            blockReason = 'user_why not captured in Phase 3'
+          }
+        }
+
+        // Check Phase 4→5: Require coparent_why to be captured (accept both new "coparent_why" and legacy "coparent")
+        if (currentPhase === 'coparent' && nextPhase === 'child') {
+          const hasCoparentWhy = updatedContext.coparent_why || updatedContext.coparent ||
+                                 aiResponse.context_updates.coparent_why || aiResponse.context_updates.coparent
+          if (!hasCoparentWhy) {
+            blockAdvancement = true
+            blockReason = 'coparent_why not captured in Phase 4'
+          }
+        }
+
+        // Check Phase 5→6: Require child_need to be captured (accept both new "child_need" and legacy "child")
+        if (currentPhase === 'child' && nextPhase === 'options') {
+          const hasChildNeed = updatedContext.child_need || updatedContext.child ||
+                              aiResponse.context_updates.child_need || aiResponse.context_updates.child
+          if (!hasChildNeed) {
+            blockAdvancement = true
+            blockReason = 'child_need not captured in Phase 5'
+          }
+        }
+
+        // Check Phase 6→7: Require options_presented flag
+        if (currentPhase === 'options' && nextPhase === 'message') {
+          if (!updatedContext.options_presented && !aiResponse.context_updates.options_presented) {
+            blockAdvancement = true
+            blockReason = 'options not presented in Phase 6'
+          }
+        }
+
+        if (blockAdvancement) {
+          console.warn(`⚠️ DATA COMPLETENESS CHECK FAILED: ${blockReason}`)
+          console.warn(`⚠️ Blocking phase advancement from ${currentPhase} to ${nextPhase}`)
+          console.warn(`⚠️ Staying in ${currentPhase} until required data is captured`)
+          nextPhase = currentPhase
+          phaseAdvanced = false
+        } else {
+          phaseAdvanced = true
+          console.log(`🚀 Phase advancement: ${currentPhase} → ${nextPhase}`)
+        }
       } else {
         // AI didn't suggest next phase, use sequence
         const sequentialNext = getNextPhase(currentPhase as FlowPhase)

@@ -11,7 +11,7 @@ import NavigationHeader from '../../components/NavigationHeader'
 import SEOHead from '../../components/SEOHead'
 import { createShadow, createTextShadow } from '../../utils/platformStyles'
 import MarketingFooter from '../../components/MarketingFooter'
-import Svg, { Polygon } from 'react-native-svg'
+import Svg, { Polygon, Text as SvgText, TSpan } from 'react-native-svg'
 
 export default function LandingPage() {
   const router = useRouter()
@@ -112,37 +112,46 @@ export default function LandingPage() {
       </AnimatedWaveHero>
 
       {/* BeAligned™ Breakthrough Section */}
-      <View style={[styles.section, { backgroundColor: '#F0F8FF' }]}>
-        <Text style={styles.sectionTitle}>BeAligned™ Breakthrough</Text>
-        <Text style={styles.sectionSubtitle}>"It Only Takes One"</Text>
+      <View style={{ backgroundColor: '#F0F8FF', width: '100%' }}>
+        <View style={styles.section}>
+          <Text style={styles.sectionTitle}>BeAligned™ Breakthrough</Text>
+          <Text style={styles.sectionSubtitle}>"It Only Takes One"</Text>
 
-        {/* Content Box/Panel */}
-        <View style={{
-          backgroundColor: '#FFFFFF',
-          borderRadius: 16,
-          padding: 32,
-          marginTop: 24,
-          shadowColor: '#000',
-          shadowOffset: { width: 0, height: 2 },
-          shadowOpacity: 0.1,
-          shadowRadius: 8,
-          elevation: 3,
-        }}>
-          {/* First paragraph with tapered underline */}
-          <View style={{ marginBottom: 24 }}>
-            <Text style={[styles.sectionText, { marginBottom: 12, textAlign: 'center' }]}>
-              Most platforms track conflict. <Text style={{ color: '#5EC3EA', fontWeight: '600' }}>BeAligned™ transforms it.</Text>
-            </Text>
-            {/* Tapered wedge underline using SVG */}
-            <View style={{ alignItems: 'center', width: '100%' }}>
-              <Svg height="4" width="60%" viewBox="0 0 300 4" style={{ alignSelf: 'center' }}>
-                <Polygon
-                  points="0,0 300,0 300,4 150,2"
-                  fill="#F5A893"
-                  opacity="0.85"
-                />
-              </Svg>
-            </View>
+          {/* Content Box/Panel */}
+          <View style={{
+            backgroundColor: '#FFFFFF',
+            borderRadius: 16,
+            padding: 32,
+            marginTop: 24,
+            shadowColor: '#000',
+            shadowOffset: { width: 0, height: 2 },
+            shadowOpacity: 0.1,
+            shadowRadius: 8,
+            elevation: 3,
+          }}>
+          {/* First paragraph with tapered underline - Combined SVG graphic */}
+          <View style={{ marginBottom: 24, alignItems: 'center' }}>
+            <Svg height="50" width="100%" viewBox="0 0 700 50" style={{ maxWidth: 700 }}>
+              {/* Text line */}
+              <SvgText
+                x="350"
+                y="25"
+                fontSize="18"
+                fontFamily="system-ui, -apple-system, sans-serif"
+                textAnchor="middle"
+                fill="#374151"
+              >
+                <TSpan>Most platforms track conflict. </TSpan>
+                <TSpan fill="#5EC3EA" fontWeight="600">BeAligned™ transforms it.</TSpan>
+              </SvgText>
+
+              {/* Tapered wedge underline positioned exactly under "BeAligned™ transforms it." */}
+              <Polygon
+                points="365,32 575,34 575,36 365,36"
+                fill="#F5A893"
+                opacity="0.85"
+              />
+            </Svg>
           </View>
 
           {/* Second paragraph */}
@@ -169,61 +178,118 @@ export default function LandingPage() {
             <Text style={{ color: '#F5A893' }}>one aligned parent</Text>
             <Text style={{ color: '#5EC3EA' }}> is greater than the noise of two stuck ones.</Text>
           </Text>
+          </View>
         </View>
       </View>
 
-      {/* BeH2O Section */}
-      <RippleBackground 
-        style={[styles.section, styles.sectionGray]}
-        backgroundColor="#F9FAFB"
-        rippleColor="rgba(94, 195, 234, 0.25)"
-        amplitude={4}
-        wavelength={80}
-        propagationSpeed={100}
-        spawnInterval={2000}
-        maxRipples={5}
-      >
-        <View style={styles.beh2oLogo}>
-          <Image 
-            source={require('../../assets/be_h20_logo.webp')} 
-            style={styles.beh2oLogoImage}
-            resizeMode="contain"
-          />
+      {/* Built on What Works Section */}
+      <View style={{ backgroundColor: '#F0F8FF', width: '100%' }}>
+        <View style={styles.section}>
+          {/* BeH2O Logo */}
+          <View style={styles.beh2oLogo}>
+            <Image
+              source={require('../../assets/be_h20_logo.webp')}
+              style={styles.beh2oLogoImage}
+              resizeMode="contain"
+            />
+          </View>
+
+          <Text style={[styles.sectionTitle, { marginBottom: 16 }]}>Built on What Works</Text>
+
+          <Text style={[styles.sectionText, { color: '#5EC3EA', fontSize: 18, textAlign: 'center', marginBottom: 24 }]}>
+            BeAligned™ is powered by BeH2O® — an evidence-based co-parenting program{'\n'}
+            trusted by courts, professionals, and families.
+          </Text>
+
+          <Text style={[styles.sectionText, { textAlign: 'center', marginBottom: 20, lineHeight: 26 }]}>
+            For years, BeH2O® has proven that alignment changes everything. Families who complete the{'\n'}
+            program leave with calmer communication, stronger co-parenting systems, and children free to{'\n'}
+            focus on being kids.
+          </Text>
+
+          <Text style={[styles.sectionText, { textAlign: 'center', marginBottom: 40, lineHeight: 26 }]}>
+            BeAligned™ takes that truth digital — eliminating noise, breaking trauma loops, and showing that{'\n'}
+            even one parent choosing clarity can shift an entire system.
+          </Text>
+
+          {/* Three outcomes icons */}
+          <View style={{ flexDirection: isMobile ? 'column' : 'row', justifyContent: 'space-around', alignItems: 'center', marginBottom: 40, gap: isMobile ? 24 : 0 }}>
+            <View style={{ alignItems: 'center', maxWidth: 250 }}>
+              <View style={{
+                width: 80,
+                height: 80,
+                borderRadius: 40,
+                backgroundColor: '#E0F2FE',
+                alignItems: 'center',
+                justifyContent: 'center',
+                marginBottom: 12
+              }}>
+                <View style={{
+                  width: 40,
+                  height: 40,
+                  borderRadius: 20,
+                  backgroundColor: '#5EC3EA'
+                }} />
+              </View>
+              <Text style={{ fontSize: 16, fontWeight: '600', color: '#374151' }}>Calmer Communication</Text>
+            </View>
+
+            <View style={{ alignItems: 'center', maxWidth: 250 }}>
+              <View style={{
+                width: 80,
+                height: 80,
+                borderRadius: 40,
+                backgroundColor: '#E0F2FE',
+                alignItems: 'center',
+                justifyContent: 'center',
+                marginBottom: 12
+              }}>
+                <View style={{
+                  width: 40,
+                  height: 40,
+                  borderRadius: 20,
+                  backgroundColor: '#5EC3EA'
+                }} />
+              </View>
+              <Text style={{ fontSize: 16, fontWeight: '600', color: '#374151' }}>Stronger Co-Parenting</Text>
+            </View>
+
+            <View style={{ alignItems: 'center', maxWidth: 250 }}>
+              <View style={{
+                width: 80,
+                height: 80,
+                borderRadius: 40,
+                backgroundColor: '#E0F2FE',
+                alignItems: 'center',
+                justifyContent: 'center',
+                marginBottom: 12
+              }}>
+                <View style={{
+                  width: 40,
+                  height: 40,
+                  borderRadius: 20,
+                  backgroundColor: '#5EC3EA'
+                }} />
+              </View>
+              <Text style={{ fontSize: 16, fontWeight: '600', color: '#374151' }}>Kids Focused on Being Kids</Text>
+            </View>
+          </View>
+
+          {/* Explore BeH2O Button */}
+          <Pressable
+            style={{
+              backgroundColor: '#5EC3EA',
+              paddingVertical: 14,
+              paddingHorizontal: 32,
+              borderRadius: 8,
+              alignSelf: 'center'
+            }}
+            onPress={() => router.push('/our-story')}
+          >
+            <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '600' }}>Explore BeH2O®</Text>
+          </Pressable>
         </View>
-        <Text style={styles.sectionTitle}>Built on What Works</Text>
-        <Text style={styles.sectionText}>
-          BeH2O® combines the strength of beryllium with the fluidity of water—creating a framework{'\n'}
-          for communication that is both strong and flexible.
-        </Text>
-        <Text style={styles.sectionText}>
-          Grounded in decades of research in Nonviolent Communication, child development,{'\n'}
-          and conflict resolution, BeAligned provides evidence-based guidance when you need it most.
-        </Text>
-        
-        <View style={[styles.principlesRow, isMobile && styles.principlesRowMobile]}>
-          <View style={styles.principle}>
-            <Ionicons name="shield-checkmark-outline" size={32} color="#4A90E2" />
-            <Text style={styles.principleTitle}>Strength</Text>
-            <Text style={styles.principleText}>Clear, grounded communication</Text>
-          </View>
-          
-          <View style={styles.principle}>
-            <Ionicons name="analytics-outline" size={32} color="#4A90E2" />
-            <Text style={styles.principleTitle}>Stability</Text>
-            <Text style={styles.principleText}>Anchored in shared goals</Text>
-          </View>
-          
-          <View style={styles.principle}>
-            <Ionicons name="water-outline" size={32} color="#4A90E2" />
-            <Text style={styles.principleTitle}>Flow</Text>
-            <Text style={styles.principleText}>Responsive, not reactive</Text>
-          </View>
-        </View>
-        
-        <Pressable style={styles.learnMoreButton}>
-          <Text style={styles.learnMoreText}>Learn More About BeH2O</Text>
-        </Pressable>
-      </RippleBackground>
+      </View>
 
       {/* Scaffolding Section */}
       <View style={styles.section}>
