@@ -1,57 +1,27 @@
-import React, { useState, useEffect } from "react";
-
-const FIGMA_URL = "https://bealigned.figma.site/";
+import React from "react";
 
 export default function LandingPage() {
-  const [showHeader, setShowHeader] = useState(true);
-
-  useEffect(() => {
-    // Hide header when iframe is focused/clicked
-    const handleFocus = () => {
-      setShowHeader(false);
-    };
-
-    // Show header when clicking outside iframe
-    const handleClick = (e: MouseEvent) => {
-      const target = e.target as HTMLElement;
-      if (!target.closest('iframe')) {
-        setShowHeader(true);
-      }
-    };
-
-    // Listen for iframe interaction
-    window.addEventListener('blur', handleFocus);
-    document.addEventListener('click', handleClick);
-
-    return () => {
-      window.removeEventListener('blur', handleFocus);
-      document.removeEventListener('click', handleClick);
-    };
-  }, []);
-
   return (
-    <div style={{ width: "100vw", height: "100vh", margin: 0 }}>
-      {/* Fixed header matching overlay_banner.png design */}
-      {showHeader && (
-        <header
-          style={{
-            position: "fixed",
-            top: 0,
-            left: 0,
-            right: 0,
-            height: 72,
-            display: "flex",
-            alignItems: "center",
-            justifyContent: "space-between",
-            padding: "0 40px",
-            zIndex: 10,
-            background: "#ffffff",
-            boxShadow: "0 2px 4px rgba(0,0,0,0.08)",
-            transition: "opacity 0.3s ease, transform 0.3s ease",
-          }}
-        >
+    <div style={{ width: "100vw", minHeight: "100vh", margin: 0, backgroundColor: "#f9fafb" }}>
+      {/* Fixed header */}
+      <header
+        style={{
+          position: "fixed",
+          top: 0,
+          left: 0,
+          right: 0,
+          height: 72,
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "space-between",
+          padding: "0 40px",
+          zIndex: 10,
+          background: "#ffffff",
+          boxShadow: "0 2px 4px rgba(0,0,0,0.08)",
+        }}
+      >
         {/* Logo */}
-        <a href="/" style={{ 
+        <a href="/" style={{
           fontSize: "28px",
           fontWeight: 600,
           textDecoration: "none",
@@ -62,39 +32,39 @@ export default function LandingPage() {
         </a>
 
         {/* Center Navigation */}
-        <nav style={{ 
-          display: "flex", 
+        <nav style={{
+          display: "flex",
           gap: "40px",
           position: "absolute",
           left: "50%",
           transform: "translateX(-50%)"
         }}>
-          <a href="#about" style={{ 
-            textDecoration: "none", 
+          <a href="#about" style={{
+            textDecoration: "none",
             color: "#666",
             fontSize: "16px",
             fontWeight: 500
           }}>
             About
           </a>
-          <a href="#how-it-works" style={{ 
-            textDecoration: "none", 
+          <a href="#how-it-works" style={{
+            textDecoration: "none",
             color: "#666",
             fontSize: "16px",
             fontWeight: 500
           }}>
             How It Works
           </a>
-          <a href="#contact" style={{ 
-            textDecoration: "none", 
+          <a href="#contact" style={{
+            textDecoration: "none",
             color: "#666",
             fontSize: "16px",
             fontWeight: 500
           }}>
             Contact
           </a>
-          <a href="#faq" style={{ 
-            textDecoration: "none", 
+          <a href="#faq" style={{
+            textDecoration: "none",
             color: "#666",
             fontSize: "16px",
             fontWeight: 500
@@ -118,112 +88,307 @@ export default function LandingPage() {
         >
           Login
         </a>
-        </header>
-      )}
+      </header>
 
-      {/* SEO-friendly hidden content for search engines */}
-      <div 
-        style={{ 
-          position: "absolute",
-          left: "-9999px",
-          width: "1px",
-          height: "1px",
-          overflow: "hidden"
-        }}
-        aria-hidden="false"
-      >
-        <h1>BeAligned - Transform Your Co-Parenting Journey</h1>
-        
-        <section>
-          <h2>Compassionate AI-Powered Co-Parenting Support</h2>
-          <p>
-            BeAligned is your trusted partner in navigating the complexities of co-parenting. 
-            Our innovative platform combines artificial intelligence with evidence-based communication 
-            strategies to help separated parents build healthier, more effective relationships 
-            for the benefit of their children.
+      {/* Main Content - starts below fixed header */}
+      <main style={{ paddingTop: "72px" }}>
+        {/* Hero Section */}
+        <section style={{
+          padding: "80px 40px",
+          textAlign: "center",
+          backgroundColor: "#ffffff"
+        }}>
+          <h1 style={{
+            fontSize: "48px",
+            fontWeight: 700,
+            color: "#333",
+            marginBottom: "20px",
+            lineHeight: "1.2"
+          }}>
+            Transform Your Co-Parenting Journey
+          </h1>
+          <p style={{
+            fontSize: "20px",
+            color: "#666",
+            maxWidth: "700px",
+            margin: "0 auto 40px",
+            lineHeight: "1.6"
+          }}>
+            Compassionate AI-Powered Co-Parenting Support
+          </p>
+          <a
+            href="/login"
+            style={{
+              display: "inline-block",
+              padding: "16px 48px",
+              borderRadius: "8px",
+              backgroundColor: "#5BA4CF",
+              color: "#ffffff",
+              fontSize: "18px",
+              fontWeight: 600,
+              textDecoration: "none",
+              boxShadow: "0 4px 12px rgba(91, 164, 207, 0.3)"
+            }}
+          >
+            Get Started Free
+          </a>
+        </section>
+
+        {/* Built on What Works Section */}
+        <section id="about" style={{
+          padding: "80px 40px",
+          textAlign: "center",
+          backgroundColor: "#f9fafb"
+        }}>
+          {/* BeH2O Logo */}
+          <div style={{ marginBottom: "30px" }}>
+            <img
+              src="/BeH2O_logo.png"
+              alt="BeH2O Methodology Logo"
+              style={{
+                maxWidth: "300px",
+                height: "auto"
+              }}
+            />
+          </div>
+
+          <h2 style={{
+            fontSize: "36px",
+            fontWeight: 700,
+            color: "#333",
+            marginBottom: "20px"
+          }}>
+            Built on What Works
+          </h2>
+          <p style={{
+            fontSize: "18px",
+            color: "#666",
+            maxWidth: "800px",
+            margin: "0 auto",
+            lineHeight: "1.8"
+          }}>
+            BeAligned is built on the BeH2O® methodology, combining the strength of beryllium,
+            the stability of hydrogen bonds, and the flow of water. Our evidence-based approach
+            helps you navigate co-parenting with clarity, compassion, and purpose.
           </p>
         </section>
 
-        <section>
-          <h2>How BeAligned Works</h2>
-          <p>
-            Our AI-guided conversation system walks you through seven essential phases of 
-            co-parenting communication, helping you identify challenges, develop solutions, 
+        {/* How BeAligned Works */}
+        <section id="how-it-works" style={{
+          padding: "80px 40px",
+          backgroundColor: "#ffffff"
+        }}>
+          <h2 style={{
+            fontSize: "36px",
+            fontWeight: 700,
+            color: "#333",
+            marginBottom: "40px",
+            textAlign: "center"
+          }}>
+            How BeAligned Works
+          </h2>
+          <p style={{
+            fontSize: "18px",
+            color: "#666",
+            maxWidth: "800px",
+            margin: "0 auto 40px",
+            lineHeight: "1.8",
+            textAlign: "center"
+          }}>
+            Our AI-guided conversation system walks you through seven essential phases of
+            co-parenting communication, helping you identify challenges, develop solutions,
             and create sustainable parenting agreements that work for everyone involved.
           </p>
-          <ul>
-            <li>Phase 1: Understanding Your Current Situation</li>
-            <li>Phase 2: Identifying Communication Patterns</li>
-            <li>Phase 3: Exploring Your Children's Needs</li>
-            <li>Phase 4: Building Effective Communication Strategies</li>
-            <li>Phase 5: Creating Parenting Agreements</li>
-            <li>Phase 6: Managing Conflict Resolution</li>
-            <li>Phase 7: Planning for Long-term Success</li>
-          </ul>
+          <div style={{
+            maxWidth: "900px",
+            margin: "0 auto",
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(250px, 1fr))",
+            gap: "30px",
+            padding: "0 20px"
+          }}>
+            {[
+              "Understanding Your Current Situation",
+              "Identifying Communication Patterns",
+              "Exploring Your Children's Needs",
+              "Building Effective Communication Strategies",
+              "Creating Parenting Agreements",
+              "Managing Conflict Resolution",
+              "Planning for Long-term Success"
+            ].map((phase, index) => (
+              <div key={index} style={{
+                padding: "20px",
+                backgroundColor: "#f9fafb",
+                borderRadius: "8px",
+                border: "1px solid #e5e7eb"
+              }}>
+                <div style={{
+                  fontSize: "24px",
+                  fontWeight: 700,
+                  color: "#5BA4CF",
+                  marginBottom: "10px"
+                }}>
+                  Phase {index + 1}
+                </div>
+                <div style={{
+                  fontSize: "16px",
+                  color: "#666",
+                  lineHeight: "1.5"
+                }}>
+                  {phase}
+                </div>
+              </div>
+            ))}
+          </div>
         </section>
 
-        <section>
-          <h2>Why Choose BeAligned?</h2>
-          <ul>
-            <li>Evidence-based approach to co-parenting communication</li>
-            <li>24/7 availability - get support when you need it most</li>
-            <li>Private and confidential conversations</li>
-            <li>Personalized guidance tailored to your unique situation</li>
-            <li>Track your progress and celebrate improvements</li>
-            <li>Expert-reviewed content and strategies</li>
-            <li>Affordable alternative to traditional mediation</li>
-          </ul>
+        {/* Why Choose BeAligned */}
+        <section style={{
+          padding: "80px 40px",
+          backgroundColor: "#f9fafb"
+        }}>
+          <h2 style={{
+            fontSize: "36px",
+            fontWeight: 700,
+            color: "#333",
+            marginBottom: "40px",
+            textAlign: "center"
+          }}>
+            Why Choose BeAligned?
+          </h2>
+          <div style={{
+            maxWidth: "900px",
+            margin: "0 auto",
+            display: "grid",
+            gridTemplateColumns: "repeat(auto-fit, minmax(300px, 1fr))",
+            gap: "30px",
+            padding: "0 20px"
+          }}>
+            {[
+              "Evidence-based approach to co-parenting communication",
+              "24/7 availability - get support when you need it most",
+              "Private and confidential conversations",
+              "Personalized guidance tailored to your unique situation",
+              "Track your progress and celebrate improvements",
+              "Expert-reviewed content and strategies",
+              "Affordable alternative to traditional mediation"
+            ].map((benefit, index) => (
+              <div key={index} style={{
+                display: "flex",
+                alignItems: "flex-start",
+                gap: "12px"
+              }}>
+                <div style={{
+                  minWidth: "24px",
+                  height: "24px",
+                  borderRadius: "50%",
+                  backgroundColor: "#5BA4CF",
+                  display: "flex",
+                  alignItems: "center",
+                  justifyContent: "center",
+                  color: "#ffffff",
+                  fontWeight: 700,
+                  fontSize: "14px",
+                  marginTop: "2px"
+                }}>
+                  ✓
+                </div>
+                <span style={{
+                  fontSize: "16px",
+                  color: "#666",
+                  lineHeight: "1.6"
+                }}>
+                  {benefit}
+                </span>
+              </div>
+            ))}
+          </div>
         </section>
 
-        <section>
-          <h2>Features That Make a Difference</h2>
-          <p>
-            <strong>AI-Powered Conversations:</strong> Our intelligent system understands context 
-            and provides relevant, compassionate responses to help you navigate difficult conversations.
+        {/* CTA Section */}
+        <section style={{
+          padding: "80px 40px",
+          textAlign: "center",
+          backgroundColor: "#5BA4CF",
+          color: "#ffffff"
+        }}>
+          <h2 style={{
+            fontSize: "36px",
+            fontWeight: 700,
+            marginBottom: "20px"
+          }}>
+            Start Your Journey Today
+          </h2>
+          <p style={{
+            fontSize: "18px",
+            maxWidth: "700px",
+            margin: "0 auto 40px",
+            lineHeight: "1.8",
+            opacity: 0.95
+          }}>
+            Join thousands of parents who have transformed their co-parenting relationships
+            with BeAligned. Whether you're newly separated or looking to improve an existing
+            co-parenting arrangement, our platform provides the tools and support you need.
           </p>
-          <p>
-            <strong>Document Generation:</strong> Create professional co-parenting agreements, 
-            schedules, and communication plans that you can share with legal professionals.
-          </p>
-          <p>
-            <strong>Progress Tracking:</strong> Monitor your journey and see how your communication 
-            improves over time with our analytics dashboard.
-          </p>
-          <p>
-            <strong>Resource Library:</strong> Access curated articles, templates, and tools 
-            to support your co-parenting journey.
-          </p>
+          <a
+            href="/login"
+            style={{
+              display: "inline-block",
+              padding: "16px 48px",
+              borderRadius: "8px",
+              backgroundColor: "#ffffff",
+              color: "#5BA4CF",
+              fontSize: "18px",
+              fontWeight: 600,
+              textDecoration: "none",
+              boxShadow: "0 4px 12px rgba(0, 0, 0, 0.2)"
+            }}
+          >
+            Get Started Free
+          </a>
         </section>
 
-        <section>
-          <h2>Start Your Journey Today</h2>
-          <p>
-            Join thousands of parents who have transformed their co-parenting relationships 
-            with BeAligned. Whether you're newly separated or looking to improve an existing 
-            co-parenting arrangement, our platform provides the tools and support you need 
-            to create a positive environment for your children.
-          </p>
-          <p>
-            Sign up now for a free trial and experience the difference that compassionate, 
-            AI-guided support can make in your co-parenting journey.
-          </p>
-        </section>
-
-        <footer>
-          <p>© 2024 BeAligned. All rights reserved.</p>
-          <nav>
-            <a href="/about">About Us</a>
-            <a href="/how-it-works">How It Works</a>
-            <a href="/pricing">Pricing</a>
-            <a href="/contact">Contact</a>
-            <a href="/privacy">Privacy Policy</a>
-            <a href="/terms">Terms of Service</a>
-            <a href="/blog">Blog</a>
-            <a href="/resources">Resources</a>
-            <a href="/faq">FAQ</a>
+        {/* Footer */}
+        <footer style={{
+          padding: "40px",
+          backgroundColor: "#333",
+          color: "#ffffff",
+          textAlign: "center"
+        }}>
+          <nav style={{
+            display: "flex",
+            flexWrap: "wrap",
+            justifyContent: "center",
+            gap: "20px",
+            marginBottom: "20px"
+          }}>
+            {[
+              { href: "/about", text: "About Us" },
+              { href: "/how-it-works", text: "How It Works" },
+              { href: "/contact", text: "Contact" },
+              { href: "/privacy", text: "Privacy Policy" },
+              { href: "/terms", text: "Terms of Service" },
+              { href: "/faq", text: "FAQ" }
+            ].map((link, index) => (
+              <a
+                key={index}
+                href={link.href}
+                style={{
+                  color: "#ffffff",
+                  textDecoration: "none",
+                  fontSize: "14px",
+                  opacity: 0.8
+                }}
+              >
+                {link.text}
+              </a>
+            ))}
           </nav>
+          <p style={{ fontSize: "14px", opacity: 0.6, margin: 0 }}>
+            © 2024 BeAligned. All rights reserved.
+          </p>
         </footer>
-      </div>
+      </main>
 
       {/* Structured Data for Search Engines */}
       <script
@@ -258,15 +423,6 @@ export default function LandingPage() {
             }
           })
         }}
-      />
-
-      {/* Figma site embedded full-viewport */}
-      <iframe
-        title="BeAligned - Co-Parenting Support Platform"
-        src={FIGMA_URL}
-        style={{ border: "0", width: "100%", height: "100%" }}
-        allowFullScreen
-        aria-label="BeAligned interactive prototype demonstration"
       />
     </div>
   );
