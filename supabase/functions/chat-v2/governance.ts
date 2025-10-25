@@ -2208,7 +2208,8 @@ export function buildSystemPrompt(
   userInput: string,
   forcePhase7Draft: boolean = false,
   forcePhase5Advancement: boolean = false,
-  forcePhase3Distillation: boolean = false
+  forcePhase3Distillation: boolean = false,
+  forcePhase4Validation: boolean = false
 ): string {
   // 🚨 EMERGENCY OVERRIDE: If user said "no" to deeper exploration in Phase 3, force distillation
   const phase3ClosureOverride = forcePhase3Distillation ? `
@@ -2235,6 +2236,51 @@ This is CLOSURE LANGUAGE. They are signaling they're done exploring.
   "suggested_next_phase": null,
   "context_updates": {}
 }
+
+🚨🚨🚨 END EMERGENCY OVERRIDE 🚨🚨🚨
+` : ''
+
+  // 🚨 EMERGENCY OVERRIDE: If this is 2nd+ user turn in Phase 4, FORCE validation response
+  const safeUserInput = (userInput || '').replace(/"/g, '\\"').replace(/\n/g, ' ')
+  const phase4MustValidateOverride = forcePhase4Validation ? `
+
+🚨🚨🚨 EMERGENCY OVERRIDE - PHASE 4 SECOND TURN DETECTED 🚨🚨🚨
+
+THE USER HAS ALREADY RESPONDED TO THE PHASE 4 ENTRY QUESTION.
+
+**YOU ARE ABSOLUTELY PROHIBITED FROM ASKING ANOTHER EXPLORATORY QUESTION.**
+
+**YOU MUST RESPOND WITH VALIDATION ONLY.**
+
+User's previous perspective-taking attempt: "${safeUserInput}"
+
+**MANDATORY RESPONSE STRUCTURE:**
+
+{
+  "summary": "User attempted perspective-taking - validating their effort",
+  "next_prompt": "Thanks for your honesty — and for being willing to step into their shoes [add context: even when it feels frustrating / even when you're carrying so much / etc].
+
+It sounds like they may have been feeling [emotion you infer from their response]. Underneath, they might've been trying to meet a need for [need/value you infer].
+
+Does that feel possible?",
+  "readiness": 0.5,
+  "suggested_next_phase": null,
+  "context_updates": {}
+}
+
+**DO NOT:**
+- Ask "What might be underneath..."
+- Ask "What do you think they need..."
+- Ask "How might they justify..."
+- Ask ANY exploratory question
+
+**YOU MUST:**
+- Thank them for their effort
+- Build a compassionate reading from whatever they said
+- Ask "Does that feel possible?"
+- Stay in Phase 4 (readiness 0.5)
+
+**IF YOU ASK ANOTHER QUESTION INSTEAD OF VALIDATING, YOU HAVE VIOLATED THE ABSOLUTE RULE.**
 
 🚨🚨🚨 END EMERGENCY OVERRIDE 🚨🚨🚨
 ` : ''
@@ -2413,6 +2459,7 @@ This is a RESET. Start the phase from the beginning.
   return `${CORE_GOVERNANCE}
 ${phaseResetOverride}
 ${phase3ClosureOverride}
+${phase4MustValidateOverride}
 ${phase4ValidationOverride}
 ${phase6RecapConfirmation}
 ${phase6SelectionOverride}
@@ -2439,20 +2486,22 @@ ${PHASE_GUIDANCE[phase]}
 
 ${userInput}
 
-${phase === 'message' && /^[123]$|^option [123]|first|second|third|yes|draft/i.test(userInput.trim()) ? `
----
+${(() => {
+  if (phase === 'message' && /^[123]$|^option [123]|first|second|third|yes|draft/i.test(userInput.trim())) {
+    const selectedOption = userInput.match(/[123]/)?.[0] || '1'
+    return `---
 
 🚨🚨🚨 EMERGENCY OVERRIDE - PHASE 7 OPTION SELECTION DETECTED 🚨🚨🚨
 
 THE USER HAS SELECTED AN OPTION FROM PHASE 6.
 
-User input "${userInput}" indicates option selection.
+User input "${safeUserInput}" indicates option selection.
 
 YOU MUST IMMEDIATELY DRAFT A CLEAR MESSAGE.
 
 DO NOT ASK QUESTIONS. DO NOT CLARIFY. DRAFT THE MESSAGE NOW.
 
-Look at the options array in context above. The user selected option ${userInput.match(/[123]/)?.[0] || '1'}.
+Look at the options array in context above. The user selected option ${selectedOption}.
 
 Draft a complete CLEAR message using the format:
 
@@ -2470,8 +2519,10 @@ Let me know if you'd like to personalize this message further."
 
 Score 0.8+ and include this draft in your next_prompt.
 
----
-` : ''}
+---`
+  }
+  return ''
+})()}
 
 ---
 

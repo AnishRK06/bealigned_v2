@@ -249,8 +249,15 @@ serve(async (req) => {
     }
 
     // 🚨 CRITICAL PREPROCESSOR: Force Phase 7 draft when user selects option in Phase 6
+    // Match: "1", "2", "3", "option 1", "1 sounds great", "I like 2", etc.
     console.log(`🔍 Preprocessor check - currentPhase: "${currentPhase}", userInput: "${userInput.trim()}"`)
-    const isPhase6OptionSelection = currentPhase === 'options' && /^[123]$/.test(userInput.trim())
+    const isPhase6OptionSelection = currentPhase === 'options' && (
+      /^[123]$/.test(userInput.trim()) ||  // Exact: "1", "2", "3"
+      /^option [123]/i.test(userInput.trim()) ||  // "option 1", "Option 2"
+      /^[123] (sounds?|is|looks?|feels?) (great|good|perfect|right|close)/i.test(userInput.trim()) ||  // "3 sounds great", "1 is good"
+      /(first|second|third) (one|option)/i.test(userInput.trim()) ||  // "first one", "second option"
+      /^(yes|yeah|yep|sure|ok|okay|that one|this one)/i.test(userInput.trim())  // "yes", "that one"
+    )
     console.log(`🔍 isPhase6OptionSelection: ${isPhase6OptionSelection}`)
 
     // 🚨 CRITICAL PREPROCESSOR: Detect closure language in Phase 3
@@ -265,6 +272,7 @@ serve(async (req) => {
 
     // 🚨 CRITICAL PREPROCESSOR: Detect validation acknowledgment in Phase 4 and force advancement
     // Pattern: Last AI message asked "Does that feel possible?" and user says "yes"
+    // This takes PRIORITY over validation enforcement
     const isPhase4ValidationAcknowledgment = currentPhase === 'coparent' &&
       /^(yes|yeah|yep|sure|ok|okay|i think so|maybe|i suppose)$/i.test(userInput.trim()) &&
       activeFlowState.conversationHistory.length > 0 &&
@@ -272,12 +280,28 @@ serve(async (req) => {
 
     console.log(`🔍 isPhase4ValidationAcknowledgment: ${isPhase4ValidationAcknowledgment}`)
 
+    // 🚨 CRITICAL PREPROCESSOR: Detect if Phase 4 has already had user response (force validation)
+    // Count user turns in Phase 4 - if >= 1, we must force validation instead of exploration
+    // BUT: Don't trigger if user is acknowledging validation (responding to "Does that feel possible?")
+    const phase4UserTurns = currentPhase === 'coparent'
+      ? activeFlowState.conversationHistory.filter(msg => msg.role === 'user').length
+      : 0
+
+    const forcePhase4Validation = currentPhase === 'coparent' &&
+      phase4UserTurns >= 1 &&
+      !isPhase4ValidationAcknowledgment  // Don't force validation if user is acknowledging
+
+    console.log(`🔍 Phase 4 user turns: ${phase4UserTurns}, forcePhase4Validation: ${forcePhase4Validation}`)
+
     if (isPhase6OptionSelection) {
       console.log(`🚨 PHASE 6 OPTION SELECTION DETECTED: User selected option ${userInput.trim()}`)
       console.log('🚨 FORCING advancement to Phase 7 with message draft')
     } else if (isPhase3ClosureLanguage) {
       console.log(`🚨 PHASE 3 CLOSURE LANGUAGE DETECTED: User said "${userInput.trim()}" when asked about deeper layers`)
       console.log('🚨 FORCING distillation and validation instead of more exploration')
+    } else if (forcePhase4Validation) {
+      console.log(`🚨 PHASE 4 SECOND TURN DETECTED: User has already responded once in Phase 4 (${phase4UserTurns} user turns)`)
+      console.log('🚨 FORCING VALIDATION RESPONSE - NO EXPLORATORY QUESTIONS ALLOWED')
     } else if (isPhase4ValidationAcknowledgment) {
       console.log(`🚨 PHASE 4 VALIDATION ACKNOWLEDGMENT DETECTED: User said "${userInput.trim()}" after validation`)
       console.log('🚨 FORCING advancement to Phase 5 to prevent repetition loop')
@@ -295,7 +319,8 @@ serve(async (req) => {
       userInput,
       isPhase6OptionSelection,  // Pass the flag to force Phase 7 draft
       isPhase4ValidationAcknowledgment,  // Pass the flag to force Phase 5 advancement
-      isPhase3ClosureLanguage  // Pass the flag to force Phase 3 distillation
+      isPhase3ClosureLanguage,  // Pass the flag to force Phase 3 distillation
+      forcePhase4Validation  // Pass the flag to force Phase 4 validation instead of exploration
     )
 
     // Inject session recap if generated
