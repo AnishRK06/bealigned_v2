@@ -16,8 +16,8 @@ import Svg, { Polygon, Text as SvgText, TSpan } from 'react-native-svg'
 export default function LandingPage() {
   const router = useRouter()
   const { width } = useWindowDimensions()
-  const isDesktop = width >= 768
-  const isMobile = width < 480
+  const isDesktop = width >= 1024
+  const isMobile = width < 768
   const [reflectionCount, setReflectionCount] = useState(0)
 
   useEffect(() => {
@@ -42,33 +42,54 @@ export default function LandingPage() {
 
       {/* Temporary Promotional Banner */}
       <View style={styles.promoBanner}>
-        <View style={styles.promoBannerContent}>
-          <View style={styles.promoBannerLeft}>
-            <Text style={styles.promoBannerTitle}>
-              Join the BeAligned™ Community — free for 7 days with code <Text style={styles.promoBannerCode}>BeBetaUser</Text>
+        {isMobile ? (
+          // Simplified mobile version
+          <View style={styles.promoBannerMobileSimple}>
+            <Text style={styles.promoBannerTitleMobile}>
+              Free 7-Day Trial
             </Text>
-            <Text style={styles.promoBannerSubtitle}>
-              No credit card. No strings. Just choice. Together we're learning, growing, and safeguarding childhoods.
-            </Text>
+            <View style={styles.promoBannerCodeBox}>
+              <Text style={styles.promoBannerCodeLabel}>Code: </Text>
+              <Text style={styles.promoBannerCodeHighlight}>BeBetaUser</Text>
+            </View>
             <Pressable
-              style={({ hovered }) => [
-                styles.promoBannerButton,
-                hovered && styles.promoBannerButtonHovered
-              ]}
+              style={styles.promoBannerButtonMobile}
               onPress={() => router.push('/(auth)/signup')}
             >
-              <Text style={styles.promoBannerButtonText}>Start Free Trial</Text>
+              <Text style={styles.promoBannerButtonText}>Get Started</Text>
             </Pressable>
+            <Text style={styles.promoBannerSubtextMobile}>No credit card required</Text>
           </View>
-          <View style={styles.promoBannerRight}>
-            <View style={styles.communityLabelContainer}>
-              <View style={styles.communityDot} />
-              <Text style={styles.communityLabel}>COMMUNITY REFLECTIONS</Text>
+        ) : (
+          // Desktop version
+          <View style={styles.promoBannerContent}>
+            <View style={styles.promoBannerLeft}>
+              <Text style={styles.promoBannerTitle}>
+                Join the BeAligned™ Community — free for 7 days with code <Text style={styles.promoBannerCode}>BeBetaUser</Text>
+              </Text>
+              <Text style={styles.promoBannerSubtitle}>
+                No credit card. No strings. Just choice. Together we're learning, growing, and safeguarding childhoods.
+              </Text>
+              <Pressable
+                style={({ hovered }) => [
+                  styles.promoBannerButton,
+                  hovered && styles.promoBannerButtonHovered
+                ]}
+                onPress={() => router.push('/(auth)/signup')}
+              >
+                <Text style={styles.promoBannerButtonText}>Start Free Trial</Text>
+              </Pressable>
             </View>
-            <Text style={styles.communityCount}>{reflectionCount.toLocaleString()}</Text>
-            <Text style={styles.communitySubtext}>and growing...</Text>
+            <View style={styles.promoBannerRight}>
+              <View style={styles.communityLabelContainer}>
+                <View style={styles.communityDot} />
+                <Text style={styles.communityLabel}>COMMUNITY REFLECTIONS</Text>
+              </View>
+              <Text style={styles.communityCount}>{reflectionCount.toLocaleString()}</Text>
+              <Text style={styles.communitySubtext}>and growing...</Text>
+            </View>
           </View>
-        </View>
+        )}
       </View>
 
       {/* Hero Section with Animated Wave Background */}
@@ -465,10 +486,12 @@ const styles = StyleSheet.create({
   },
   promoBanner: {
     backgroundColor: '#F0F9FF',
-    paddingVertical: 32,
-    paddingHorizontal: 24,
+    paddingVertical: 24,
+    paddingHorizontal: 20,
     borderBottomWidth: 1,
     borderBottomColor: '#BAE6FD',
+    width: '100%',
+    overflow: 'hidden',
   },
   promoBannerContent: {
     maxWidth: 1200,
@@ -477,11 +500,58 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     justifyContent: 'space-between',
     alignItems: 'center',
-    gap: 32,
+    gap: 48,
+    flexWrap: 'wrap',
+  },
+  promoBannerMobileSimple: {
+    alignItems: 'center',
+    width: '100%',
+    maxWidth: '100%',
   },
   promoBannerLeft: {
-    flex: 1,
+    flex: 1.5,
     alignItems: 'flex-start',
+    minWidth: 320,
+  },
+  promoBannerTitleMobile: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: '#0EA5E9',
+    marginBottom: 10,
+    textAlign: 'center',
+  },
+  promoBannerCodeBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: 14,
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 16,
+    paddingVertical: 8,
+    borderRadius: 8,
+    borderWidth: 1,
+    borderColor: '#BAE6FD',
+  },
+  promoBannerCodeLabel: {
+    fontSize: 14,
+    color: '#0C4A6E',
+    fontWeight: '500',
+  },
+  promoBannerCodeHighlight: {
+    fontSize: 16,
+    fontWeight: '700',
+    color: '#0EA5E9',
+  },
+  promoBannerButtonMobile: {
+    backgroundColor: '#F4A582',
+    paddingHorizontal: 32,
+    paddingVertical: 10,
+    borderRadius: 8,
+    marginBottom: 8,
+  },
+  promoBannerSubtextMobile: {
+    fontSize: 12,
+    color: '#64748B',
+    fontStyle: 'italic',
   },
   promoBannerRight: {
     backgroundColor: '#F8FBFF',
@@ -489,7 +559,8 @@ const styles = StyleSheet.create({
     paddingVertical: 20,
     paddingHorizontal: 28,
     alignItems: 'center',
-    minWidth: 260,
+    minWidth: 220,
+    maxWidth: 240,
     borderWidth: 1,
     borderColor: '#E0F2FE',
     ...createShadow({
@@ -532,11 +603,12 @@ const styles = StyleSheet.create({
     fontWeight: '400',
   },
   promoBannerTitle: {
-    fontSize: 24,
-    fontWeight: '500',
+    fontSize: 22,
+    fontWeight: '600',
     color: '#0EA5E9',
     marginBottom: 12,
-    lineHeight: 32,
+    lineHeight: 30,
+    maxWidth: 600,
   },
   promoBannerCode: {
     fontWeight: '700',
@@ -546,10 +618,11 @@ const styles = StyleSheet.create({
     borderRadius: 4,
   },
   promoBannerSubtitle: {
-    fontSize: 16,
+    fontSize: 15,
     color: '#0C4A6E',
     marginBottom: 20,
-    lineHeight: 24,
+    lineHeight: 22,
+    maxWidth: 550,
   },
   promoBannerButton: {
     backgroundColor: '#F4A582',
@@ -720,8 +793,8 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   beh2oLogoImage: {
-    width: 286,
-    height: 114,
+    width: 515,
+    height: 206,
   },
   principlesRow: {
     flexDirection: 'row',
