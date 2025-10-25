@@ -17,19 +17,6 @@ export default function MarketingFooter({ activeLink, hideCTA = false }: Marketi
 
   return (
     <View>
-      {/* Blue CTA Banner - hidden on auth pages */}
-      {!hideCTA && (
-        <View style={styles.ctaBanner}>
-          <Text style={styles.ctaText}>Join families already creating healthier conversations</Text>
-          <Pressable
-            style={styles.ctaButton}
-            onPress={() => router.push('/(auth)/signup')}
-          >
-            <Text style={styles.ctaButtonText}>Get Started Free</Text>
-          </Pressable>
-        </View>
-      )}
-
       {/* Grey Disclaimer Banner */}
       <View style={styles.disclaimerBanner}>
         <Ionicons name="warning-outline" size={20} color="#E67E22" style={styles.warningIcon} />

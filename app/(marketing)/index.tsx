@@ -1,8 +1,8 @@
+import React, { useState, useEffect } from 'react'
 import { View, Text, ScrollView, Pressable, StyleSheet, useWindowDimensions, Platform, Image } from 'react-native'
 import { useRouter } from 'expo-router'
 import { LinearGradient } from 'expo-linear-gradient'
 import { Ionicons } from '@expo/vector-icons'
-import { useState, useEffect } from 'react'
 import { supabase } from '../../lib/supabase'
 import ds from '../../styles/design-system'
 import AnimatedWaveHero from '../../components/AnimatedWaveHero'
@@ -85,11 +85,11 @@ export default function LandingPage() {
           <Text style={styles.heroQuote}>
             "Some days it just feels like{'\n'}too much"
           </Text>
-          
+
           <Text style={styles.heroDescription}>
             BeAligned™ meets you there — helping you sort through the noise and find words that give your child room to just be a kid.
           </Text>
-          
+
           <View style={[styles.ctaButtons, isMobile && styles.ctaButtonsMobile]}>
             <Pressable
               style={({ hovered }) => [
@@ -100,8 +100,8 @@ export default function LandingPage() {
             >
               <Text style={styles.primaryButtonText}>Start Using BeAligned™</Text>
             </Pressable>
-            
-            <Pressable 
+
+            <Pressable
               style={styles.secondaryButton}
               onPress={() => router.push('/(marketing)/our-story')}
             >
@@ -188,7 +188,7 @@ export default function LandingPage() {
           {/* BeH2O Logo */}
           <View style={styles.beh2oLogo}>
             <Image
-              source={require('../../assets/be_h20_logo.webp')}
+              source={require('../../assets/BeH2O_logo.png')}
               style={styles.beh2oLogoImage}
               resizeMode="contain"
             />
@@ -295,191 +295,161 @@ export default function LandingPage() {
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>Scaffolding, Not a Crutch</Text>
         <Text style={styles.sectionText}>
-          BeAligned helps you develop your own skills in compassionate communication.{'\n'}
-          Use it as much or as little as you need while building confidence in navigating difficult conversations.
-        </Text>
-        <Text style={styles.sectionText}>
-          Our goal is to help you internalize the process so you can eventually navigate conflicts{'\n'}
-          with ease, whether or not you're using the app.
+          BeAligned™ isn't here to speak for you. It's here to steady you. Like scaffolding, it gives you structure while you build your own strength and voice. The system adapts as your situation evolves, keeping you grounded in your values while you grow the confidence to handle what comes your way.
         </Text>
       </View>
 
       {/* Safe & Confidential Section */}
       <View style={[styles.section, styles.sectionGray]}>
         <Text style={styles.sectionTitle}>Safe & Confidential</Text>
-        <Text style={styles.sectionText}>
-          Your reflections are completely private and secure. We use industry-standard encryption{'\n'}
-          and never share your data with third parties.
+        <Text style={[styles.sectionText, { fontWeight: '600', color: '#5EC3EA' }]}>
+          Show proof you've reflected — without sharing your private words.
         </Text>
         <Text style={styles.sectionText}>
-          BeAligned is a judgment-free space for personal growth and self-reflection.{'\n'}
-          Feel safe to explore your thoughts and feelings without fear of criticism.
+          Everything in BeAligned™ is designed to stay private and secure.
         </Text>
-        
-        <View style={styles.securityFeatures}>
-          <View style={styles.securityItem}>
-            <Ionicons name="lock-closed" size={20} color="#4A90E2" />
-            <Text style={styles.securityText}>End-to-end encryption</Text>
-          </View>
-          <View style={styles.securityItem}>
-            <Ionicons name="shield" size={20} color="#4A90E2" />
-            <Text style={styles.securityText}>HIPAA compliant</Text>
-          </View>
-          <View style={styles.securityItem}>
-            <Ionicons name="eye-off" size={20} color="#4A90E2" />
-            <Text style={styles.securityText}>Zero data sharing</Text>
-          </View>
+        <Text style={styles.sectionText}>
+          BeAligned is designed with your privacy in mind. All data is encrypted in transit and at rest, with strict access controls and no sharing of personal information.
+        </Text>
+        <Text style={styles.sectionText}>
+          You always have the option to generate a Proof of Reflection certificate that shows your progress — not your personal content.
+        </Text>
+        <View style={{ flexDirection: 'row', justifyContent: 'center', marginTop: 16, flexWrap: 'wrap' }}>
+          <Text style={styles.sectionText}>Read our full </Text>
+          <Pressable onPress={() => router.push('/(marketing)/privacy')}>
+            <Text style={[styles.sectionText, { color: '#5EC3EA', textDecorationLine: 'underline' }]}>Privacy Policy</Text>
+          </Pressable>
+          <Text style={styles.sectionText}> and </Text>
+          <Pressable onPress={() => router.push('/(marketing)/terms')}>
+            <Text style={[styles.sectionText, { color: '#5EC3EA', textDecorationLine: 'underline' }]}>Terms</Text>
+          </Pressable>
+          <Text style={styles.sectionText}>.</Text>
         </View>
       </View>
 
       {/* How BeAligned™ Works Section */}
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>How BeAligned™ Works</Text>
-        
-        <View style={styles.stepsContainer}>
+
+        <Text style={[styles.sectionText, { fontSize: 18, marginBottom: 48, maxWidth: 900 }]}>
+          A simple, guided process that helps you pause, reflect, and realign before you hit send.
+        </Text>
+
+        {/* Icons Row */}
+        <View style={styles.stepsIconsRow}>
           {[
-            { num: 1, label: 'Pause' },
-            { num: 2, label: 'Reflect' },
-            { num: 3, label: 'Feel' },
-            { num: 4, label: 'Need' },
-            { num: 5, label: 'Request' },
-            { num: 6, label: 'Craft' },
-            { num: 7, label: 'Connect' }
-          ].map(step => (
-            <View key={step.num} style={styles.stepItem}>
-              <View style={styles.stepCircle}>
-                <Text style={styles.stepNumber}>{step.num}</Text>
+            { icon: 'target-outline', label: 'Issue', description: 'Name what\'s happening in calm words.' },
+            { icon: 'heart-outline', label: 'Feelings', description: 'Notice what\'s beneath the surface.' },
+            { icon: 'bulb-outline', label: 'Why', description: 'Connect to your deeper purpose.' },
+            { icon: 'eye-outline', label: 'Perspective', description: 'Consider your co-parent\'s and child\'s view.' },
+            { icon: 'star-outline', label: 'Options', description: 'Explore possible ways forward.' },
+            { icon: 'checkmark-outline', label: 'Choose', description: 'Pick what best supports your child.' },
+            { icon: 'chatbubble-outline', label: 'Message', description: 'Share with calm, clear words.' }
+          ].map((step, index) => (
+            <React.Fragment key={index}>
+              <View style={styles.stepColumnItem}>
+                <View style={styles.stepCircleBlue}>
+                  <Ionicons name={step.icon as any} size={26} color="#FFFFFF" />
+                </View>
+                <Text style={styles.stepLabelTitle}>{step.label}</Text>
+                <Text style={styles.stepLabelDescription}>{step.description}</Text>
               </View>
-              <Text style={styles.stepLabel}>{step.label}</Text>
-            </View>
+              {index < 6 && <Text style={styles.stepArrow}>→</Text>}
+            </React.Fragment>
           ))}
         </View>
-        
-        <Text style={styles.sectionText}>
-          Start with what's on your mind and work through our guided 7-step reflection process.{'\n'}
-          Each step helps you gain clarity and craft a message that truly expresses your needs.
+
+        <Text style={[styles.sectionText, { fontSize: 18, marginTop: 48, marginBottom: 32 }]}>
+          Each step guides you deeper into understanding your situation and your options, so you can respond from a place of clarity rather than reactivity.
         </Text>
-        
-        <Pressable style={styles.startButton}>
-          <Text style={styles.startButtonText}>Start Your First Reflection</Text>
-        </Pressable>
-      </View>
 
-      {/* Testimonials Section */}
-      <View style={[styles.section, styles.sectionGray]}>
-        <Text style={styles.sectionTitle}>What Our Users Say</Text>
-        
-        <View style={[styles.testimonialsGrid, isMobile && styles.testimonialsGridMobile]}>
-          <View style={styles.testimonialCard}>
-            <Text style={styles.testimonialQuote}>
-              "BeAligned helped me navigate a difficult conversation with my teenager. Instead of escalating, we actually heard each other."
-            </Text>
-            <Text style={styles.testimonialAuthor}>— Sarah M., Parent</Text>
-          </View>
-          
-          <View style={styles.testimonialCard}>
-            <Text style={styles.testimonialQuote}>
-              "The 7-step process gave me clarity when I was too emotional to think straight. It's like having a wise friend guide you."
-            </Text>
-            <Text style={styles.testimonialAuthor}>— David K., Partner</Text>
-          </View>
-          
-          <View style={styles.testimonialCard}>
-            <Text style={styles.testimonialQuote}>
-              "I use BeAligned before important work conversations. It helps me communicate my needs without being confrontational."
-            </Text>
-            <Text style={styles.testimonialAuthor}>— Maria L., Manager</Text>
-          </View>
-        </View>
-      </View>
-
-      {/* FAQ Section */}
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Frequently Asked Questions</Text>
-        
-        <View style={styles.faqContainer}>
-          <View style={styles.faqItem}>
-            <Text style={styles.faqQuestion}>Is BeAligned a replacement for therapy?</Text>
-            <Text style={styles.faqAnswer}>
-              No, BeAligned is an educational tool that helps you practice communication skills. It's not a substitute for professional therapy or counseling.
-            </Text>
-          </View>
-          
-          <View style={styles.faqItem}>
-            <Text style={styles.faqQuestion}>How private are my reflections?</Text>
-            <Text style={styles.faqAnswer}>
-              Your reflections are completely private and encrypted. We never share your data with third parties, and you have full control over your information.
-            </Text>
-          </View>
-          
-          <View style={styles.faqItem}>
-            <Text style={styles.faqQuestion}>Can I use BeAligned with my partner?</Text>
-            <Text style={styles.faqAnswer}>
-              Currently, BeAligned is designed for individual reflection. BeAligned Couples is coming soon and will allow shared reflection spaces.
-            </Text>
-          </View>
-          
-          <View style={styles.faqItem}>
-            <Text style={styles.faqQuestion}>How much does it cost?</Text>
-            <Text style={styles.faqAnswer}>
-              BeAligned offers a free tier with core features. Premium plans with advanced features and unlimited reflections are available.
-            </Text>
-          </View>
-        </View>
-        
-        <Pressable style={styles.moreQuestionsButton} onPress={() => router.push('/(marketing)/faq')}>
-          <Text style={styles.moreQuestionsText}>View All FAQs →</Text>
+        <Pressable style={styles.demoButton}>
+          <Text style={styles.demoButtonText}>Watch the Demo</Text>
         </Pressable>
       </View>
 
       {/* Coming Soon Section */}
-      <View style={[styles.section, styles.sectionBlue]}>
-        <Text style={styles.comingSoonTitle}>Coming Soon to BeAligned™</Text>
-        
-        <View style={[styles.comingSoonGrid, isMobile && styles.comingSoonGridMobile]}>
-          <View style={styles.comingSoonCard}>
-            <Text style={styles.comingSoonLabel}>BeAligned™ Couples</Text>
-            <Text style={styles.comingSoonText}>
-              Shared reflection spaces for partners{'\n'}
-              to work through conflicts together
+      <View style={styles.section}>
+        <Text style={styles.comingSoonMainTitle}>Coming Soon to BeAligned™</Text>
+        <Text style={styles.comingSoonSubtitle}>Expanding alignment from the home to the community.</Text>
+
+        <View style={[styles.comingSoonCardsGrid, isMobile && styles.comingSoonCardsGridMobile]}>
+          {/* BeAligned Families Card */}
+          <View style={styles.comingSoonCardWhite}>
+            <View style={styles.comingSoonCardHeader}>
+              <Ionicons name="home-outline" size={40} color="#5BA4CF" />
+              <View style={styles.comingSoonCardTitleContainer}>
+                <Text style={styles.comingSoonCardTitle}>BeAligned™ Families</Text>
+                <View style={styles.launchDateContainer}>
+                  <Ionicons name="calendar-outline" size={16} color="#F9A8A8" />
+                  <Text style={styles.launchDate}>Launching Late Spring 2026</Text>
+                </View>
+              </View>
+            </View>
+            <Text style={styles.comingSoonCardDescription}>
+              With BeAligned™, one parent can begin the process and invite the other to collaborate — no joint sign-up required. Each parent reflects privately, while BeAligned™ serves as the collaborator that brings both perspectives forward. The system then generates child-centered options that parents can anonymously rank, reducing the need for direct back-and-forth and making agreements easier to reach. The result is a calmer, safer path to resolution that supports even the most difficult dynamics while keeping the focus on children.
             </Text>
-            <Pressable style={styles.waitlistButton}>
-              <Text style={styles.waitlistButtonText}>Join Waitlist</Text>
+            <Pressable style={styles.joinWaitlistButton}>
+              <Text style={styles.joinWaitlistButtonText}>Join the Waitlist</Text>
             </Pressable>
           </View>
-          
-          <View style={styles.comingSoonCard}>
-            <Text style={styles.comingSoonLabel}>BeAligned™ Parents</Text>
-            <Text style={styles.comingSoonText}>
-              Tools for navigating co-parenting{'\n'}
-              challenges with grace and clarity
+
+          {/* BeAligned Partners Card */}
+          <View style={styles.comingSoonCardWhite}>
+            <View style={styles.comingSoonCardHeader}>
+              <Ionicons name="people-outline" size={40} color="#5BA4CF" />
+              <View style={styles.comingSoonCardTitleContainer}>
+                <Text style={styles.comingSoonCardTitle}>BeAligned™ Partners</Text>
+                <View style={styles.launchDateContainer}>
+                  <Ionicons name="calendar-outline" size={16} color="#F9A8A8" />
+                  <Text style={styles.launchDate}>Launching Fall 2026</Text>
+                </View>
+              </View>
+            </View>
+            <Text style={styles.comingSoonCardDescription}>
+              Schools, childcare providers, courts, and healthcare teams can use BeAligned™ to invite parents into structured collaboration. Each parent keeps their private reflection space, while BeAligned™ gathers both perspectives, highlights shared purpose, and generates child-centered options. Parents can then anonymously rank solutions, making agreements easier to reach and reducing pressure on professionals. The result is a clearer process, stronger alignment, and healthier systems of support for children.
             </Text>
-            <Pressable style={styles.waitlistButton}>
-              <Text style={styles.waitlistButtonText}>Join Waitlist</Text>
+            <Pressable style={styles.joinWaitlistButton}>
+              <Text style={styles.joinWaitlistButtonText}>Join the Waitlist</Text>
             </Pressable>
           </View>
         </View>
-        
-        <Text style={styles.newsletterText}>
-          Be the first to know when new features launch
+      </View>
+
+      {/* Building the Future Section */}
+      <View style={[styles.section, styles.buildingFutureSection]}>
+        <Text style={styles.buildingFutureTitle}>Building the Future of Family Communication</Text>
+        <Text style={styles.buildingFutureSubtitle}>
+          Each expansion of BeAligned™ maintains the core principle: private reflection leads to aligned action, keeping children at the center of every decision.
         </Text>
       </View>
 
-      {/* Ready to Find Your Alignment CTA */}
-      <AnimatedWaveHero 
-        style={styles.finalCTA}
-        baseColors={ds.gradients.cta}
-      >
-        <Text style={styles.finalCTATitle}>Ready to Find Your Alignment?</Text>
-        <Text style={styles.finalCTAText}>
-          Join thousands who are transforming conflict into connection with BeAligned
+      {/* Find Your Alignment CTA Section */}
+      <AnimatedWaveHero style={styles.findAlignmentCTA}>
+        <Text style={styles.findAlignmentTitle}>Ready to Find Your Alignment?</Text>
+        <Text style={styles.findAlignmentDescription}>
+          Safeguarding childhoods means supporting parents with private, judgment-free tools that move families forward— one message at a time.
         </Text>
-        <Pressable 
-          style={styles.finalCTAButton}
-          onPress={() => router.push('/(auth)/signup')}
-        >
-          <Text style={styles.finalCTAButtonText}>Get Started Free</Text>
-        </Pressable>
+
+        <View style={styles.findAlignmentButtons}>
+          <Pressable
+            style={styles.findAlignmentPrimaryButton}
+            onPress={() => router.push('/(auth)/signup')}
+          >
+            <Text style={styles.findAlignmentPrimaryButtonText}>Get Started Today →</Text>
+          </Pressable>
+
+          <Pressable
+            style={styles.findAlignmentSecondaryButton}
+            onPress={() => router.push('/(marketing)/our-story')}
+          >
+            <Text style={styles.findAlignmentSecondaryButtonText}>Read Our Story</Text>
+          </Pressable>
+        </View>
+
+        <Text style={styles.findAlignmentSubtext}>
+          Join families already creating healthier conversations
+        </Text>
       </AnimatedWaveHero>
 
       {/* Footer */}
@@ -655,6 +625,14 @@ const styles = StyleSheet.create({
   ctaButtons: {
     flexDirection: 'row',
     gap: 16,
+    marginBottom: 24,
+  },
+  heroSubtext: {
+    fontSize: 16,
+    color: ds.colors.text.inverse,
+    textAlign: 'center',
+    opacity: 0.9,
+    fontFamily: ds.typography.fontFamily.base,
   },
   primaryButton: {
     backgroundColor: '#5FA8D3',
@@ -742,8 +720,8 @@ const styles = StyleSheet.create({
     marginBottom: 24,
   },
   beh2oLogoImage: {
-    width: 260,
-    height: 104,
+    width: 286,
+    height: 114,
   },
   principlesRow: {
     flexDirection: 'row',
@@ -800,117 +778,240 @@ const styles = StyleSheet.create({
     color: '#666666',
     fontFamily: ds.typography.fontFamily.base,
   },
-  stepsContainer: {
+  stepsIconsRow: {
     flexDirection: 'row',
     justifyContent: 'center',
-    gap: 20,
-    marginBottom: 40,
-    marginTop: 40,
+    alignItems: 'flex-start',
+    gap: 0,
+    marginBottom: 24,
+    flexWrap: 'wrap',
   },
-  stepItem: {
+  stepColumnItem: {
     alignItems: 'center',
+    width: 110,
   },
-  stepCircle: {
+  stepCircleBlue: {
     width: 56,
     height: 56,
     borderRadius: 28,
-    backgroundColor: ds.colors.primary.main,
+    backgroundColor: '#5BA4CF',
     alignItems: 'center',
     justifyContent: 'center',
-    marginBottom: ds.spacing[2],
-    ...ds.shadows.base,
+    marginBottom: 12,
   },
-  stepNumber: {
-    color: ds.colors.text.inverse,
-    fontSize: 22,
-    fontWeight: ds.typography.fontWeight.semibold,
+  stepArrow: {
+    fontSize: 20,
+    color: '#999',
+    marginHorizontal: 8,
+    marginTop: 16,
+  },
+  stepLabelTitle: {
+    fontSize: 14,
+    fontWeight: '600',
+    color: '#374151',
+    marginBottom: 6,
+    textAlign: 'center',
     fontFamily: ds.typography.fontFamily.base,
   },
-  stepLabel: {
-    fontSize: ds.typography.fontSize.xs.size,
-    color: ds.colors.text.secondary,
-    fontWeight: ds.typography.fontWeight.medium,
+  stepLabelDescription: {
+    fontSize: 12,
+    color: '#6B7280',
+    textAlign: 'center',
+    lineHeight: 18,
     fontFamily: ds.typography.fontFamily.base,
   },
-  startButton: {
+  demoButton: {
     alignSelf: 'center',
-    backgroundColor: '#5EC3EA',
-    paddingHorizontal: 40,
-    paddingVertical: 16,
-    borderRadius: 6,
-    marginTop: 32,
-    elevation: 3,
+    backgroundColor: '#5BA4CF',
+    paddingHorizontal: 48,
+    paddingVertical: 14,
+    borderRadius: 8,
+    elevation: 2,
     ...createShadow({
       color: '#000',
-      offset: { width: 0, height: 4 },
-      opacity: 0.15,
-      radius: 8,
-      elevation: 3,
+      offset: { width: 0, height: 2 },
+      opacity: 0.1,
+      radius: 4,
+      elevation: 2,
     }),
   },
-  startButtonText: {
+  demoButtonText: {
     color: '#FFFFFF',
-    fontSize: 17,
+    fontSize: 16,
     fontWeight: '600',
     fontFamily: ds.typography.fontFamily.base,
   },
-  comingSoonTitle: {
-    fontSize: 36,
-    fontWeight: '600',
+  comingSoonMainTitle: {
+    fontSize: 42,
+    fontWeight: '700',
     color: '#1F2937',
     textAlign: 'center',
-    marginBottom: 48,
+    marginBottom: 16,
     fontFamily: ds.typography.fontFamily.heading,
   },
-  comingSoonGrid: {
+  comingSoonSubtitle: {
+    fontSize: 20,
+    color: '#6B7280',
+    textAlign: 'center',
+    marginBottom: 64,
+    fontFamily: ds.typography.fontFamily.base,
+  },
+  comingSoonCardsGrid: {
     flexDirection: 'row',
     justifyContent: 'center',
-    gap: 32,
+    gap: 48,
     marginBottom: 32,
   },
-  comingSoonCard: {
+  comingSoonCardsGridMobile: {
+    flexDirection: 'column',
+    gap: 32,
+  },
+  comingSoonCardWhite: {
     backgroundColor: '#FFFFFF',
-    padding: 36,
+    padding: 40,
     borderRadius: 12,
-    width: 340,
-    alignItems: 'center',
-    elevation: 3,
+    width: 550,
+    elevation: 4,
     ...createShadow({
       color: '#000',
       offset: { width: 0, height: 4 },
-      opacity: 0.12,
-      radius: 8,
-      elevation: 3,
+      opacity: 0.1,
+      radius: 12,
+      elevation: 4,
     }),
-    borderWidth: 1,
-    borderColor: '#E5E7EB',
   },
-  comingSoonLabel: {
-    fontSize: 20,
+  comingSoonCardHeader: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    marginBottom: 24,
+    gap: 16,
+  },
+  comingSoonCardTitleContainer: {
+    flex: 1,
+  },
+  comingSoonCardTitle: {
+    fontSize: 24,
+    fontWeight: '700',
+    color: '#1F2937',
+    marginBottom: 8,
+    fontFamily: ds.typography.fontFamily.heading,
+  },
+  launchDateContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+  },
+  launchDate: {
+    fontSize: 14,
+    color: '#F9A8A8',
+    fontFamily: ds.typography.fontFamily.base,
+  },
+  comingSoonCardDescription: {
+    fontSize: 16,
+    color: '#4B5563',
+    lineHeight: 26,
+    marginBottom: 28,
+    fontFamily: ds.typography.fontFamily.base,
+  },
+  joinWaitlistButton: {
+    backgroundColor: '#5BA4CF',
+    paddingHorizontal: 32,
+    paddingVertical: 12,
+    borderRadius: 8,
+    alignSelf: 'stretch',
+    alignItems: 'center',
+  },
+  joinWaitlistButtonText: {
+    color: '#FFFFFF',
+    fontSize: 16,
     fontWeight: '600',
-    color: '#333333',
-    marginBottom: 12,
     fontFamily: ds.typography.fontFamily.base,
   },
-  comingSoonText: {
-    fontSize: 14,
-    color: '#666666',
+  buildingFutureSection: {
+    backgroundColor: '#F9FAFB',
+    paddingVertical: 80,
+  },
+  buildingFutureTitle: {
+    fontSize: 38,
+    fontWeight: '700',
+    color: '#1F2937',
     textAlign: 'center',
-    lineHeight: 22,
-    marginBottom: 20,
+    marginBottom: 24,
+    fontFamily: ds.typography.fontFamily.heading,
+  },
+  buildingFutureSubtitle: {
+    fontSize: 20,
+    color: '#6B7280',
+    textAlign: 'center',
+    lineHeight: 32,
+    maxWidth: 900,
+    alignSelf: 'center',
     fontFamily: ds.typography.fontFamily.base,
   },
-  waitlistButton: {
-    borderWidth: 1,
-    borderColor: '#4A90E2',
-    paddingHorizontal: 20,
-    paddingVertical: 8,
-    borderRadius: 4,
+  findAlignmentCTA: {
+    paddingVertical: 80,
+    paddingHorizontal: 40,
+    alignItems: 'center',
   },
-  waitlistButtonText: {
-    color: '#4A90E2',
-    fontSize: 14,
-    fontWeight: '500',
+  findAlignmentTitle: {
+    fontSize: 42,
+    fontWeight: '700',
+    color: '#FFFFFF',
+    textAlign: 'center',
+    marginBottom: 24,
+    fontFamily: ds.typography.fontFamily.heading,
+  },
+  findAlignmentDescription: {
+    fontSize: 18,
+    color: '#FFFFFF',
+    textAlign: 'center',
+    lineHeight: 28,
+    marginBottom: 40,
+    maxWidth: 700,
+    opacity: 0.95,
+    fontFamily: ds.typography.fontFamily.base,
+  },
+  findAlignmentButtons: {
+    flexDirection: 'column',
+    gap: 16,
+    alignItems: 'center',
+    marginBottom: 32,
+  },
+  findAlignmentPrimaryButton: {
+    backgroundColor: '#FFFFFF',
+    paddingHorizontal: 48,
+    paddingVertical: 14,
+    borderRadius: 8,
+    minWidth: 250,
+    alignItems: 'center',
+  },
+  findAlignmentPrimaryButtonText: {
+    color: '#5BA4CF',
+    fontSize: 16,
+    fontWeight: '600',
+    fontFamily: ds.typography.fontFamily.base,
+  },
+  findAlignmentSecondaryButton: {
+    backgroundColor: 'transparent',
+    paddingHorizontal: 48,
+    paddingVertical: 14,
+    borderRadius: 8,
+    borderWidth: 2,
+    borderColor: '#FFFFFF',
+    minWidth: 250,
+    alignItems: 'center',
+  },
+  findAlignmentSecondaryButtonText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '600',
+    fontFamily: ds.typography.fontFamily.base,
+  },
+  findAlignmentSubtext: {
+    fontSize: 16,
+    color: '#FFFFFF',
+    textAlign: 'center',
+    opacity: 0.9,
     fontFamily: ds.typography.fontFamily.base,
   },
   newsletterText: {
