@@ -11,6 +11,7 @@ import NavigationHeader from '../../components/NavigationHeader'
 import SEOHead from '../../components/SEOHead'
 import { createShadow, createTextShadow } from '../../utils/platformStyles'
 import MarketingFooter from '../../components/MarketingFooter'
+import PulsatingHighlight from '../../components/PulsatingHighlight'
 import Svg, { Polygon, Text as SvgText, TSpan } from 'react-native-svg'
 
 export default function LandingPage() {
@@ -204,7 +205,14 @@ export default function LandingPage() {
       </View>
 
       {/* Built on What Works Section */}
-      <View style={{ backgroundColor: '#F0F8FF', width: '100%' }}>
+      <View style={{ backgroundColor: '#F0F8FF', width: '100%', position: 'relative' }}>
+        {/* Pulsating rings in top left */}
+        <View style={{ position: 'absolute', top: 220, left: '40%', zIndex: 1 }}>
+          <PulsatingHighlight color="rgba(94, 195, 234, 0.7)" ringCount={4} scale={10.0} duration={3000} outline={true} borderWidth={3}>
+            <View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: 'transparent' }} />
+          </PulsatingHighlight>
+        </View>
+
         <View style={styles.section}>
           {/* BeH2O Logo */}
           <View style={styles.beh2oLogo}>
@@ -245,12 +253,14 @@ export default function LandingPage() {
                 justifyContent: 'center',
                 marginBottom: 12
               }}>
-                <View style={{
-                  width: 40,
-                  height: 40,
-                  borderRadius: 20,
-                  backgroundColor: '#5EC3EA'
-                }} />
+                <PulsatingHighlight color="rgba(94, 195, 234, 0.6)" ringCount={3} scale={3.0} duration={2400}>
+                  <View style={{
+                    width: 24,
+                    height: 24,
+                    borderRadius: 12,
+                    backgroundColor: '#5EC3EA'
+                  }} />
+                </PulsatingHighlight>
               </View>
               <Text style={{ fontSize: 16, fontWeight: '600', color: '#374151' }}>Calmer Communication</Text>
             </View>
@@ -265,12 +275,14 @@ export default function LandingPage() {
                 justifyContent: 'center',
                 marginBottom: 12
               }}>
-                <View style={{
-                  width: 40,
-                  height: 40,
-                  borderRadius: 20,
-                  backgroundColor: '#5EC3EA'
-                }} />
+                <PulsatingHighlight color="rgba(94, 195, 234, 0.6)" ringCount={3} scale={3.0} duration={2400}>
+                  <View style={{
+                    width: 24,
+                    height: 24,
+                    borderRadius: 12,
+                    backgroundColor: '#5EC3EA'
+                  }} />
+                </PulsatingHighlight>
               </View>
               <Text style={{ fontSize: 16, fontWeight: '600', color: '#374151' }}>Stronger Co-Parenting</Text>
             </View>
@@ -285,12 +297,14 @@ export default function LandingPage() {
                 justifyContent: 'center',
                 marginBottom: 12
               }}>
-                <View style={{
-                  width: 40,
-                  height: 40,
-                  borderRadius: 20,
-                  backgroundColor: '#5EC3EA'
-                }} />
+                <PulsatingHighlight color="rgba(94, 195, 234, 0.6)" ringCount={3} scale={3.0} duration={2400}>
+                  <View style={{
+                    width: 24,
+                    height: 24,
+                    borderRadius: 12,
+                    backgroundColor: '#5EC3EA'
+                  }} />
+                </PulsatingHighlight>
               </View>
               <Text style={{ fontSize: 16, fontWeight: '600', color: '#374151' }}>Kids Focused on Being Kids</Text>
             </View>
@@ -396,7 +410,7 @@ export default function LandingPage() {
 
         <View style={[styles.comingSoonCardsGrid, isMobile && styles.comingSoonCardsGridMobile]}>
           {/* BeAligned Families Card */}
-          <View style={styles.comingSoonCardWhite}>
+          <View style={[styles.comingSoonCardWhite, isMobile && styles.comingSoonCardMobile]}>
             <View style={styles.comingSoonCardHeader}>
               <Ionicons name="home-outline" size={40} color="#5BA4CF" />
               <View style={styles.comingSoonCardTitleContainer}>
@@ -416,7 +430,7 @@ export default function LandingPage() {
           </View>
 
           {/* BeAligned Partners Card */}
-          <View style={styles.comingSoonCardWhite}>
+          <View style={[styles.comingSoonCardWhite, isMobile && styles.comingSoonCardMobile]}>
             <View style={styles.comingSoonCardHeader}>
               <Ionicons name="people-outline" size={40} color="#5BA4CF" />
               <View style={styles.comingSoonCardTitleContainer}>
@@ -934,16 +948,19 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     gap: 48,
     marginBottom: 32,
+    paddingHorizontal: ds.spacing[4],
   },
   comingSoonCardsGridMobile: {
     flexDirection: 'column',
     gap: 32,
+    paddingHorizontal: ds.spacing[6],
   },
   comingSoonCardWhite: {
     backgroundColor: '#FFFFFF',
     padding: 40,
     borderRadius: 12,
     width: 550,
+    maxWidth: '100%',
     elevation: 4,
     ...createShadow({
       color: '#000',
@@ -952,6 +969,10 @@ const styles = StyleSheet.create({
       radius: 12,
       elevation: 4,
     }),
+  },
+  comingSoonCardMobile: {
+    padding: 24,
+    width: '100%',
   },
   comingSoonCardHeader: {
     flexDirection: 'row',

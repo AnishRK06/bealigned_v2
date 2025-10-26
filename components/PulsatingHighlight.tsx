@@ -8,6 +8,8 @@ interface PulsatingHighlightProps {
   scale?: number
   duration?: number
   borderRadius?: number
+  outline?: boolean
+  borderWidth?: number
 }
 
 interface ShapeRingProps {
@@ -18,9 +20,11 @@ interface ShapeRingProps {
   scale: number
   duration: number
   delay: number
+  outline?: boolean
+  borderWidth?: number
 }
 
-function PulsatingShapeRing({ color, width, height, borderRadius, scale, duration, delay }: ShapeRingProps) {
+function PulsatingShapeRing({ color, width, height, borderRadius, scale, duration, delay, outline = false, borderWidth = 2 }: ShapeRingProps) {
   const scaleAnim = useRef(new Animated.Value(0.85)).current // Start smaller than the object
   const opacityAnim = useRef(new Animated.Value(0)).current
 
@@ -64,7 +68,9 @@ function PulsatingShapeRing({ color, width, height, borderRadius, scale, duratio
     position: 'absolute' as const,
     width: width,
     height: height,
-    backgroundColor: color,
+    backgroundColor: outline ? 'transparent' : color,
+    borderWidth: outline ? borderWidth : 0,
+    borderColor: outline ? color : 'transparent',
     borderRadius: width * 0.5, // Elliptical shape
     left: -width / 2,
     top: -height / 2,
@@ -83,7 +89,9 @@ export default function PulsatingHighlight({
   ringCount = 3,
   scale = 2.0,
   duration = 2400, // Duration in milliseconds for React Native
-  borderRadius = 16
+  borderRadius = 16,
+  outline = false,
+  borderWidth = 2
 }: PulsatingHighlightProps) {
   const [dimensions, setDimensions] = useState({ width: 0, height: 0 })
 
@@ -105,6 +113,8 @@ export default function PulsatingHighlight({
         scale={scale}
         duration={duration}
         delay={delay}
+        outline={outline}
+        borderWidth={borderWidth}
       />
     )
   })
