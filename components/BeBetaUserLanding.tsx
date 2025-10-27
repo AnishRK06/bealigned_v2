@@ -12,11 +12,7 @@ interface BeBetaUserLandingProps {
 
 export default function BeBetaUserLanding({ title, message, onClose }: BeBetaUserLandingProps) {
   const defaultTitle = 'Welcome, BeBetaUser!'
-  const defaultMessage = `You're one of the very first to join BeAligned™. Right now, we're still putting the finishing touches on our reflection tool so that it's clear, grounded, and truly built for you.
-
-Thank you for stepping in early — your presence matters. You're not just waiting for an app, you're helping build a movement. We will notify you as soon as it is ready.
-
-Beta access will open soon. As an early BeBetaUser, you'll be the first to experience it.`
+  const defaultMessage = `You're one of the very first to join BeAligned™. Right now, we're still putting the finishing touches on our reflection tool so that it's clear, grounded, and truly built for you. Thank you for stepping in early — your presence matters. You're not just waiting for an app, you're helping build a movement. We will notify you as soon as it is ready. Beta access will open soon. As an early BeBetaUser, you'll be the first to experience it.`
 
   const handleSignOut = async () => {
     await supabase.auth.signOut()
