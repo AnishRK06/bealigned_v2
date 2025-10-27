@@ -119,9 +119,55 @@ export default function OurStory() {
             </Pressable>
           </View>
 
+          {/* Mobile - Notes from Trina */}
+          {!isDesktop && (
+            <LinearGradient
+              colors={['rgba(94, 195, 234, 0.06)', 'rgba(255, 255, 255, 0.98)', 'rgba(255, 255, 255, 1)']}
+              locations={[0, 0.25, 0.4]}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 0.8, y: 0.35 }}
+              style={styles.mobileTrinaSection}
+            >
+              <View style={styles.mobileTrinaContent}>
+                {/* Header with heart icon */}
+                <View style={styles.sidebarHeader}>
+                  <LinearGradient
+                    colors={['rgba(229, 231, 235, 0.6)', 'rgba(255, 255, 255, 1)']}
+                    start={{ x: 0, y: 0 }}
+                    end={{ x: 1, y: 1 }}
+                    style={styles.heartIconContainer}
+                  >
+                    <Heart size={24} color="#5EC3EA" fill="none" />
+                  </LinearGradient>
+                </View>
+                <Text style={styles.sidebarTitle}>A Note from Trina</Text>
+
+                <View style={styles.sidebarImageContainer}>
+                  <Image
+                    source={require('../../assets/trina.avif')}
+                    style={styles.sidebarImage}
+                    resizeMode="cover"
+                  />
+                </View>
+                <Text style={styles.sidebarHeading}>Hi, I'm Trina.</Text>
+                <Text style={styles.sidebarBody}>
+                  For over two decades, I've worked in courtrooms, classrooms, and coaching rooms, walking alongside families through some of their hardest seasons. I built BeAligned™ because I believe every child deserves a safeguarded childhood — and every parent deserves tools that work with their humanity, not against it.
+                </Text>
+                <Text style={styles.sidebarSignature}>with gratitude, ♡ Trina</Text>
+
+                {/* Decorative bars */}
+                <View style={styles.decorativeBars}>
+                  <View style={[styles.bar, styles.barBlue, styles.barLong]} />
+                  <View style={[styles.bar, styles.barCoral, styles.barShort]} />
+                  <View style={[styles.bar, styles.barBlue, styles.barLong]} />
+                </View>
+              </View>
+            </LinearGradient>
+          )}
+
         </View>
 
-        {/* Sidebar - Notes from Trina */}
+        {/* Sidebar - Notes from Trina (Desktop) */}
         {isDesktop && (
           <LinearGradient
             colors={['rgba(94, 195, 234, 0.06)', 'rgba(255, 255, 255, 0.98)', 'rgba(255, 255, 255, 1)']}
@@ -404,5 +450,25 @@ const styles = StyleSheet.create({
   },
   barShort: {
     // Not used
+  },
+  mobileTrinaSection: {
+    marginTop: ds.spacing[12],
+    marginBottom: ds.spacing[12],
+    borderRadius: ds.borderRadius.xl,
+    padding: ds.spacing[5],
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.25,
+    shadowRadius: 8,
+    elevation: 8,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.8)',
+    borderTopWidth: 1.5,
+    borderLeftWidth: 1.5,
+    borderTopColor: 'rgba(255, 255, 255, 0.9)',
+    borderLeftColor: 'rgba(255, 255, 255, 0.9)',
+  },
+  mobileTrinaContent: {
+    width: '100%',
   },
 })
