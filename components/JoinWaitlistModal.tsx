@@ -62,22 +62,35 @@ export default function JoinWaitlistModal({ visible, onClose, waitlistType }: Jo
     try {
       const waitlistTypeLabel = waitlistType === 'families' ? 'BeAligned™ Families' : 'BeAligned™ Partners'
 
-      // Submit to edge function (handles both email and database)
-      const { data, error } = await supabase.functions.invoke('submit-waitlist', {
-        body: {
+      // Get Supabase configuration from environment
+      const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL!
+      const supabaseAnonKey = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY!
+
+      // Submit to edge function using direct fetch
+      const response = await fetch(`${supabaseUrl}/functions/v1/submit-waitlist`, {
+        method: 'POST',
+        headers: {
+          'Content-Type': 'application/json',
+          'apikey': supabaseAnonKey,
+          'Authorization': `Bearer ${supabaseAnonKey}`,
+        },
+        body: JSON.stringify({
           name: formData.name,
           email: formData.email,
           cityState: formData.cityState,
           hearAbout: formData.hearAbout,
           earlyAccess: formData.earlyAccess,
           waitlistType: waitlistType,
-        },
+        }),
       })
 
-      if (error) {
-        console.error('Error submitting waitlist:', error)
-        throw error
+      if (!response.ok) {
+        const errorData = await response.json()
+        throw new Error(errorData.error || 'Failed to submit')
       }
+
+      const data = await response.json()
+      console.log('Waitlist submission successful:', data)
 
       // Success
       Alert.alert(
