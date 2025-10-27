@@ -1089,8 +1089,11 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   content: {
-    paddingHorizontal: ds.spacing[40], // 4x white space on both sides
+    paddingHorizontal: ds.spacing[4], // Reduced for mobile - will use more space
     paddingBottom: ds.spacing[8],
+    maxWidth: 1200, // Max width for desktop
+    width: '100%',
+    alignSelf: 'center',
   },
 
   // New Header Section
@@ -1106,12 +1109,15 @@ const styles = StyleSheet.create({
   },
   welcomeRow: {
     marginBottom: ds.spacing[4],
+    flexDirection: 'row',
+    flexWrap: 'wrap',
   },
   welcomeText: {
     fontSize: ds.typography.fontSize.lg.size * 1.44,
     fontWeight: ds.typography.fontWeight.medium,
     color: ds.colors.text.primary,
     fontFamily: ds.typography.fontFamily.base,
+    flexShrink: 1,
   },
   statsRow: {
     flexDirection: 'row',
@@ -1159,15 +1165,18 @@ const styles = StyleSheet.create({
   statsLabelContainer: {
     flex: 1,
     alignItems: 'flex-start',
+    minWidth: 0,
   },
   statsLabel: {
     fontSize: ds.typography.fontSize.xl.size,
     color: ds.colors.text.primary,
     fontWeight: ds.typography.fontWeight.bold,
     fontFamily: ds.typography.fontFamily.heading,
+    flexShrink: 1,
   },
   statsTextContainer: {
     flex: 1,
+    minWidth: 0,
   },
   statsTitle: {
     fontSize: ds.typography.fontSize.base.size,
@@ -1182,12 +1191,14 @@ const styles = StyleSheet.create({
     fontFamily: ds.typography.fontFamily.base,
     lineHeight: ds.typography.fontSize.base.lineHeight,
     marginTop: 0,
+    flexShrink: 1,
   },
   lastReflectionText: {
     fontSize: ds.typography.fontSize.sm.size,
     color: ds.colors.primary.main,
     fontFamily: ds.typography.fontFamily.base,
     marginTop: ds.spacing[1],
+    flexShrink: 1,
   },
   motivationalMessage: {
     fontSize: ds.typography.fontSize.sm.size * 1.1,
@@ -1195,6 +1206,7 @@ const styles = StyleSheet.create({
     textAlign: 'left',
     fontFamily: ds.typography.fontFamily.base,
     lineHeight: ds.typography.fontSize.sm.lineHeight + 4,
+    flexShrink: 1,
   },
 
 
@@ -1227,6 +1239,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginBottom: ds.spacing[2],
     fontFamily: ds.typography.fontFamily.heading,
+    flexShrink: 1,
   },
   actionSubtitle: {
     fontSize: ds.typography.fontSize.base.size,
@@ -1234,6 +1247,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginBottom: ds.spacing[6],
     fontFamily: ds.typography.fontFamily.base,
+    flexShrink: 1,
   },
   actionButtons: {
     flexDirection: 'row',
@@ -1363,7 +1377,7 @@ const styles = StyleSheet.create({
     borderRadius: ds.borderRadius.lg,
     padding: ds.spacing[4],
     marginVertical: ds.spacing[4],
-    marginHorizontal: ds.spacing[32],
+    marginHorizontal: ds.spacing[4], // Reduced from 32 for mobile responsiveness
     borderWidth: 1,
     borderColor: '#bfdbfe',
   },
@@ -1373,6 +1387,7 @@ const styles = StyleSheet.create({
     color: ds.colors.primary.main,
     marginLeft: ds.spacing[2],
     fontFamily: ds.typography.fontFamily.heading,
+    flexShrink: 1,
   },
   whiteFoundationalValueDescription: {
     fontSize: ds.typography.fontSize.base.size,
@@ -1381,6 +1396,7 @@ const styles = StyleSheet.create({
     marginBottom: ds.spacing[3],
     marginHorizontal: ds.spacing[4],
     fontFamily: ds.typography.fontFamily.base,
+    flexShrink: 1,
   },
   whiteConsistencyBadge: {
     flexDirection: 'row',
@@ -1397,6 +1413,7 @@ const styles = StyleSheet.create({
     marginLeft: ds.spacing[1],
     fontWeight: ds.typography.fontWeight.medium,
     fontFamily: ds.typography.fontFamily.base,
+    flexShrink: 1,
   },
   foundationalValueHeader: {
     flexDirection: 'row',

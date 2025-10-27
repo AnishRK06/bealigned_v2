@@ -25,31 +25,51 @@ interface ShapeRingProps {
 }
 
 function PulsatingShapeRing({ color, width, height, borderRadius, scale, duration, delay, outline = false, borderWidth = 2 }: ShapeRingProps) {
-  const scaleAnim = useRef(new Animated.Value(0.85)).current // Start smaller than the object
+  const scaleAnim = useRef(new Animated.Value(0.3)).current // Start much smaller for smoother loop
   const opacityAnim = useRef(new Animated.Value(0)).current
 
   useEffect(() => {
     const animate = () => {
-      // Reset values - start smaller and with layered opacity
-      scaleAnim.setValue(0.85) // Start at 85% of object size
+      // Reset values - start invisible and small
+      scaleAnim.setValue(0.3) // Start at 30% of object size
+      opacityAnim.setValue(0) // Start invisible
 
       // Create layered opacity effect based on delay (newer waves are darker)
       const ringIndex = delay / (duration / 3) // Assumes 3 rings
-      const maxOpacity = 0.4 - (ringIndex * 0.1) // First ring: 0.4, second: 0.3, third: 0.2
-      opacityAnim.setValue(maxOpacity)
+      const maxOpacity = 0.5 - (ringIndex * 0.1) // First ring: 0.5, second: 0.4, third: 0.3
 
-      // Create the pulsating animation
-      Animated.parallel([
-        Animated.timing(scaleAnim, {
-          toValue: scale, // Expand to target scale
-          duration: duration,
-          useNativeDriver: false, // Set to false for web compatibility
-        }),
-        Animated.timing(opacityAnim, {
-          toValue: 0, // Fade to transparent
-          duration: duration,
-          useNativeDriver: false, // Set to false for web compatibility
-        }),
+      // Create the pulsating animation with smooth fade in/out
+      Animated.sequence([
+        // Fade in quickly at the beginning
+        Animated.parallel([
+          Animated.timing(scaleAnim, {
+            toValue: scale * 0.4, // Expand to 40% of final size
+            duration: duration * 0.15, // 15% of total duration
+            useNativeDriver: false,
+            easing: (t) => t * t, // Ease in
+          }),
+          Animated.timing(opacityAnim, {
+            toValue: maxOpacity,
+            duration: duration * 0.15,
+            useNativeDriver: false,
+            easing: (t) => t * t,
+          }),
+        ]),
+        // Then expand and fade out
+        Animated.parallel([
+          Animated.timing(scaleAnim, {
+            toValue: scale, // Expand to target scale
+            duration: duration * 0.85, // 85% of total duration
+            useNativeDriver: false,
+            easing: (t) => 1 - Math.pow(1 - t, 3), // Ease out cubic
+          }),
+          Animated.timing(opacityAnim, {
+            toValue: 0, // Fade to transparent
+            duration: duration * 0.85,
+            useNativeDriver: false,
+            easing: (t) => 1 - Math.pow(1 - t, 3),
+          }),
+        ]),
       ]).start(() => {
         // Loop the animation
         animate()

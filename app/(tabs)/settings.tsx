@@ -1415,52 +1415,58 @@ export default function Settings() {
       >
         <View style={styles.signOutOverlay}>
           <View style={styles.signOutModal}>
-            <View style={styles.signOutHeader}>
-              <View style={styles.signOutIconContainer}>
-                <Ionicons name="heart" size={32} color={ds.colors.primary.main} />
+            <ScrollView
+              style={styles.signOutScrollView}
+              contentContainerStyle={styles.signOutScrollContent}
+              showsVerticalScrollIndicator={false}
+            >
+              <View style={styles.signOutHeader}>
+                <View style={styles.signOutIconContainer}>
+                  <Ionicons name="heart" size={32} color={ds.colors.primary.main} />
+                </View>
+                <Text style={styles.signOutTitle}>Continue Growing Differently</Text>
               </View>
-              <Text style={styles.signOutTitle}>Continue Growing Differently</Text>
-            </View>
 
-            <View style={styles.signOutContent}>
-              <Text style={styles.signOutMessage}>
-                Thank you for your reflection journey with BeH2O®. The insights you've discovered and the growth you've experienced are yours to carry forward.
-              </Text>
-
-              <Text style={styles.signOutSubMessage}>
-                Are you ready to sign out and continue this growth in your daily life?
-              </Text>
-
-              <View style={styles.signOutQuote}>
-                <Text style={styles.quote}>
-                  "In between every stimulus and response there is a space. In that space is the power to choose..."
+              <View style={styles.signOutContent}>
+                <Text style={styles.signOutMessage}>
+                  Thank you for your reflection journey with BeH2O®. The insights you've discovered and the growth you've experienced are yours to carry forward.
                 </Text>
-                <Text style={styles.quoteAuthor}>- Victor Frankl</Text>
+
+                <Text style={styles.signOutSubMessage}>
+                  Are you ready to sign out and continue this growth in your daily life?
+                </Text>
+
+                <View style={styles.signOutQuote}>
+                  <Text style={styles.quote}>
+                    "In between every stimulus and response there is a space. In that space is the power to choose..."
+                  </Text>
+                  <Text style={styles.quoteAuthor}>- Victor Frankl</Text>
+                </View>
+
+                <View style={styles.beAlignedMessage}>
+                  <Text style={styles.beText}>Be</Text>
+                  <Text style={styles.beSubtext}>Be conscious. Be your BeAligned.</Text>
+                </View>
               </View>
 
-              <View style={styles.beAlignedMessage}>
-                <Text style={styles.beText}>Be</Text>
-                <Text style={styles.beSubtext}>Be conscious. Be your BeAligned.</Text>
+              <View style={styles.signOutActions}>
+                <Pressable
+                  style={[styles.signOutButton, styles.stayButton]}
+                  onPress={() => setShowSignOutModal(false)}
+                >
+                  <Ionicons name="time" size={20} color={ds.colors.primary.main} />
+                  <Text style={styles.stayButtonText}>Stay a Little Longer</Text>
+                </Pressable>
+
+                <Pressable
+                  style={[styles.signOutButton, styles.continueButton]}
+                  onPress={performSignOut}
+                >
+                  <Ionicons name="arrow-forward" size={20} color="white" />
+                  <Text style={styles.continueButtonText}>Continue Growing</Text>
+                </Pressable>
               </View>
-            </View>
-
-            <View style={styles.signOutActions}>
-              <Pressable
-                style={[styles.signOutButton, styles.stayButton]}
-                onPress={() => setShowSignOutModal(false)}
-              >
-                <Ionicons name="time" size={20} color={ds.colors.primary.main} />
-                <Text style={styles.stayButtonText}>Stay a Little Longer</Text>
-              </Pressable>
-
-              <Pressable
-                style={[styles.signOutButton, styles.continueButton]}
-                onPress={performSignOut}
-              >
-                <Ionicons name="arrow-forward" size={20} color="white" />
-                <Text style={styles.continueButtonText}>Continue Growing</Text>
-              </Pressable>
-            </View>
+            </ScrollView>
           </View>
         </View>
       </Modal>
@@ -1836,13 +1842,20 @@ const styles = StyleSheet.create({
     borderRadius: ds.borderRadius.xl,
     width: '100%',
     maxWidth: 480,
+    maxHeight: '90%',
     ...ds.shadows.lg,
+  },
+  signOutScrollView: {
+    flexGrow: 0,
+  },
+  signOutScrollContent: {
+    flexGrow: 1,
   },
   signOutHeader: {
     alignItems: 'center',
-    paddingTop: ds.spacing[8],
-    paddingHorizontal: ds.spacing[6],
-    paddingBottom: ds.spacing[4],
+    paddingTop: ds.spacing[6],
+    paddingHorizontal: ds.spacing[4],
+    paddingBottom: ds.spacing[3],
   },
   signOutIconContainer: {
     width: 64,
@@ -1861,8 +1874,8 @@ const styles = StyleSheet.create({
     fontFamily: ds.typography.fontFamily.heading,
   },
   signOutContent: {
-    paddingHorizontal: ds.spacing[6],
-    paddingBottom: ds.spacing[6],
+    paddingHorizontal: ds.spacing[4],
+    paddingBottom: ds.spacing[4],
   },
   signOutMessage: {
     fontSize: ds.typography.fontSize.lg.size,
@@ -1921,8 +1934,8 @@ const styles = StyleSheet.create({
   signOutActions: {
     flexDirection: 'row',
     gap: ds.spacing[3],
-    paddingHorizontal: ds.spacing[6],
-    paddingBottom: ds.spacing[6],
+    paddingHorizontal: ds.spacing[4],
+    paddingBottom: ds.spacing[4],
   },
   signOutButton: {
     flex: 1,

@@ -349,41 +349,6 @@ export default function Chat() {
     }
   }
 
-  const handleCompleteReflection = async () => {
-    if (!session.id) return
-
-    try {
-      // Mark session as completed in database
-      await supabase
-        .from('reflection_sessions')
-        .update({
-          status: 'completed',
-          completed_at: new Date().toISOString()
-        })
-        .eq('id', session.id)
-
-      // Reload session history to show completed status
-      await loadSessionHistory()
-
-      // Show success message
-      Alert.alert(
-        '✨ Reflection Complete',
-        'Great work! Your reflection has been saved. You can review it anytime from your history.',
-        [
-          {
-            text: 'View Dashboard',
-            onPress: () => router.push('/dashboard')
-          },
-          {
-            text: 'Start New Reflection',
-            onPress: () => startNewSession()
-          }
-        ]
-      )
-    } catch (error) {
-      Alert.alert('Error', 'Failed to complete reflection. Please try again.')
-    }
-  }
 
   // Export chat as PDF
   const handleExportPDF = async () => {
@@ -1309,37 +1274,6 @@ export default function Chat() {
               <>
                 {messages.map((message, index) => renderMessage(message, index))}
                 {(aiTyping || isPhaseTransitioning) && <TypingIndicator visible={aiTyping || isPhaseTransitioning} />}
-
-                {/* Complete Reflection Button - appears after closing reflection */}
-                {(() => {
-                  // Check if closing reflection has appeared
-                  // Closing reflection contains phrases like "You showed up today", "willingness to explore", "transforms conflict"
-                  const hasClosingReflection = messages.some(msg =>
-                    msg.role === 'assistant' && (
-                      msg.content.includes('You showed up today') ||
-                      msg.content.includes('willingness to explore') ||
-                      msg.content.includes('transforms conflict into collaboration') ||
-                      msg.content.includes('That kind of openness')
-                    )
-                  )
-
-                  return session.currentStep >= 7 &&
-                         !session.isComplete &&
-                         messages.length > 2 &&
-                         !aiTyping &&
-                         !isPhaseTransitioning &&
-                         hasClosingReflection && (
-                    <View style={styles.completeReflectionContainer}>
-                      <Pressable
-                        style={styles.completeReflectionButton}
-                        onPress={handleCompleteReflection}
-                      >
-                        <Ionicons name="checkmark-circle" size={24} color="#10B981" />
-                        <Text style={styles.completeReflectionText}>Complete Reflection</Text>
-                      </Pressable>
-                    </View>
-                  )
-                })()}
               </>
             )}
           </ScrollView>
@@ -1626,8 +1560,10 @@ const styles = StyleSheet.create({
     borderBottomColor: ds.colors.neutral[200],
   },
   mobileReflectionHeader: {
+    flexDirection: 'column',
     paddingHorizontal: ds.spacing[4],
     paddingVertical: ds.spacing[3],
+    gap: ds.spacing[3],
   },
   reflectionHeaderContent: {
     flex: 1,
@@ -1643,6 +1579,7 @@ const styles = StyleSheet.create({
     fontWeight: ds.typography.fontWeight.semibold,
     color: ds.colors.text.primary,
     fontFamily: ds.typography.fontFamily.heading,
+    flexShrink: 1,
   },
   sessionIdDisplay: {
     fontSize: ds.typography.fontSize.sm.size,
@@ -1654,6 +1591,7 @@ const styles = StyleSheet.create({
   mobileReflectionTitle: {
     fontSize: ds.typography.fontSize.lg.size,
     lineHeight: ds.typography.fontSize.lg.lineHeight,
+    flexShrink: 1,
   },
   // Phase indicator styles removed - phase headers now database-driven via conversation messages
   stepsToggle: {
@@ -1672,6 +1610,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     gap: ds.spacing[2],
+    flexWrap: 'wrap',
   },
   exportButton: {
     flexDirection: 'row',

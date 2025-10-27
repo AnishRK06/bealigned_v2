@@ -810,8 +810,54 @@ export function useReflectionSession(
         setSession(prev => ({ ...prev, flowState: data.flow_state }))
         debug.ai('🔄 Updated flowState:', { readiness: data.flow_state.readiness, contextKeys: Object.keys(data.flow_state.context) })
       }
-      
-      // Handle structured JSON response from new chat function
+
+      // Handle multi-message responses (separate bubbles for distillation + phase entry)
+      if (data.messages && Array.isArray(data.messages)) {
+        debug.ai('✅ MULTI-MESSAGE RESPONSE:', { count: data.messages.length })
+        setIsTyping(false)
+
+        const nextPhase = typeof data.current_phase === 'string'
+          ? getPhaseNumberFromName(data.current_phase)
+          : (data.next_phase || data.current_phase || session.currentStep)
+
+        // Add each message as a separate bubble
+        for (const msg of data.messages) {
+          const assistantMessage: Message = {
+            id: `${Date.now()}-${Math.random()}`,
+            role: 'assistant',
+            content: msg.content,
+            timestamp: new Date(),
+            metadata: {
+              ...msg.metadata,
+              functionUsed: 'chat',
+              timestamp: new Date().toISOString(),
+              phase_advanced: data.phase_advanced,
+              next_phase: nextPhase,
+            }
+          }
+
+          setMessages(prev => [...prev, assistantMessage])
+          await saveMessage(session.id!, assistantMessage)
+        }
+
+        // Update session phase if advanced
+        if (data.phase_advanced && nextPhase !== session.currentStep) {
+          try {
+            await supabase
+              .from('reflection_sessions')
+              .update({ current_step: nextPhase })
+              .eq('id', session.id)
+
+            setSession(prev => ({ ...prev, currentStep: nextPhase }))
+          } catch (dbError) {
+            // Failed to update session
+          }
+        }
+
+        return
+      }
+
+      // Handle structured JSON response from new chat function (single message)
       const aiContent = data.content || data.response
       const phaseAdvanced = data.phase_advanced || false
 

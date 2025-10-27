@@ -245,7 +245,7 @@ export default function SignUp() {
           behavior={Platform.OS === 'ios' ? 'padding' : 'height'}
           style={styles.keyboardView}
         >
-          <View style={styles.formContainer}>
+          <View style={[styles.formContainer, !isDesktop && styles.formContainerMobile]}>
             <Text style={styles.title}>Get Started</Text>
             <Text style={styles.subtitle}>Create your BeAligned account to begin your reflection journey</Text>
 
@@ -554,5 +554,8 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     lineHeight: ds.typography.fontSize.xs.lineHeight + 2,
     fontFamily: ds.typography.fontFamily.base,
+  },
+  formContainerMobile: {
+    paddingHorizontal: ds.spacing[8],
   },
 })

@@ -102,8 +102,24 @@ export default function SEOHead({
     if (seoData.googleAnalyticsId) {
       addGoogleAnalytics(seoData.googleAnalyticsId)
     }
-    
+
+    // Add Google Fonts for Dancing Script
+    addGoogleFonts()
+
   }, [title, description, keywords, image, canonical, page, seoData])
+
+  const addGoogleFonts = () => {
+    if (typeof document === 'undefined') return
+
+    // Check if Google Fonts link is already loaded
+    if (document.querySelector('link[href*="fonts.googleapis.com"]')) return
+
+    // Add Google Fonts link
+    const fontLink = document.createElement('link')
+    fontLink.rel = 'stylesheet'
+    fontLink.href = 'https://fonts.googleapis.com/css2?family=Dancing+Script:wght@400;500;600;700&display=swap'
+    document.head.appendChild(fontLink)
+  }
   
   const addStructuredData = (page: string, data: { title: string, description: string, canonical: string }) => {
     if (typeof document === 'undefined') return
