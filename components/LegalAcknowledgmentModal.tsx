@@ -335,7 +335,6 @@ const styles = {
   checkboxesWrapper: {
     alignSelf: 'center' as const,
     alignItems: 'flex-start' as const,
-    width: '100%' as const,
     maxWidth: 600,
   },
   checkboxContainer: {
