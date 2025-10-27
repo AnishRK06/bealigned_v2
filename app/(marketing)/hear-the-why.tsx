@@ -118,7 +118,7 @@ export default function HearTheWhy() {
               </View>
             </View>
 
-            <Text style={styles.sectionText}>
+            <Text style={styles.sectionTextCentered}>
               BeAligned™ doesn't fight human nature — it partners with it.
             </Text>
           </View>
@@ -297,6 +297,14 @@ const styles = StyleSheet.create({
     lineHeight: ds.typography.fontSize.lg.lineHeight + 2,
     marginBottom: ds.spacing[4],
     fontFamily: ds.typography.fontFamily.base,
+  },
+  sectionTextCentered: {
+    fontSize: ds.typography.fontSize.base.size + 1,
+    color: ds.colors.text.secondary,
+    lineHeight: ds.typography.fontSize.lg.lineHeight + 2,
+    marginBottom: ds.spacing[4],
+    fontFamily: ds.typography.fontFamily.base,
+    textAlign: 'center',
   },
   pillarsContainer: {
     flexDirection: 'row',
