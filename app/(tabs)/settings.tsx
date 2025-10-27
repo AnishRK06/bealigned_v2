@@ -1477,7 +1477,7 @@ export default function Settings() {
             <ScrollView
               style={styles.signOutScrollView}
               contentContainerStyle={styles.signOutScrollContent}
-              showsVerticalScrollIndicator={false}
+              showsVerticalScrollIndicator={true}
             >
               <View style={styles.signOutHeader}>
                 <View style={styles.signOutIconContainer}>
@@ -1901,11 +1901,11 @@ const styles = StyleSheet.create({
     borderRadius: ds.borderRadius.xl,
     width: '100%',
     maxWidth: 480,
-    maxHeight: '85%',
+    maxHeight: '80%',
     ...ds.shadows.lg,
   },
   signOutScrollView: {
-    flex: 1,
+    flexShrink: 1,
   },
   signOutScrollContent: {
     paddingBottom: ds.spacing[6],
