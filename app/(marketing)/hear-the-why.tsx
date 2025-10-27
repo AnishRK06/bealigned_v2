@@ -165,7 +165,7 @@ export default function HearTheWhy() {
               style={styles.ctaButton}
               onPress={() => router.push('/(auth)/signup')}
             >
-              <Text style={styles.ctaButtonText}>Start Your Reflection</Text>
+              <Text style={styles.ctaButtonText}>Start Your BeAligned Journey</Text>
             </Pressable>
           </View>
 
