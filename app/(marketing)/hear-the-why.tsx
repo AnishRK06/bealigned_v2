@@ -1,7 +1,7 @@
 import { View, Text, ScrollView, Pressable, StyleSheet, useWindowDimensions, Platform } from 'react-native'
 import { useRouter } from 'expo-router'
 import { WebView } from 'react-native-webview'
-import { Brain, Heart, Shield } from 'lucide-react-native'
+import { Brain, Heart, Shield, Target, Lightbulb, Users } from 'lucide-react-native'
 import ds from '../../styles/design-system'
 import AnimatedWaveHero from '../../components/AnimatedWaveHero'
 import NavigationHeader from '../../components/NavigationHeader'
@@ -89,19 +89,28 @@ export default function HearTheWhy() {
 
             {/* Three Pillars */}
             <View style={styles.pillarsContainer}>
-              <View style={styles.pillar}>
-                <Text style={styles.pillarTitle}>Pause Space</Text>
+              <View style={styles.pillarBlue}>
+                <View style={styles.pillarIcon}>
+                  <Target size={28} color={ds.colors.primary.main} />
+                </View>
+                <Text style={styles.pillarTitle}>Private Space</Text>
                 <Text style={styles.pillarText}>
                   A private place to name feelings without judgment
                 </Text>
               </View>
-              <View style={styles.pillar}>
+              <View style={styles.pillarCoral}>
+                <View style={styles.pillarIcon}>
+                  <Lightbulb size={28} color="#F5A893" />
+                </View>
                 <Text style={styles.pillarTitle}>Gentle Guidance</Text>
                 <Text style={styles.pillarText}>
                   Structured steps that calm emotions and clarify thoughts
                 </Text>
               </View>
-              <View style={styles.pillar}>
+              <View style={styles.pillarBlue}>
+                <View style={styles.pillarIcon}>
+                  <Users size={28} color={ds.colors.primary.main} />
+                </View>
                 <Text style={styles.pillarTitle}>Clear Communication</Text>
                 <Text style={styles.pillarText}>
                   Child-focused messages ready to send with confidence
@@ -304,18 +313,45 @@ const styles = StyleSheet.create({
     borderLeftWidth: 4,
     borderLeftColor: ds.colors.primary.main,
   },
+  pillarBlue: {
+    flex: 1,
+    minWidth: 200,
+    backgroundColor: 'rgba(94, 195, 234, 0.08)',
+    borderRadius: ds.borderRadius.lg,
+    padding: ds.spacing[5],
+    alignItems: 'center',
+  },
+  pillarCoral: {
+    flex: 1,
+    minWidth: 200,
+    backgroundColor: 'rgba(245, 168, 147, 0.08)',
+    borderRadius: ds.borderRadius.lg,
+    padding: ds.spacing[5],
+    alignItems: 'center',
+  },
+  pillarIcon: {
+    width: 48,
+    height: 48,
+    borderRadius: ds.borderRadius.md,
+    backgroundColor: 'rgba(255, 255, 255, 0.8)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: ds.spacing[3],
+  },
   pillarTitle: {
     fontSize: ds.typography.fontSize.lg.size,
     fontWeight: ds.typography.fontWeight.semibold,
     color: ds.colors.text.primary,
     marginBottom: ds.spacing[2],
     fontFamily: ds.typography.fontFamily.heading,
+    textAlign: 'center',
   },
   pillarText: {
     fontSize: ds.typography.fontSize.sm.size,
     color: ds.colors.text.secondary,
     lineHeight: ds.typography.fontSize.base.lineHeight,
     fontFamily: ds.typography.fontFamily.base,
+    textAlign: 'center',
   },
   biggerWhySection: {
     backgroundColor: 'linear-gradient(135deg, #5EC3EA 0%, #F5A893 100%)',
