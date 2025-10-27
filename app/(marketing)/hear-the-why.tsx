@@ -1,5 +1,6 @@
-import { View, Text, ScrollView, Pressable, StyleSheet, useWindowDimensions, Linking } from 'react-native'
+import { View, Text, ScrollView, Pressable, StyleSheet, useWindowDimensions, Platform } from 'react-native'
 import { useRouter } from 'expo-router'
+import { WebView } from 'react-native-webview'
 import { Lightbulb, MessageCircle, CheckSquare } from 'lucide-react-native'
 import ds from '../../styles/design-system'
 import AnimatedWaveHero from '../../components/AnimatedWaveHero'
@@ -13,10 +14,8 @@ export default function HearTheWhy() {
   const isDesktop = width >= 1024
   const isMobile = width < 768
 
-  const openVideo = () => {
-    // Replace with actual video URL when available
-    Linking.openURL('https://www.youtube.com/watch?v=YOUR_VIDEO_ID')
-  }
+  const videoId = 'tVxlAcHttzI'
+  const embedUrl = `https://www.youtube.com/embed/${videoId}`
 
   return (
     <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
@@ -120,14 +119,29 @@ export default function HearTheWhy() {
           {/* Video Section */}
           <View style={styles.videoSection}>
             <Text style={styles.videoTitle}>Hear the Why from Trina</Text>
-            <Pressable style={styles.videoPlaceholder} onPress={openVideo}>
-              <View style={styles.playButtonContainer}>
-                <View style={styles.playButton}>
-                  <Text style={styles.playButtonText}>▶</Text>
-                </View>
-              </View>
-              <Text style={styles.videoLabel}>Click to watch</Text>
-            </Pressable>
+            <View style={styles.videoContainer}>
+              {Platform.OS === 'web' ? (
+                <iframe
+                  src={embedUrl}
+                  style={{
+                    width: '100%',
+                    height: '100%',
+                    border: 'none',
+                    borderRadius: ds.borderRadius.lg,
+                  }}
+                  allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
+                  allowFullScreen
+                />
+              ) : (
+                <WebView
+                  source={{ uri: embedUrl }}
+                  style={styles.webView}
+                  allowsFullscreenVideo
+                  javaScriptEnabled
+                  domStorageEnabled
+                />
+              )}
+            </View>
           </View>
 
           {/* CTA Button */}
@@ -292,38 +306,22 @@ const styles = StyleSheet.create({
     fontFamily: ds.typography.fontFamily.heading,
     textAlign: 'center',
   },
-  videoPlaceholder: {
+  videoContainer: {
     width: '100%',
-    maxWidth: 640,
+    maxWidth: 800,
     aspectRatio: 16 / 9,
     backgroundColor: '#000',
     borderRadius: ds.borderRadius.lg,
     overflow: 'hidden',
-    alignItems: 'center',
-    justifyContent: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.2,
+    shadowRadius: 12,
+    elevation: 8,
   },
-  playButtonContainer: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  playButton: {
-    width: 80,
-    height: 80,
-    borderRadius: 40,
-    backgroundColor: 'rgba(255, 255, 255, 0.9)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginBottom: ds.spacing[3],
-  },
-  playButtonText: {
-    fontSize: 32,
-    color: ds.colors.primary.main,
-    marginLeft: 4,
-  },
-  videoLabel: {
-    fontSize: ds.typography.fontSize.base.size,
-    color: '#FFFFFF',
-    fontFamily: ds.typography.fontFamily.base,
+  webView: {
+    flex: 1,
+    backgroundColor: '#000',
   },
   ctaContainer: {
     alignItems: 'center',
