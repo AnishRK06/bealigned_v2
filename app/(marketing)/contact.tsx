@@ -1,46 +1,48 @@
-import { View, Text, TextInput, Pressable, StyleSheet, ScrollView, useWindowDimensions, Image, Alert } from 'react-native'
+import { View, Text, Pressable, StyleSheet, ScrollView, useWindowDimensions, Modal, TextInput, Alert } from 'react-native'
 import { useState } from 'react'
 import { useRouter } from 'expo-router'
-import { Ionicons } from '@expo/vector-icons'
+import { Heart, User, Check, X, Eye } from 'lucide-react-native'
+import Svg, { Circle } from 'react-native-svg'
 import ds from '../../styles/design-system'
 import AnimatedWaveHero from '../../components/AnimatedWaveHero'
 import NavigationHeader from '../../components/NavigationHeader'
 import SEOHead from '../../components/SEOHead'
 import MarketingFooter from '../../components/MarketingFooter'
+import { LinearGradient } from 'expo-linear-gradient'
 
 export default function Contact() {
   const router = useRouter()
   const { width } = useWindowDimensions()
-  const isDesktop = width >= 768
-  
+  const isDesktop = width >= 1024
+
+  const [showContactForm, setShowContactForm] = useState(false)
   const [formData, setFormData] = useState({
     name: '',
     email: '',
-    subject: '',
     message: ''
   })
-  
   const [isSubmitting, setIsSubmitting] = useState(false)
 
   const handleSubmit = async () => {
     if (!formData.name || !formData.email || !formData.message) {
-      Alert.alert('Error', 'Please fill in all required fields.')
+      Alert.alert('Required Fields', 'Please fill in all fields.')
       return
     }
-    
+
     setIsSubmitting(true)
-    
+
     // Simulate form submission
     setTimeout(() => {
       setIsSubmitting(false)
+      setShowContactForm(false)
       Alert.alert(
-        'Message Sent!', 
-        'Thank you for contacting us. We\'ll get back to you within 24 hours.',
+        'Message Sent!',
+        'Thank you for reaching out. Trina will get back to you within 24 hours.',
         [
-          { 
-            text: 'OK', 
+          {
+            text: 'OK',
             onPress: () => {
-              setFormData({ name: '', email: '', subject: '', message: '' })
+              setFormData({ name: '', email: '', message: '' })
             }
           }
         ]
@@ -51,72 +53,213 @@ export default function Contact() {
   return (
     <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
       <SEOHead page="contact" />
-      
+
       {/* Navigation Header */}
       <NavigationHeader activeLink="contact" />
 
       {/* Hero Section */}
       <AnimatedWaveHero style={styles.hero}>
         <View style={styles.heroContent}>
-          <Text style={styles.heroTitle}>Contact Us</Text>
+          <Text style={styles.heroTitle}>Connect with BeAligned™</Text>
           <Text style={styles.heroSubtitle}>
-            We're here to help you on your journey to better communication
+            Every conversation deserves a host. Every family deserves a Third Side.
           </Text>
         </View>
       </AnimatedWaveHero>
 
-      {/* Contact Information */}
+      {/* An Invitation Section */}
       <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Get in Touch</Text>
-        <Text style={styles.sectionText}>
-          Have questions about BeAligned? Need technical support? Want to share your feedback? 
-          We'd love to hear from you.
+        <Text style={styles.sectionTitle}>An Invitation</Text>
+        <Text style={styles.invitationText}>
+          This page is your doorway into the BeAligned™ Community — a space built to reflect, realign, and safeguard childhoods together. Whether you're reaching out for support, joining to access resources, or simply curious to learn more, you'll find a place here.
         </Text>
+      </View>
 
-        <View style={styles.contactMethods}>
-          <View style={styles.contactMethod}>
-            <Ionicons name="mail-outline" size={28} color={ds.colors.primary.main} />
-            <View style={styles.contactInfo}>
-              <Text style={styles.contactLabel}>Email</Text>
-              <Text style={styles.contactValue}>support@bealigned.com</Text>
+      {/* Ways to Connect Section */}
+      <View style={styles.waysSection}>
+        <Text style={styles.waysSectionTitle}>Ways to Connect</Text>
+
+        <View style={[styles.contentWrapper, !isDesktop && styles.contentWrapperMobile]}>
+          {/* Left Column - Built for You & The Third Side */}
+          <View style={styles.leftColumn}>
+            {/* Built for You Box */}
+            <View style={styles.boxWhite}>
+              <View style={styles.boxHeader}>
+                <LinearGradient
+                  colors={['rgba(94, 195, 234, 0.15)', 'rgba(255, 255, 255, 1)']}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                  style={styles.iconCircle}
+                >
+                  <View style={styles.iconWithBadge}>
+                    <User size={24} color="#5EC3EA" strokeWidth={2} />
+                    <View style={styles.checkBadge}>
+                      <Check size={10} color="#FFFFFF" strokeWidth={3} />
+                    </View>
+                  </View>
+                </LinearGradient>
+                <Text style={styles.boxTitle}>Built for You</Text>
+              </View>
+              <Text style={styles.boxText}>
+                BeAligned™ exists because parents deserve tools that work with their humanity, not against it. If you have questions or suggestions, our founder, Trina, is here to connect.
+              </Text>
+              <Pressable style={styles.buttonPrimary} onPress={() => setShowContactForm(true)}>
+                <Text style={styles.buttonPrimaryText}>Reach Out to Trina</Text>
+              </Pressable>
             </View>
+
+            {/* The Third Side Box */}
+            <LinearGradient
+              colors={['rgba(245, 168, 147, 0.06)', 'rgba(94, 195, 234, 0.06)']}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={styles.boxWithGradient}
+            >
+              <View style={styles.boxHeader}>
+                <LinearGradient
+                  colors={['rgba(245, 168, 147, 0.25)', 'rgba(255, 255, 255, 1)']}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                  style={styles.iconCircle}
+                >
+                  <Eye size={24} color="#D17A5E" strokeWidth={2} />
+                </LinearGradient>
+                <Text style={styles.boxTitle}>The Third Side</Text>
+              </View>
+              <Text style={styles.boxText}>
+                BeAligned™ is more than technology. It's a community that hosts conversations differently — one that invites you to step away from the binary of "your side" versus "their side" and toward a shared purpose: one safe view.
+              </Text>
+              <Text style={styles.boxText}>
+                When you connect here, you're not just contacting us. You're choosing to join a movement of parents, professionals, and advocates who are aligned around one mission: safeguarding childhoods.
+              </Text>
+            </LinearGradient>
           </View>
-          
-          <View style={styles.contactMethod}>
-            <Ionicons name="time-outline" size={28} color={ds.colors.primary.main} />
-            <View style={styles.contactInfo}>
-              <Text style={styles.contactLabel}>Response Time</Text>
-              <Text style={styles.contactValue}>Within 24 hours</Text>
-            </View>
-          </View>
-          
-          <View style={styles.contactMethod}>
-            <Ionicons name="shield-checkmark-outline" size={28} color={ds.colors.primary.main} />
-            <View style={styles.contactInfo}>
-              <Text style={styles.contactLabel}>Privacy</Text>
-              <Text style={styles.contactValue}>Your information is secure</Text>
+
+          {/* Right Column - Join the Community */}
+          <View style={styles.rightColumn}>
+            <View style={styles.boxBlue}>
+              <Text style={styles.communityTitle}>Join the BeAligned™ Community</Text>
+              <Text style={styles.communitySubtitle}>An Invitation to Belong</Text>
+
+              <Text style={styles.communityIntro}>
+                BeAligned™ is more than a tool — it's a community built around safeguarding childhoods. Here, we step into shared responsibility together, working toward more aligned families and healthier systems for children.
+              </Text>
+
+              <Text style={styles.communityIntro}>
+                When you join, you'll have access to:
+              </Text>
+
+              {/* Benefits List */}
+              <View style={styles.benefitsList}>
+                <View style={styles.benefitItem}>
+                  <View style={styles.benefitIconEmoji}>
+                    <Text style={styles.benefitEmojiText}>🌱</Text>
+                  </View>
+                  <View style={styles.benefitContent}>
+                    <Text style={styles.benefitTitle}>First Win Coaching Session (complimentary)</Text>
+                    <Text style={styles.benefitText}>
+                      A 15-minute conversation with a certified BeH2O® Coach — your chance to experience BeAligned™ in real time, reflect on your first steps forward, and start celebrating your first win toward calmer communication.
+                    </Text>
+                  </View>
+                </View>
+
+                <View style={styles.benefitItem}>
+                  <View style={styles.benefitIconEmoji}>
+                    <Text style={styles.benefitEmojiText}>🎙️</Text>
+                  </View>
+                  <View style={styles.benefitContent}>
+                    <Text style={styles.benefitTitle}>Founder Soundbites</Text>
+                    <Text style={styles.benefitText}>
+                      Send in your questions, hear thoughtful responses in Trina's own words.
+                    </Text>
+                  </View>
+                </View>
+
+                <View style={styles.benefitItem}>
+                  <View style={styles.benefitIconEmoji}>
+                    <Text style={styles.benefitEmojiText}>📚</Text>
+                  </View>
+                  <View style={styles.benefitContent}>
+                    <Text style={styles.benefitTitle}>Resources & Tools</Text>
+                    <Text style={styles.benefitText}>
+                      Practical guides and reflection prompts to use anytime.
+                    </Text>
+                  </View>
+                </View>
+
+                <View style={styles.benefitItem}>
+                  <View style={styles.benefitIconEmoji}>
+                    <Text style={styles.benefitEmojiText}>💬</Text>
+                  </View>
+                  <View style={styles.benefitContent}>
+                    <Text style={styles.benefitTitle}>Community Insights</Text>
+                    <Text style={styles.benefitText}>
+                      Encouragement and ideas from parents and professionals who share your commitment to getting it right for kids.
+                    </Text>
+                  </View>
+                </View>
+              </View>
+
+              <Pressable
+                style={styles.buttonPrimary}
+                onPress={() => router.push('/(auth)/signup')}
+              >
+                <Text style={styles.buttonPrimaryText}>Join the Community</Text>
+              </Pressable>
             </View>
           </View>
         </View>
       </View>
 
-      {/* Contact Form */}
-      <View style={[styles.section, styles.sectionGray]}>
-        <Text style={styles.sectionTitle}>Send us a Message</Text>
-        
-        <View style={styles.formContainer}>
-          <View style={styles.formRow}>
+      {/* Bottom CTA Section */}
+      <View style={styles.ctaSectionWrapper}>
+        <View style={styles.ctaBox}>
+          <View style={styles.heartIconContainer}>
+            <LinearGradient
+              colors={['rgba(94, 195, 234, 0.2)', 'rgba(94, 195, 234, 0.05)']}
+              start={{ x: 0, y: 0 }}
+              end={{ x: 1, y: 1 }}
+              style={styles.ctaHeartCircle}
+            >
+              <Heart size={32} color="#D17A5E" fill="none" strokeWidth={2} />
+            </LinearGradient>
+          </View>
+          <Text style={styles.ctaTitle}>
+            Your voice matters. Your child's childhood matters. Let's align them, together.
+          </Text>
+          <Pressable style={styles.ctaButton} onPress={() => router.push('/')}>
+            <Text style={styles.ctaButtonText}>← Back to Home</Text>
+          </Pressable>
+        </View>
+      </View>
+
+      {/* Contact Form Modal */}
+      <Modal
+        visible={showContactForm}
+        animationType="fade"
+        transparent={true}
+        onRequestClose={() => setShowContactForm(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.modalContent}>
+            <View style={styles.modalHeader}>
+              <Text style={styles.modalTitle}>Message Trina</Text>
+              <Pressable onPress={() => setShowContactForm(false)} style={styles.closeButton}>
+                <X size={24} color={ds.colors.text.secondary} />
+              </Pressable>
+            </View>
+
             <View style={styles.formField}>
               <Text style={styles.fieldLabel}>Name *</Text>
               <TextInput
                 style={styles.input}
-                placeholder="Your full name"
+                placeholder="Your name"
                 value={formData.name}
                 onChangeText={(text) => setFormData({...formData, name: text})}
                 editable={!isSubmitting}
               />
             </View>
-            
+
             <View style={styles.formField}>
               <Text style={styles.fieldLabel}>Email *</Text>
               <TextInput
@@ -129,110 +272,33 @@ export default function Contact() {
                 editable={!isSubmitting}
               />
             </View>
-          </View>
-          
-          <View style={styles.formField}>
-            <Text style={styles.fieldLabel}>Subject</Text>
-            <TextInput
-              style={styles.input}
-              placeholder="What's this about?"
-              value={formData.subject}
-              onChangeText={(text) => setFormData({...formData, subject: text})}
-              editable={!isSubmitting}
-            />
-          </View>
-          
-          <View style={styles.formField}>
-            <Text style={styles.fieldLabel}>Message *</Text>
-            <TextInput
-              style={[styles.input, styles.textArea]}
-              placeholder="Tell us how we can help..."
-              value={formData.message}
-              onChangeText={(text) => setFormData({...formData, message: text})}
-              multiline
-              numberOfLines={6}
-              textAlignVertical="top"
-              editable={!isSubmitting}
-            />
-          </View>
-          
-          <Pressable 
-            style={[styles.submitButton, isSubmitting && styles.submitButtonDisabled]}
-            onPress={handleSubmit}
-            disabled={isSubmitting}
-          >
-            {isSubmitting ? (
-              <Text style={styles.submitButtonText}>Sending...</Text>
-            ) : (
-              <>
-                <Text style={styles.submitButtonText}>Send Message</Text>
-                <Ionicons name="send-outline" size={18} color="#FFFFFF" />
-              </>
-            )}
-          </Pressable>
-          
-          <Text style={styles.formNote}>
-            * Required fields. We'll never share your information with third parties.
-          </Text>
-        </View>
-      </View>
 
-      {/* Support Options */}
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Other Ways to Get Help</Text>
-        
-        <View style={styles.supportOptions}>
-          <View style={styles.supportOption}>
-            <Ionicons name="book-outline" size={32} color={ds.colors.primary.main} />
-            <Text style={styles.supportTitle}>Documentation</Text>
-            <Text style={styles.supportText}>
-              Browse our comprehensive guides and tutorials
-            </Text>
-            <Pressable style={styles.supportButton} onPress={() => router.push('/(marketing)/faq')}>
-              <Text style={styles.supportButtonText}>View FAQ</Text>
-            </Pressable>
-          </View>
-          
-          <View style={styles.supportOption}>
-            <Ionicons name="chatbubbles-outline" size={32} color={ds.colors.primary.main} />
-            <Text style={styles.supportTitle}>Community</Text>
-            <Text style={styles.supportText}>
-              Connect with other BeAligned users and share experiences
-            </Text>
-            <Pressable style={styles.supportButton}>
-              <Text style={styles.supportButtonText}>Join Community</Text>
-            </Pressable>
-          </View>
-          
-          <View style={styles.supportOption}>
-            <Ionicons name="bulb-outline" size={32} color={ds.colors.primary.main} />
-            <Text style={styles.supportTitle}>Feature Requests</Text>
-            <Text style={styles.supportText}>
-              Have an idea for improving BeAligned? We'd love to hear it
-            </Text>
-            <Pressable style={styles.supportButton}>
-              <Text style={styles.supportButtonText}>Submit Idea</Text>
+            <View style={styles.formField}>
+              <Text style={styles.fieldLabel}>Message *</Text>
+              <TextInput
+                style={[styles.input, styles.textArea]}
+                placeholder="How can Trina help?"
+                value={formData.message}
+                onChangeText={(text) => setFormData({...formData, message: text})}
+                multiline
+                numberOfLines={6}
+                textAlignVertical="top"
+                editable={!isSubmitting}
+              />
+            </View>
+
+            <Pressable
+              style={[styles.submitButton, isSubmitting && styles.submitButtonDisabled]}
+              onPress={handleSubmit}
+              disabled={isSubmitting}
+            >
+              <Text style={styles.submitButtonText}>
+                {isSubmitting ? 'Sending...' : 'Send Message'}
+              </Text>
             </Pressable>
           </View>
         </View>
-      </View>
-
-      {/* CTA Section */}
-      <AnimatedWaveHero 
-        style={styles.ctaSection}
-        baseColors={ds.gradients.cta}
-      >
-        <Text style={styles.ctaTitle}>Ready to Start Your Journey?</Text>
-        <Text style={styles.ctaText}>
-          Join thousands who are transforming conflict into connection
-        </Text>
-        <Pressable 
-          style={styles.ctaButton}
-          onPress={() => router.push('/(auth)/signup')}
-        >
-          <Text style={styles.ctaButtonText}>Try BeAligned Free</Text>
-        </Pressable>
-      </AnimatedWaveHero>
+      </Modal>
 
       {/* Footer */}
       <MarketingFooter activeLink="contact" />
@@ -244,57 +310,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: ds.colors.background.primary,
-  },
-  header: {
-    backgroundColor: ds.colors.background.primary,
-    borderBottomWidth: 1,
-    borderBottomColor: ds.colors.neutral[100],
-    position: 'relative',
-    zIndex: 10,
-  },
-  headerContent: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: ds.spacing[12],
-    paddingVertical: ds.spacing[4],
-    maxWidth: ds.containers.xl,
-    width: '100%',
-    alignSelf: 'center',
-  },
-  logo: {
-    alignItems: 'center',
-  },
-  logoImage: {
-    width: 150,
-    height: 40,
-  },
-  nav: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 32,
-  },
-  navLink: {
-    fontSize: ds.typography.fontSize.sm.size,
-    color: ds.colors.text.secondary,
-    fontWeight: ds.typography.fontWeight.medium,
-    fontFamily: ds.typography.fontFamily.base,
-  },
-  navLinkActive: {
-    color: ds.colors.primary.main,
-    fontWeight: ds.typography.fontWeight.semibold,
-  },
-  signInButton: {
-    backgroundColor: ds.colors.primary.main,
-    paddingHorizontal: ds.spacing[6],
-    paddingVertical: ds.spacing[2] + 2,
-    borderRadius: ds.borderRadius.md,
-  },
-  signInText: {
-    color: ds.colors.text.inverse,
-    fontSize: ds.typography.fontSize.base.size,
-    fontWeight: ds.typography.fontWeight.medium,
-    fontFamily: ds.typography.fontFamily.base,
   },
   hero: {
     paddingVertical: ds.spacing[20],
@@ -328,64 +343,316 @@ const styles = StyleSheet.create({
     width: '100%',
     alignSelf: 'center',
   },
-  sectionGray: {
-    backgroundColor: ds.colors.background.secondary,
-  },
   sectionTitle: {
+    fontSize: ds.typography.fontSize['4xl'].size,
+    fontWeight: ds.typography.fontWeight.semibold,
+    color: ds.colors.text.primary,
+    textAlign: 'center',
+    marginBottom: ds.spacing[6],
+    fontFamily: ds.typography.fontFamily.heading,
+  },
+  invitationText: {
+    fontSize: ds.typography.fontSize.base.size + 1,
+    color: ds.colors.text.secondary,
+    lineHeight: ds.typography.fontSize.lg.lineHeight + 2,
+    textAlign: 'center',
+    fontFamily: ds.typography.fontFamily.base,
+  },
+  waysSection: {
+    paddingVertical: ds.spacing[16],
+    paddingHorizontal: ds.spacing[10],
+    backgroundColor: 'rgba(94, 195, 234, 0.04)',
+  },
+  waysSectionTitle: {
+    fontSize: ds.typography.fontSize['4xl'].size,
+    fontWeight: ds.typography.fontWeight.semibold,
+    color: ds.colors.text.primary,
+    marginBottom: ds.spacing[10],
+    fontFamily: ds.typography.fontFamily.heading,
+    maxWidth: 1200,
+    alignSelf: 'center',
+    width: '100%',
+  },
+  contentWrapper: {
+    flexDirection: 'row',
+    maxWidth: 1200,
+    width: '100%',
+    alignSelf: 'center',
+    gap: 40,
+  },
+  contentWrapperMobile: {
+    flexDirection: 'column',
+  },
+  leftColumn: {
+    flex: 1,
+    gap: ds.spacing[6],
+  },
+  rightColumn: {
+    flex: 1,
+  },
+  boxWhite: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: ds.borderRadius.xl,
+    padding: ds.spacing[8],
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+  boxWithGradient: {
+    borderRadius: ds.borderRadius.xl,
+    padding: ds.spacing[8],
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+  boxBlue: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: ds.borderRadius.xl,
+    padding: ds.spacing[8],
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.15,
+    shadowRadius: 12,
+    elevation: 8,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.9)',
+    borderTopWidth: 1.5,
+    borderLeftWidth: 1.5,
+    borderTopColor: 'rgba(255, 255, 255, 1)',
+    borderLeftColor: 'rgba(255, 255, 255, 1)',
+  },
+  boxHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginBottom: ds.spacing[4],
+    gap: ds.spacing[3],
+  },
+  iconCircle: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 4,
+    elevation: 2,
+  },
+  iconWithBadge: {
+    position: 'relative',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  checkBadge: {
+    position: 'absolute',
+    right: -6,
+    top: 6,
+    width: 16,
+    height: 16,
+    borderRadius: 8,
+    backgroundColor: '#5EC3EA',
+    alignItems: 'center',
+    justifyContent: 'center',
+    borderWidth: 2,
+    borderColor: '#FFFFFF',
+  },
+  iconText: {
+    fontSize: 20,
+    color: '#5EC3EA',
+  },
+  boxTitle: {
+    fontSize: ds.typography.fontSize.xl.size,
+    fontWeight: ds.typography.fontWeight.semibold,
+    color: ds.colors.text.primary,
+    fontFamily: ds.typography.fontFamily.heading,
+  },
+  boxText: {
+    fontSize: ds.typography.fontSize.base.size,
+    color: ds.colors.text.secondary,
+    lineHeight: ds.typography.fontSize.lg.lineHeight,
+    marginBottom: ds.spacing[4],
+    fontFamily: ds.typography.fontFamily.base,
+  },
+  buttonPrimary: {
+    backgroundColor: '#5EC3EA',
+    paddingVertical: 12,
+    paddingHorizontal: 24,
+    borderRadius: ds.borderRadius.md,
+    alignItems: 'center',
+    marginTop: ds.spacing[2],
+  },
+  buttonPrimaryText: {
+    color: '#FFFFFF',
+    fontSize: ds.typography.fontSize.base.size,
+    fontWeight: ds.typography.fontWeight.semibold,
+    fontFamily: ds.typography.fontFamily.base,
+  },
+  communityTitle: {
+    fontSize: ds.typography.fontSize['2xl'].size,
+    fontWeight: ds.typography.fontWeight.bold,
+    color: ds.colors.text.primary,
+    marginBottom: ds.spacing[2],
+    fontFamily: ds.typography.fontFamily.heading,
+  },
+  communitySubtitle: {
+    fontSize: ds.typography.fontSize.lg.size,
+    fontWeight: ds.typography.fontWeight.semibold,
+    color: ds.colors.text.secondary,
+    marginBottom: ds.spacing[4],
+    fontFamily: ds.typography.fontFamily.base,
+  },
+  communityIntro: {
+    fontSize: ds.typography.fontSize.base.size,
+    color: ds.colors.text.secondary,
+    lineHeight: ds.typography.fontSize.lg.lineHeight,
+    marginBottom: ds.spacing[4],
+    fontFamily: ds.typography.fontFamily.base,
+  },
+  benefitsList: {
+    gap: ds.spacing[5],
+    marginVertical: ds.spacing[6],
+  },
+  benefitItem: {
+    flexDirection: 'row',
+    gap: ds.spacing[3],
+  },
+  benefitIcon: {
+    width: 24,
+    height: 24,
+    borderRadius: 12,
+    backgroundColor: '#5EC3EA',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 2,
+  },
+  benefitIconText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: ds.typography.fontWeight.bold,
+  },
+  benefitIconEmoji: {
+    width: 32,
+    height: 32,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginTop: 2,
+  },
+  benefitEmojiText: {
+    fontSize: 24,
+  },
+  benefitContent: {
+    flex: 1,
+  },
+  benefitTitle: {
+    fontSize: ds.typography.fontSize.base.size,
+    fontWeight: ds.typography.fontWeight.semibold,
+    color: ds.colors.text.primary,
+    marginBottom: ds.spacing[1],
+    fontFamily: ds.typography.fontFamily.base,
+  },
+  benefitText: {
+    fontSize: ds.typography.fontSize.sm.size,
+    color: ds.colors.text.secondary,
+    lineHeight: ds.typography.fontSize.base.lineHeight,
+    fontFamily: ds.typography.fontFamily.base,
+  },
+  ctaSectionWrapper: {
+    paddingVertical: ds.spacing[16],
+    paddingHorizontal: ds.spacing[10],
+    backgroundColor: ds.colors.background.primary,
+  },
+  ctaBox: {
+    backgroundColor: 'rgba(94, 195, 234, 0.04)',
+    borderRadius: ds.borderRadius.xl,
+    padding: ds.spacing[12],
+    alignItems: 'center',
+    maxWidth: 900,
+    alignSelf: 'center',
+    width: '100%',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.05,
+    shadowRadius: 8,
+    elevation: 1,
+  },
+  heartIconContainer: {
+    marginBottom: ds.spacing[6],
+  },
+  ctaHeartCircle: {
+    width: 80,
+    height: 80,
+    borderRadius: 40,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 3,
+  },
+  ctaTitle: {
     fontSize: ds.typography.fontSize['3xl'].size,
     fontWeight: ds.typography.fontWeight.semibold,
     color: ds.colors.text.primary,
     textAlign: 'center',
-    marginBottom: ds.spacing[4],
+    marginBottom: ds.spacing[8],
+    maxWidth: 700,
     fontFamily: ds.typography.fontFamily.heading,
   },
-  sectionText: {
-    fontSize: ds.typography.fontSize.base.size + 1,
-    color: ds.colors.text.secondary,
-    lineHeight: ds.typography.fontSize.lg.lineHeight,
-    textAlign: 'center',
-    marginBottom: ds.spacing[8],
-    fontFamily: ds.typography.fontFamily.base,
-  },
-  contactMethods: {
-    gap: ds.spacing[6],
-  },
-  contactMethod: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: ds.spacing[4],
-    backgroundColor: ds.colors.background.primary,
-    padding: ds.spacing[6],
-    borderRadius: ds.borderRadius.lg,
+  ctaButton: {
+    backgroundColor: '#F5A893',
+    paddingHorizontal: 32,
+    paddingVertical: 10,
+    borderRadius: ds.borderRadius.md,
     ...ds.shadows.base,
   },
-  contactInfo: {
-    flex: 1,
-  },
-  contactLabel: {
-    fontSize: ds.typography.fontSize.sm.size,
-    color: ds.colors.text.tertiary,
-    marginBottom: ds.spacing[1],
-    fontFamily: ds.typography.fontFamily.base,
-  },
-  contactValue: {
+  ctaButtonText: {
+    color: '#FFFFFF',
     fontSize: ds.typography.fontSize.base.size,
-    color: ds.colors.text.primary,
-    fontWeight: ds.typography.fontWeight.medium,
+    fontWeight: ds.typography.fontWeight.semibold,
     fontFamily: ds.typography.fontFamily.base,
   },
-  formContainer: {
-    maxWidth: 600,
-    alignSelf: 'center',
-    width: '100%',
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: ds.spacing[4],
   },
-  formRow: {
+  modalContent: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: ds.borderRadius.xl,
+    padding: ds.spacing[8],
+    maxWidth: 500,
+    width: '100%',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 12,
+    elevation: 10,
+  },
+  modalHeader: {
     flexDirection: 'row',
-    gap: ds.spacing[4],
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginBottom: ds.spacing[6],
+  },
+  modalTitle: {
+    fontSize: ds.typography.fontSize['2xl'].size,
+    fontWeight: ds.typography.fontWeight.bold,
+    color: ds.colors.text.primary,
+    fontFamily: ds.typography.fontFamily.heading,
+  },
+  closeButton: {
+    padding: ds.spacing[1],
   },
   formField: {
-    marginBottom: ds.spacing[5],
-    flex: 1,
+    marginBottom: ds.spacing[4],
   },
   fieldLabel: {
     fontSize: ds.typography.fontSize.sm.size,
@@ -395,22 +662,24 @@ const styles = StyleSheet.create({
     fontFamily: ds.typography.fontFamily.base,
   },
   input: {
-    ...ds.inputs.base,
+    borderWidth: 1,
+    borderColor: ds.colors.neutral[200],
+    borderRadius: ds.borderRadius.md,
+    padding: ds.spacing[3],
+    fontSize: ds.typography.fontSize.base.size,
     fontFamily: ds.typography.fontFamily.base,
+    backgroundColor: '#FFFFFF',
   },
   textArea: {
     height: 120,
     textAlignVertical: 'top',
   },
   submitButton: {
-    backgroundColor: ds.colors.primary.main,
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    gap: ds.spacing[2],
-    paddingVertical: ds.spacing[4],
-    paddingHorizontal: ds.spacing[8],
+    backgroundColor: '#5EC3EA',
+    paddingVertical: 14,
+    paddingHorizontal: 24,
     borderRadius: ds.borderRadius.md,
+    alignItems: 'center',
     marginTop: ds.spacing[4],
     ...ds.shadows.base,
   },
@@ -418,127 +687,9 @@ const styles = StyleSheet.create({
     opacity: 0.7,
   },
   submitButtonText: {
-    color: ds.colors.text.inverse,
-    fontSize: ds.typography.fontSize.lg.size,
+    color: '#FFFFFF',
+    fontSize: ds.typography.fontSize.base.size,
     fontWeight: ds.typography.fontWeight.semibold,
-    fontFamily: ds.typography.fontFamily.base,
-  },
-  formNote: {
-    fontSize: ds.typography.fontSize.xs.size,
-    color: ds.colors.text.tertiary,
-    textAlign: 'center',
-    marginTop: ds.spacing[4],
-    fontFamily: ds.typography.fontFamily.base,
-  },
-  supportOptions: {
-    flexDirection: 'row',
-    gap: ds.spacing[6],
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-  },
-  supportOption: {
-    alignItems: 'center',
-    width: 280,
-    padding: ds.spacing[6],
-    backgroundColor: ds.colors.background.primary,
-    borderRadius: ds.borderRadius.lg,
-    ...ds.shadows.base,
-  },
-  supportTitle: {
-    fontSize: ds.typography.fontSize.lg.size,
-    fontWeight: ds.typography.fontWeight.semibold,
-    color: ds.colors.text.primary,
-    marginTop: ds.spacing[3],
-    marginBottom: ds.spacing[2],
-    fontFamily: ds.typography.fontFamily.heading,
-  },
-  supportText: {
-    fontSize: ds.typography.fontSize.sm.size,
-    color: ds.colors.text.secondary,
-    textAlign: 'center',
-    lineHeight: ds.typography.fontSize.base.lineHeight,
-    marginBottom: ds.spacing[4],
-    fontFamily: ds.typography.fontFamily.base,
-  },
-  supportButton: {
-    borderWidth: 2,
-    borderColor: ds.colors.primary.main,
-    paddingHorizontal: ds.spacing[4],
-    paddingVertical: ds.spacing[2],
-    borderRadius: ds.borderRadius.sm,
-  },
-  supportButtonText: {
-    color: ds.colors.primary.main,
-    fontSize: ds.typography.fontSize.sm.size,
-    fontWeight: ds.typography.fontWeight.medium,
-    fontFamily: ds.typography.fontFamily.base,
-  },
-  ctaSection: {
-    paddingVertical: ds.spacing[20],
-    paddingHorizontal: ds.spacing[10],
-    alignItems: 'center',
-  },
-  ctaTitle: {
-    fontSize: ds.typography.fontSize['4xl'].size,
-    fontWeight: ds.typography.fontWeight.semibold,
-    color: ds.colors.text.inverse,
-    textAlign: 'center',
-    marginBottom: ds.spacing[4],
-    fontFamily: ds.typography.fontFamily.heading,
-  },
-  ctaText: {
-    fontSize: ds.typography.fontSize.lg.size,
-    color: ds.colors.text.inverse,
-    textAlign: 'center',
-    marginBottom: ds.spacing[8],
-    opacity: 0.95,
-    fontFamily: ds.typography.fontFamily.base,
-  },
-  ctaButton: {
-    backgroundColor: '#FFFFFF',
-    paddingHorizontal: ds.spacing[12],
-    paddingVertical: ds.spacing[4],
-    borderRadius: ds.borderRadius.md,
-    ...ds.shadows.lg,
-  },
-  ctaButtonText: {
-    color: ds.colors.primary.main,
-    fontSize: ds.typography.fontSize.lg.size,
-    fontWeight: ds.typography.fontWeight.semibold,
-    fontFamily: ds.typography.fontFamily.base,
-  },
-  footer: {
-    backgroundColor: ds.colors.neutral[800],
-    paddingVertical: ds.spacing[10],
-    paddingHorizontal: ds.spacing[10],
-    alignItems: 'center',
-  },
-  footerLogoImage: {
-    width: 120,
-    height: 32,
-    marginBottom: 24,
-    tintColor: '#FFFFFF',
-  },
-  footerLinks: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 24,
-  },
-  footerLink: {
-    fontSize: ds.typography.fontSize.sm.size,
-    color: ds.colors.neutral[300],
-    fontFamily: ds.typography.fontFamily.base,
-  },
-  footerDivider: {
-    color: '#666666',
-    marginHorizontal: 12,
-    fontFamily: ds.typography.fontFamily.base,
-  },
-  footerDisclaimer: {
-    fontSize: ds.typography.fontSize.xs.size,
-    color: ds.colors.neutral[400],
-    textAlign: 'center',
-    lineHeight: ds.typography.fontSize.xs.lineHeight + 2,
     fontFamily: ds.typography.fontFamily.base,
   },
 })

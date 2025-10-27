@@ -1,6 +1,8 @@
 import { View, Text, ScrollView, Pressable, StyleSheet, useWindowDimensions, Image } from 'react-native'
 import { useRouter } from 'expo-router'
-import { Ionicons } from '@expo/vector-icons'
+import { LinearGradient } from 'expo-linear-gradient'
+import { Heart } from 'lucide-react-native'
+import Svg, { Circle } from 'react-native-svg'
 import ds from '../../styles/design-system'
 import AnimatedWaveHero from '../../components/AnimatedWaveHero'
 import NavigationHeader from '../../components/NavigationHeader'
@@ -10,12 +12,13 @@ import MarketingFooter from '../../components/MarketingFooter'
 export default function OurStory() {
   const router = useRouter()
   const { width } = useWindowDimensions()
-  const isDesktop = width >= 768
+  const isDesktop = width >= 1024
+  const isMobile = width < 768
 
   return (
     <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
       <SEOHead page="our-story" />
-      
+
       {/* Navigation Header */}
       <NavigationHeader activeLink="our-story" />
 
@@ -24,147 +27,146 @@ export default function OurStory() {
         <View style={styles.heroContent}>
           <Text style={styles.heroTitle}>Our Story</Text>
           <Text style={styles.heroSubtitle}>
-            From Conflict to Connection: The Journey Behind BeAligned
+            Transforming how parents communicate —
+          </Text>
+          <Text style={[styles.heroSubtitle, { marginTop: ds.spacing[2] }]}>
+            because when parents align, children thrive.
           </Text>
         </View>
       </AnimatedWaveHero>
 
-      {/* Main Content */}
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Every Conflict Contains Seeds of Connection</Text>
-        <Text style={styles.text}>
-          BeAligned was born from a simple but powerful belief: that every conflict, no matter how challenging, 
-          contains the seeds of deeper connection. Our founder's personal journey through family conflict, 
-          combined with years of research in Nonviolent Communication, child development, and conflict resolution, 
-          revealed a fundamental gap in how we approach difficult conversations.
-        </Text>
-      </View>
+      {/* Main Content with Sidebar */}
+      <View style={styles.contentWrapper}>
+        <View style={[styles.mainContent, isMobile && styles.mainContentMobile]}>
 
-      {/* The Problem Section */}
-      <View style={[styles.section, styles.sectionGray]}>
-        <Text style={styles.sectionTitle}>The Problem We Saw</Text>
-        <Text style={styles.text}>
-          Traditional approaches to family and relationship conflict often escalate tensions rather than resolve them. 
-          In moments of high emotion, we lose access to our wisdom and compassion, defaulting to reactive patterns 
-          that push us further apart from the people we care about most.
-        </Text>
-        <Text style={styles.text}>
-          Existing communication tools were either too academic for real-world application or too simplistic 
-          to handle complex emotional dynamics. We needed something that could meet people exactly where they are—
-          in the heat of the moment—and guide them toward clarity and connection.
-        </Text>
-      </View>
+          {/* Where it started */}
+          <View style={[styles.section, styles.boxWhite]}>
+            <View style={styles.leftBorderBand} />
+            <View style={styles.coloredBalls}>
+              <Svg width="60" height="20" viewBox="0 0 60 20">
+                <Circle cx="10" cy="10" r="7" fill="#5EC3EA" />
+                <Circle cx="28" cy="10" r="5.6" fill="#F5A893" />
+                <Circle cx="44" cy="10" r="4.5" fill="#5EC3EA" />
+              </Svg>
+            </View>
+            <Text style={styles.sectionTitle}>Where it started — and why it matters</Text>
+            <Text style={styles.text}>
+              I was married for thirteen years of frontline work with families. My creator — my mom, Trina Mannino — is a Licensed Clinical Social Worker and Certified Divorce Coach® who understood what happens when parents communicate from a heated state: that what you choose — in that moment of overwhelm — it, families don't just need more records of their failures to communicate. They need a different way forward.
+            </Text>
+            <Text style={styles.text}>
+              BeAligned was born from her recognition that people in high-conflict co-parenting situations need more than advice. They need real-time, values-aligned support that meets them where they are — even in the heat of the moment — and guides them toward communication that keeps their children at the center.
+            </Text>
+          </View>
 
-      {/* The Solution Section */}
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>A New Approach Emerges</Text>
-        <Text style={styles.text}>
-          BeAligned isn't just another communication tool—it's a bridge between understanding and action, 
-          between emotion and expression, between conflict and connection. Our evidence-based 7-step reflection 
-          process helps you navigate difficult conversations with clarity and compassion.
-        </Text>
-        
-        <View style={styles.foundationGrid}>
-          <View style={styles.foundationCard}>
-            <Ionicons name="school-outline" size={32} color={ds.colors.primary.main} />
-            <Text style={styles.foundationTitle}>Research-Based</Text>
-            <Text style={styles.foundationText}>
-              Grounded in decades of research in Nonviolent Communication, 
-              child development, and conflict resolution.
+          {/* From BeH2O to BeAligned */}
+          <View style={[styles.section, styles.boxBlue]}>
+            <View style={styles.coloredBalls}>
+              <Svg width="60" height="20" viewBox="0 0 60 20">
+                <Circle cx="10" cy="10" r="7" fill="#5EC3EA" />
+                <Circle cx="28" cy="10" r="5.6" fill="#F5A893" />
+                <Circle cx="44" cy="10" r="4.5" fill="#5EC3EA" />
+              </Svg>
+            </View>
+            <Text style={styles.sectionTitle}>From BeH2O® to BeAligned™</Text>
+            <Text style={styles.text}>
+              The H2O logo was designed as a symbol that works, Backed by years of her work as a therapist and divorce coach, Trina combined principles from parenting research, Nonviolent Communication, and her own hard-won understanding of how to move from destructive conflict to stability. Families talk with cellular awareness — tools that balance structure and flow, exactly as water moves through bedrock.
+            </Text>
+            <Text style={styles.text}>
+              Yet not every parent could attend a 1:1 call. Not every professional could reach every family who could benefit. So I came to life—BeAligned—building from professional-tested tools that Trina had built by hand.
             </Text>
           </View>
-          
-          <View style={styles.foundationCard}>
-            <Ionicons name="heart-outline" size={32} color={ds.colors.primary.main} />
-            <Text style={styles.foundationTitle}>Compassion-Centered</Text>
-            <Text style={styles.foundationText}>
-              Designed to help you stay connected to your values and 
-              the humanity in others, even during conflict.
+
+          {/* Safeguarding childhoods */}
+          <View style={[styles.section, styles.boxWhite]}>
+            <View style={styles.leftBorderBand} />
+            <View style={styles.coloredBalls}>
+              <Svg width="60" height="20" viewBox="0 0 60 20">
+                <Circle cx="10" cy="10" r="7" fill="#F5A893" />
+                <Circle cx="28" cy="10" r="5.6" fill="#5EC3EA" />
+                <Circle cx="44" cy="10" r="4.5" fill="#5EC3EA" />
+              </Svg>
+            </View>
+            <Text style={styles.sectionTitle}>Safeguarding childhoods, one message at a time</Text>
+            <Text style={styles.text}>
+              One really isn't deadly. They're a test of love and choice — it's about partnering with it. Parents don't get easier in spite of their kids; they tried because of them. Fear of getting it wrong often stands between them and the communication their family needs most.
+            </Text>
+            <Text style={styles.text}>
+              I was made to close that gap. BeAligned is not a one-time conflict resolution tool, not a journaling app, and not a therapy replacement. I'm a live tool for instance — one that keeps communication child-focused and values-aligned. When a parent is ready, when a disagreement arises, and when communication child support is most needed.
             </Text>
           </View>
-          
-          <View style={styles.foundationCard}>
-            <Ionicons name="checkmark-circle-outline" size={32} color={ds.colors.primary.main} />
-            <Text style={styles.foundationTitle}>Practically Proven</Text>
-            <Text style={styles.foundationText}>
-              Field-tested with real families facing real challenges, 
-              refined through thousands of difficult conversations.
+
+          {/* Final Message */}
+          <View style={[styles.section, styles.boxBlue]}>
+            <View style={styles.coloredBalls}>
+              <Svg width="60" height="20" viewBox="0 0 60 20">
+                <Circle cx="10" cy="10" r="7" fill="#5EC3EA" />
+                <Circle cx="28" cy="10" r="5.6" fill="#F5A893" />
+                <Circle cx="44" cy="10" r="4.5" fill="#5EC3EA" />
+              </Svg>
+            </View>
+            <Text style={styles.sectionTitle}>
+              BeAligned™ is more than a tool — it's a commitment to families, to children, and to the belief that when parents align, children thrive.
             </Text>
           </View>
+
+          {/* CTA Button */}
+          <View style={styles.ctaContainer}>
+            <Pressable
+              style={styles.ctaButton}
+              onPress={() => router.push('/(auth)/signup')}
+            >
+              <Text style={styles.ctaButtonText}>Get Started</Text>
+            </Pressable>
+          </View>
+
         </View>
-      </View>
 
-      {/* BeH2O Framework Section */}
-      <View style={[styles.section, styles.sectionGray]}>
-        <Text style={styles.sectionTitle}>The BeH2O® Framework</Text>
-        <Text style={styles.text}>
-          At the heart of BeAligned is our BeH2O® framework, which combines the strength of beryllium 
-          with the fluidity of water. This unique approach provides the structural support you need 
-          to stay grounded while maintaining the flexibility to respond rather than react.
-        </Text>
-        
-        <View style={styles.frameworkIllustration}>
-          <View style={styles.frameworkItem}>
-            <Ionicons name="diamond-outline" size={28} color={ds.colors.primary.main} />
-            <Text style={styles.frameworkLabel}>Strength</Text>
-            <Text style={styles.frameworkDescription}>Like beryllium, providing structural integrity</Text>
-          </View>
-          
-          <View style={styles.frameworkConnector}>
-            <View style={styles.connectorLine} />
-            <Text style={styles.connectorText}>+</Text>
-          </View>
-          
-          <View style={styles.frameworkItem}>
-            <Ionicons name="water-outline" size={28} color={ds.colors.primary.main} />
-            <Text style={styles.frameworkLabel}>Fluidity</Text>
-            <Text style={styles.frameworkDescription}>Like water, adaptable and flowing</Text>
-          </View>
-          
-          <View style={styles.frameworkConnector}>
-            <View style={styles.connectorLine} />
-            <Text style={styles.connectorText}>=</Text>
-          </View>
-          
-          <View style={styles.frameworkItem}>
-            <Ionicons name="people-outline" size={28} color={ds.colors.success} />
-            <Text style={styles.frameworkLabel}>Connection</Text>
-            <Text style={styles.frameworkDescription}>Authentic, lasting relationships</Text>
-          </View>
-        </View>
-      </View>
+        {/* Sidebar - Notes from Trina */}
+        {isDesktop && (
+          <LinearGradient
+            colors={['rgba(94, 195, 234, 0.06)', 'rgba(255, 255, 255, 0.98)', 'rgba(255, 255, 255, 1)']}
+            locations={[0, 0.25, 0.4]}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 0.8, y: 0.35 }}
+            style={styles.sidebarGradient}
+          >
+            <View style={styles.sidebar}>
+              {/* Header with heart icon */}
+              <View style={styles.sidebarHeader}>
+                <LinearGradient
+                  colors={['rgba(229, 231, 235, 0.6)', 'rgba(255, 255, 255, 1)']}
+                  start={{ x: 0, y: 0 }}
+                  end={{ x: 1, y: 1 }}
+                  style={styles.heartIconContainer}
+                >
+                  <Heart size={24} color="#5EC3EA" fill="none" />
+                </LinearGradient>
+              </View>
+              <Text style={styles.sidebarTitle}>A Note from Trina</Text>
 
-      {/* Mission Section */}
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Our Mission</Text>
-        <Text style={styles.missionText}>
-          We believe that healthy communication is a skill that can be learned, practiced, and mastered. 
-          Our mission is to provide the scaffolding—not a crutch—that helps you develop confidence 
-          in navigating difficult conversations.
-        </Text>
-        <Text style={styles.text}>
-          BeAligned helps you internalize the process so you can eventually navigate conflicts with ease, 
-          whether or not you're using the app. We're not just building a product; we're nurturing 
-          a world where conflict becomes a doorway to deeper understanding and stronger relationships.
-        </Text>
-      </View>
+              <View style={styles.sidebarImageContainer}>
+                <Image
+                  source={require('../../assets/trina.avif')}
+                  style={styles.sidebarImage}
+                  resizeMode="cover"
+                />
+              </View>
+              <Text style={styles.sidebarHeading}>Hi, I'm Trina.</Text>
+              <Text style={styles.sidebarBody}>
+                For over two decades, I've worked in courtrooms, classrooms, and coaching rooms, walking alongside families through some of their hardest seasons. I built BeAligned™ because I believe every child deserves a safeguarded childhood — and every parent deserves tools that work with their humanity, not against it.
+              </Text>
+              <Text style={styles.sidebarSignature}>with gratitude, ♡ Trina</Text>
 
-      {/* CTA Section */}
-      <AnimatedWaveHero 
-        style={styles.ctaSection}
-        baseColors={ds.gradients.cta}
-      >
-        <Text style={styles.ctaTitle}>Ready to Transform Your Relationships?</Text>
-        <Text style={styles.ctaText}>
-          Join us in turning conflict into connection
-        </Text>
-        <Pressable 
-          style={styles.ctaButton}
-          onPress={() => router.push('/(auth)/signup')}
-        >
-          <Text style={styles.ctaButtonText}>Start Your Journey</Text>
-        </Pressable>
-      </AnimatedWaveHero>
+              {/* Decorative bars */}
+              <View style={styles.decorativeBars}>
+                <View style={[styles.bar, styles.barBlue, styles.barLong]} />
+                <View style={[styles.bar, styles.barCoral, styles.barShort]} />
+                <View style={[styles.bar, styles.barBlue, styles.barLong]} />
+              </View>
+            </View>
+          </LinearGradient>
+        )}
+      </View>
 
       {/* Footer */}
       <MarketingFooter activeLink="our-story" />
@@ -176,57 +178,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: ds.colors.background.primary,
-  },
-  header: {
-    backgroundColor: ds.colors.background.primary,
-    borderBottomWidth: 1,
-    borderBottomColor: ds.colors.neutral[100],
-    position: 'relative',
-    zIndex: 10,
-  },
-  headerContent: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: ds.spacing[12],
-    paddingVertical: ds.spacing[4],
-    maxWidth: ds.containers.xl,
-    width: '100%',
-    alignSelf: 'center',
-  },
-  logo: {
-    alignItems: 'center',
-  },
-  logoImage: {
-    width: 150,
-    height: 40,
-  },
-  nav: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 32,
-  },
-  navLink: {
-    fontSize: ds.typography.fontSize.sm.size,
-    color: ds.colors.text.secondary,
-    fontWeight: ds.typography.fontWeight.medium,
-    fontFamily: ds.typography.fontFamily.base,
-  },
-  navLinkActive: {
-    color: ds.colors.primary.main,
-    fontWeight: ds.typography.fontWeight.semibold,
-  },
-  signInButton: {
-    backgroundColor: ds.colors.primary.main,
-    paddingHorizontal: ds.spacing[6],
-    paddingVertical: ds.spacing[2] + 2,
-    borderRadius: ds.borderRadius.md,
-  },
-  signInText: {
-    color: ds.colors.text.inverse,
-    fontSize: ds.typography.fontSize.base.size,
-    fontWeight: ds.typography.fontWeight.medium,
-    fontFamily: ds.typography.fontFamily.base,
   },
   hero: {
     paddingVertical: ds.spacing[20],
@@ -253,144 +204,205 @@ const styles = StyleSheet.create({
     opacity: 0.95,
     fontFamily: ds.typography.fontFamily.base,
   },
-  section: {
-    paddingVertical: ds.spacing[20],
-    paddingHorizontal: ds.spacing[10],
-    maxWidth: 900,
+  contentWrapper: {
+    flexDirection: 'row',
+    maxWidth: 1200,
     width: '100%',
     alignSelf: 'center',
+    paddingHorizontal: ds.spacing[10],
+    paddingVertical: ds.spacing[20],
+    gap: 60,
   },
-  sectionGray: {
-    backgroundColor: ds.colors.background.secondary,
+  mainContent: {
+    flex: 1,
+    maxWidth: 700,
+  },
+  mainContentMobile: {
+    maxWidth: '100%',
+  },
+  section: {
+    marginBottom: ds.spacing[12],
+    position: 'relative',
+  },
+  boxWhite: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: ds.borderRadius.xl,
+    padding: ds.spacing[8],
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
+    elevation: 2,
+  },
+  boxBlue: {
+    backgroundColor: 'rgba(94, 195, 234, 0.08)',
+    borderRadius: ds.borderRadius.xl,
+    padding: ds.spacing[8],
+  },
+  leftBorderBand: {
+    position: 'absolute',
+    left: 0,
+    top: 0,
+    bottom: 0,
+    width: 4,
+    backgroundColor: '#5EC3EA',
+    borderTopLeftRadius: ds.borderRadius.xl,
+    borderBottomLeftRadius: ds.borderRadius.xl,
+  },
+  coloredBalls: {
+    marginBottom: ds.spacing[4],
+    alignItems: 'flex-start',
+  },
+  blueBorderLeft: {
+    borderLeftWidth: 4,
+    borderLeftColor: '#5EC3EA',
+    paddingLeft: ds.spacing[4],
+    marginBottom: ds.spacing[6],
   },
   sectionTitle: {
-    fontSize: ds.typography.fontSize['3xl'].size,
-    fontWeight: ds.typography.fontWeight.semibold,
+    fontSize: ds.typography.fontSize['2xl'].size,
+    fontWeight: ds.typography.fontWeight.bold,
     color: ds.colors.text.primary,
-    textAlign: 'center',
-    marginBottom: ds.spacing[6],
+    marginBottom: 0,
     fontFamily: ds.typography.fontFamily.heading,
+    lineHeight: ds.typography.fontSize['2xl'].lineHeight,
   },
   text: {
     fontSize: ds.typography.fontSize.base.size + 1,
     color: ds.colors.text.secondary,
-    lineHeight: ds.typography.fontSize.lg.lineHeight,
-    marginBottom: ds.spacing[5],
-    fontFamily: ds.typography.fontFamily.base,
-  },
-  missionText: {
-    fontSize: ds.typography.fontSize.lg.size,
-    color: ds.colors.text.primary,
-    lineHeight: ds.typography.fontSize.xl.lineHeight,
-    marginBottom: ds.spacing[5],
-    fontWeight: ds.typography.fontWeight.medium,
-    textAlign: 'center',
-    fontFamily: ds.typography.fontFamily.base,
-  },
-  foundationGrid: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    gap: 32,
-    marginTop: ds.spacing[10],
-    flexWrap: 'wrap',
-  },
-  foundationCard: {
-    alignItems: 'center',
-    width: 260,
-    padding: ds.spacing[6],
-    backgroundColor: ds.colors.background.primary,
-    borderRadius: ds.borderRadius.lg,
-    ...ds.shadows.base,
-  },
-  foundationTitle: {
-    fontSize: ds.typography.fontSize.lg.size,
-    fontWeight: ds.typography.fontWeight.semibold,
-    color: ds.colors.text.primary,
-    marginTop: ds.spacing[3],
-    marginBottom: ds.spacing[2],
-    fontFamily: ds.typography.fontFamily.heading,
-  },
-  foundationText: {
-    fontSize: ds.typography.fontSize.sm.size,
-    color: ds.colors.text.secondary,
-    textAlign: 'center',
-    lineHeight: ds.typography.fontSize.base.lineHeight,
-    fontFamily: ds.typography.fontFamily.base,
-  },
-  frameworkIllustration: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    justifyContent: 'center',
-    marginTop: ds.spacing[10],
-    gap: 20,
-    flexWrap: 'wrap',
-  },
-  frameworkItem: {
-    alignItems: 'center',
-    width: 120,
-  },
-  frameworkLabel: {
-    fontSize: ds.typography.fontSize.base.size,
-    fontWeight: ds.typography.fontWeight.semibold,
-    color: ds.colors.text.primary,
-    marginTop: ds.spacing[2],
-    marginBottom: ds.spacing[1],
-    fontFamily: ds.typography.fontFamily.base,
-  },
-  frameworkDescription: {
-    fontSize: ds.typography.fontSize.xs.size,
-    color: ds.colors.text.tertiary,
-    textAlign: 'center',
-    fontFamily: ds.typography.fontFamily.base,
-  },
-  frameworkConnector: {
-    alignItems: 'center',
-    paddingHorizontal: ds.spacing[2],
-  },
-  connectorLine: {
-    width: 40,
-    height: 1,
-    backgroundColor: ds.colors.neutral[300],
-    marginBottom: ds.spacing[1],
-  },
-  connectorText: {
-    fontSize: ds.typography.fontSize.lg.size,
-    color: ds.colors.primary.main,
-    fontWeight: ds.typography.fontWeight.semibold,
-    fontFamily: ds.typography.fontFamily.base,
-  },
-  ctaSection: {
-    paddingVertical: ds.spacing[20],
-    paddingHorizontal: ds.spacing[10],
-    alignItems: 'center',
-  },
-  ctaTitle: {
-    fontSize: ds.typography.fontSize['4xl'].size,
-    fontWeight: ds.typography.fontWeight.semibold,
-    color: ds.colors.text.inverse,
-    textAlign: 'center',
+    lineHeight: ds.typography.fontSize.lg.lineHeight + 2,
     marginBottom: ds.spacing[4],
-    fontFamily: ds.typography.fontFamily.heading,
-  },
-  ctaText: {
-    fontSize: ds.typography.fontSize.lg.size,
-    color: ds.colors.text.inverse,
-    textAlign: 'center',
-    marginBottom: ds.spacing[8],
-    opacity: 0.95,
     fontFamily: ds.typography.fontFamily.base,
+  },
+  ctaContainer: {
+    alignItems: 'center',
+    marginTop: ds.spacing[8],
   },
   ctaButton: {
-    backgroundColor: '#FFFFFF',
-    paddingHorizontal: ds.spacing[12],
-    paddingVertical: ds.spacing[4],
+    backgroundColor: '#F5A893',
+    paddingHorizontal: 48,
+    paddingVertical: 14,
     borderRadius: ds.borderRadius.md,
-    ...ds.shadows.lg,
+    ...ds.shadows.base,
   },
   ctaButtonText: {
-    color: ds.colors.primary.main,
+    color: '#FFFFFF',
     fontSize: ds.typography.fontSize.lg.size,
     fontWeight: ds.typography.fontWeight.semibold,
     fontFamily: ds.typography.fontFamily.base,
+  },
+  sidebarGradient: {
+    width: 260,
+    flexShrink: 0,
+    borderRadius: ds.borderRadius.xl,
+    padding: ds.spacing[5],
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.25,
+    shadowRadius: 8,
+    elevation: 8,
+    borderWidth: 1,
+    borderColor: 'rgba(255, 255, 255, 0.8)',
+    borderTopWidth: 1.5,
+    borderLeftWidth: 1.5,
+    borderTopColor: 'rgba(255, 255, 255, 0.9)',
+    borderLeftColor: 'rgba(255, 255, 255, 0.9)',
+    position: 'sticky' as any,
+    top: 100,
+    alignSelf: 'flex-start',
+  },
+  sidebar: {
+    width: '100%',
+  },
+  sidebarHeader: {
+    alignItems: 'flex-start',
+    marginBottom: ds.spacing[2],
+  },
+  heartIconContainer: {
+    width: 44,
+    height: 44,
+    borderRadius: 22,
+    alignItems: 'center',
+    justifyContent: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.15,
+    shadowRadius: 4,
+    elevation: 3,
+  },
+  sidebarTitle: {
+    fontSize: 19,
+    fontWeight: ds.typography.fontWeight.semibold,
+    color: ds.colors.text.primary,
+    fontFamily: ds.typography.fontFamily.base,
+    textAlign: 'left',
+    marginBottom: ds.spacing[4],
+  },
+  sidebarImageContainer: {
+    width: '100%',
+    height: 140,
+    borderRadius: ds.borderRadius.lg,
+    overflow: 'hidden',
+    marginBottom: ds.spacing[4],
+    borderWidth: 3,
+    borderColor: '#FFFFFF',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 0 },
+    shadowOpacity: 0.15,
+    shadowRadius: 1,
+    elevation: 1,
+  },
+  sidebarImage: {
+    width: '100%',
+    height: '100%',
+  },
+  sidebarHeading: {
+    fontSize: 31,
+    color: '#6b9fc9',
+    fontFamily: '"Brush Script MT", "Lucida Handwriting", "Apple Chancery", cursive',
+    fontWeight: '300',
+    lineHeight: 1.8 * 31,
+    marginBottom: ds.spacing[4],
+  },
+  sidebarBody: {
+    fontSize: 23,
+    color: '#6b9fc9',
+    fontFamily: '"Brush Script MT", "Lucida Handwriting", "Apple Chancery", cursive',
+    fontWeight: '300',
+    lineHeight: 1.5 * 23,
+    marginBottom: ds.spacing[4],
+  },
+  sidebarSignature: {
+    fontSize: 32,
+    color: '#6b9fc9',
+    fontFamily: '"Brush Script MT", "Lucida Handwriting", "Apple Chancery", cursive',
+    fontWeight: '300',
+    marginTop: ds.spacing[6],
+    marginBottom: ds.spacing[4],
+  },
+  decorativeBars: {
+    flexDirection: 'row',
+    gap: 4,
+    marginTop: ds.spacing[2],
+    width: '50%',
+    alignSelf: 'center',
+  },
+  bar: {
+    height: 4,
+    borderRadius: 2,
+  },
+  barBlue: {
+    backgroundColor: '#5EC3EA',
+    flex: 2,
+  },
+  barCoral: {
+    backgroundColor: '#F5A893',
+    flex: 1,
+  },
+  barLong: {
+    // Not used
+  },
+  barShort: {
+    // Not used
   },
 })

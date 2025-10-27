@@ -3,6 +3,7 @@ import { View, Text, ScrollView, Pressable, StyleSheet, useWindowDimensions, Pla
 import { useRouter } from 'expo-router'
 import { LinearGradient } from 'expo-linear-gradient'
 import { Ionicons } from '@expo/vector-icons'
+import { Compass, Target, Heart, Lightbulb, Eye, Star, Check, MessageCircle } from 'lucide-react-native'
 import { supabase } from '../../lib/supabase'
 import ds from '../../styles/design-system'
 import AnimatedWaveHero from '../../components/AnimatedWaveHero'
@@ -12,7 +13,7 @@ import SEOHead from '../../components/SEOHead'
 import { createShadow, createTextShadow } from '../../utils/platformStyles'
 import MarketingFooter from '../../components/MarketingFooter'
 import PulsatingHighlight from '../../components/PulsatingHighlight'
-import Svg, { Polygon, Text as SvgText, TSpan } from 'react-native-svg'
+import Svg, { Polygon, Text as SvgText, TSpan, Circle, Path } from 'react-native-svg'
 
 export default function LandingPage() {
   const router = useRouter()
@@ -116,7 +117,8 @@ export default function LandingPage() {
             <Pressable
               style={({ hovered }) => [
                 styles.primaryButton,
-                hovered && styles.primaryButtonHovered
+                hovered && styles.primaryButtonHovered,
+                isMobile && styles.buttonMobile
               ]}
               onPress={() => router.push('/(auth)/signup')}
             >
@@ -124,7 +126,7 @@ export default function LandingPage() {
             </Pressable>
 
             <Pressable
-              style={styles.secondaryButton}
+              style={[styles.secondaryButton, isMobile && styles.buttonMobile]}
               onPress={() => router.push('/(marketing)/our-story')}
             >
               <Text style={styles.secondaryButtonText}>Hear the Why</Text>
@@ -153,26 +155,65 @@ export default function LandingPage() {
           }}>
           {/* First paragraph with tapered underline - Combined SVG graphic */}
           <View style={{ marginBottom: 24, alignItems: 'center' }}>
-            <Svg height="50" width="100%" viewBox="0 0 700 50" style={{ maxWidth: 700 }}>
-              {/* Text line */}
-              <SvgText
-                x="350"
-                y="25"
-                fontSize="18"
-                fontFamily="system-ui, -apple-system, sans-serif"
-                textAnchor="middle"
-                fill="#374151"
-              >
-                <TSpan>Most platforms track conflict. </TSpan>
-                <TSpan fill="#5EC3EA" fontWeight="600">BeAligned™ transforms it.</TSpan>
-              </SvgText>
-
-              {/* Tapered wedge underline positioned exactly under "BeAligned™ transforms it." */}
-              <Polygon
-                points="365,32 575,34 575,36 365,36"
-                fill="#F5A893"
-                opacity="0.85"
-              />
+            <Svg
+              height={isMobile ? "190" : "50"}
+              width="100%"
+              viewBox={isMobile ? "0 0 700 190" : "0 0 700 50"}
+              style={{ maxWidth: 700 }}
+            >
+              {isMobile ? (
+                <>
+                  {/* Mobile: Two lines */}
+                  <SvgText
+                    x="350"
+                    y="48"
+                    fontSize="52"
+                    fontFamily="system-ui, -apple-system, sans-serif"
+                    textAnchor="middle"
+                    fill="#374151"
+                  >
+                    Most platforms track conflict.
+                  </SvgText>
+                  <SvgText
+                    x="350"
+                    y="120"
+                    fontSize="52"
+                    fontFamily="system-ui, -apple-system, sans-serif"
+                    textAnchor="middle"
+                    fill="#5EC3EA"
+                    fontWeight="600"
+                  >
+                    BeAligned™ transforms it.
+                  </SvgText>
+                  {/* Tapered wedge underline positioned exactly under "BeAligned™ transforms it." */}
+                  <Polygon
+                    points="100,142 600,148 600,154 100,154"
+                    fill="#F5A893"
+                    opacity="0.85"
+                  />
+                </>
+              ) : (
+                <>
+                  {/* Desktop: One line */}
+                  <SvgText
+                    x="350"
+                    y="25"
+                    fontSize="18"
+                    fontFamily="system-ui, -apple-system, sans-serif"
+                    textAnchor="middle"
+                    fill="#374151"
+                  >
+                    <TSpan>Most platforms track conflict. </TSpan>
+                    <TSpan fill="#5EC3EA" fontWeight="600">BeAligned™ transforms it.</TSpan>
+                  </SvgText>
+                  {/* Tapered wedge underline positioned exactly under "BeAligned™ transforms it." */}
+                  <Polygon
+                    points="365,32 575,34 575,36 365,36"
+                    fill="#F5A893"
+                    opacity="0.85"
+                  />
+                </>
+              )}
             </Svg>
           </View>
 
@@ -208,7 +249,7 @@ export default function LandingPage() {
       <View style={{ backgroundColor: '#F0F8FF', width: '100%', position: 'relative' }}>
         {/* Pulsating rings in top left */}
         <View style={{ position: 'absolute', top: 220, left: '40%', zIndex: 1 }}>
-          <PulsatingHighlight color="rgba(94, 195, 234, 0.7)" ringCount={4} scale={10.0} duration={3000} outline={true} borderWidth={3}>
+          <PulsatingHighlight color="rgba(94, 195, 234, 0.7)" ringCount={5} scale={10.0} duration={4000} outline={true} borderWidth={1}>
             <View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: 'transparent' }} />
           </PulsatingHighlight>
         </View>
@@ -253,7 +294,7 @@ export default function LandingPage() {
                 justifyContent: 'center',
                 marginBottom: 12
               }}>
-                <PulsatingHighlight color="rgba(94, 195, 234, 0.6)" ringCount={3} scale={3.0} duration={2400}>
+                <PulsatingHighlight color="rgba(94, 195, 234, 0.5)" ringCount={3} scale={2.0} duration={3500} outline={true} borderWidth={2}>
                   <View style={{
                     width: 24,
                     height: 24,
@@ -275,7 +316,7 @@ export default function LandingPage() {
                 justifyContent: 'center',
                 marginBottom: 12
               }}>
-                <PulsatingHighlight color="rgba(94, 195, 234, 0.6)" ringCount={3} scale={3.0} duration={2400}>
+                <PulsatingHighlight color="rgba(94, 195, 234, 0.5)" ringCount={3} scale={2.0} duration={3500} outline={true} borderWidth={2}>
                   <View style={{
                     width: 24,
                     height: 24,
@@ -297,7 +338,7 @@ export default function LandingPage() {
                 justifyContent: 'center',
                 marginBottom: 12
               }}>
-                <PulsatingHighlight color="rgba(94, 195, 234, 0.6)" ringCount={3} scale={3.0} duration={2400}>
+                <PulsatingHighlight color="rgba(94, 195, 234, 0.5)" ringCount={3} scale={2.0} duration={3500} outline={true} borderWidth={2}>
                   <View style={{
                     width: 24,
                     height: 24,
@@ -319,7 +360,11 @@ export default function LandingPage() {
               borderRadius: 8,
               alignSelf: 'center'
             }}
-            onPress={() => router.push('/our-story')}
+            onPress={() => {
+              if (typeof window !== 'undefined') {
+                window.open('https://www.beh2ocoparenting.com/', '_blank')
+              }
+            }}
           >
             <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '600' }}>Explore BeH2O®</Text>
           </Pressable>
@@ -328,14 +373,55 @@ export default function LandingPage() {
 
       {/* Scaffolding Section */}
       <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Scaffolding, Not a Crutch</Text>
-        <Text style={styles.sectionText}>
-          BeAligned™ isn't here to speak for you. It's here to steady you. Like scaffolding, it gives you structure while you build your own strength and voice. The system adapts as your situation evolves, keeping you grounded in your values while you grow the confidence to handle what comes your way.
-        </Text>
+        <View style={styles.scaffoldingBox}>
+          {/* Orange top band with curved taper - sunrise effect */}
+          <Svg width="100%" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" style={{ position: 'absolute', top: 0, left: 0 }}>
+            <Path d="M0 8 Q25 5, 50 4 Q75 5, 100 8 L100 8 L0 8 Z" fill="#F5A893" opacity="0.6" />
+          </Svg>
+
+          {/* Icon */}
+          <View style={styles.scaffoldingIconContainer}>
+            <Svg width="45" height="45" viewBox="0 0 24 24" fill="none">
+              {/* Outer circle */}
+              <Circle cx="12" cy="12" r="10" stroke="#5EC3EA" strokeWidth="1.5" fill="none" />
+              {/* Arrow rotated 45 degrees to the right */}
+              <Path d="M12 6 L15 12 L12 11 L9 12 Z" fill="#F5A893" transform="rotate(45 12 12)" />
+              <Path d="M12 18 L9 12 L12 13 L15 12 Z" fill="#5EC3EA" transform="rotate(45 12 12)" />
+            </Svg>
+          </View>
+
+          <Text style={styles.scaffoldingTitle}>Scaffolding, Not a Crutch</Text>
+          <Text style={styles.scaffoldingText}>
+            BeAligned™ isn't here to speak for you. It's here to steady you. Like scaffolding, it gives you structure while you build your own strength and voice. The system adapts as your situation evolves, keeping you grounded in your values while you grow the confidence to handle what comes your way.
+          </Text>
+        </View>
       </View>
 
       {/* Safe & Confidential Section */}
       <View style={[styles.section, styles.sectionGray]}>
+        {/* Icon */}
+        <View style={styles.safeIconContainer}>
+          <Svg width="48" height="48" viewBox="0 0 24 24" fill="none">
+            {/* Shield outline in blue */}
+            <Path
+              d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"
+              stroke="#5EC3EA"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              fill="none"
+            />
+            {/* Checkmark in orange/coral */}
+            <Path
+              d="M9 12l2 2 4-4"
+              stroke="#F5A893"
+              strokeWidth="2"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+            />
+          </Svg>
+        </View>
+
         <Text style={styles.sectionTitle}>Safe & Confidential</Text>
         <Text style={[styles.sectionText, { fontWeight: '600', color: '#5EC3EA' }]}>
           Show proof you've reflected — without sharing your private words.
@@ -373,32 +459,35 @@ export default function LandingPage() {
         {/* Icons Row */}
         <View style={styles.stepsIconsRow}>
           {[
-            { icon: 'target-outline', label: 'Issue', description: 'Name what\'s happening in calm words.' },
-            { icon: 'heart-outline', label: 'Feelings', description: 'Notice what\'s beneath the surface.' },
-            { icon: 'bulb-outline', label: 'Why', description: 'Connect to your deeper purpose.' },
-            { icon: 'eye-outline', label: 'Perspective', description: 'Consider your co-parent\'s and child\'s view.' },
-            { icon: 'star-outline', label: 'Options', description: 'Explore possible ways forward.' },
-            { icon: 'checkmark-outline', label: 'Choose', description: 'Pick what best supports your child.' },
-            { icon: 'chatbubble-outline', label: 'Message', description: 'Share with calm, clear words.' }
-          ].map((step, index) => (
-            <React.Fragment key={index}>
-              <View style={styles.stepColumnItem}>
-                <View style={styles.stepCircleBlue}>
-                  <Ionicons name={step.icon as any} size={26} color="#FFFFFF" />
+            { icon: Target, label: 'Issue', description: 'Name what\'s happening in calm words.' },
+            { icon: Heart, label: 'Feelings', description: 'Notice what\'s beneath the surface.' },
+            { icon: Lightbulb, label: 'Why', description: 'Connect to your deeper purpose.' },
+            { icon: Eye, label: 'Perspective', description: 'Consider your co-parent\'s and child\'s view.' },
+            { icon: Star, label: 'Options', description: 'Explore possible ways forward.' },
+            { icon: Check, label: 'Choose', description: 'Pick what best supports your child.' },
+            { icon: MessageCircle, label: 'Message', description: 'Share with calm, clear words.' }
+          ].map((step, index) => {
+            const IconComponent = step.icon;
+            return (
+              <React.Fragment key={index}>
+                <View style={styles.stepColumnItem}>
+                  <View style={styles.stepCircleBlue}>
+                    <IconComponent size={20} color="#FFFFFF" />
+                  </View>
+                  <Text style={styles.stepLabelTitle}>{step.label}</Text>
+                  <Text style={styles.stepLabelDescription}>{step.description}</Text>
                 </View>
-                <Text style={styles.stepLabelTitle}>{step.label}</Text>
-                <Text style={styles.stepLabelDescription}>{step.description}</Text>
-              </View>
-              {index < 6 && <Text style={styles.stepArrow}>→</Text>}
-            </React.Fragment>
-          ))}
+                {index < 6 && <Text style={styles.stepArrow}>→</Text>}
+              </React.Fragment>
+            );
+          })}
         </View>
 
         <Text style={[styles.sectionText, { fontSize: 18, marginTop: 48, marginBottom: 32 }]}>
           Each step guides you deeper into understanding your situation and your options, so you can respond from a place of clarity rather than reactivity.
         </Text>
 
-        <Pressable style={styles.demoButton}>
+        <Pressable style={styles.demoButton} onPress={() => router.push('/(marketing)/demo')}>
           <Text style={styles.demoButtonText}>Watch the Demo</Text>
         </Pressable>
       </View>
@@ -875,21 +964,21 @@ const styles = StyleSheet.create({
   },
   stepColumnItem: {
     alignItems: 'center',
-    width: 110,
+    width: 90,
   },
   stepCircleBlue: {
-    width: 56,
-    height: 56,
-    borderRadius: 28,
+    width: 44,
+    height: 44,
+    borderRadius: 22,
     backgroundColor: '#5BA4CF',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 12,
   },
   stepArrow: {
-    fontSize: 20,
+    fontSize: 16,
     color: '#999',
-    marginHorizontal: 8,
+    marginHorizontal: 4,
     marginTop: 16,
   },
   stepLabelTitle: {
@@ -1260,6 +1349,10 @@ const styles = StyleSheet.create({
     flexDirection: 'column',
     width: '100%',
   },
+  buttonMobile: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   principlesRowMobile: {
     flexDirection: 'column',
     gap: 24,
@@ -1271,5 +1364,56 @@ const styles = StyleSheet.create({
   testimonialsGridMobile: {
     flexDirection: 'column',
     gap: 16,
+  },
+  scaffoldingBox: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    overflow: 'hidden',
+    position: 'relative',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 3,
+  },
+  scaffoldingIconContainer: {
+    width: 64,
+    height: 64,
+    borderRadius: 12,
+    backgroundColor: '#F9F9F9',
+    alignItems: 'center',
+    justifyContent: 'center',
+    alignSelf: 'center',
+    marginTop: 32,
+    marginBottom: 24,
+  },
+  safeIconContainer: {
+    width: 64,
+    height: 64,
+    borderRadius: 12,
+    backgroundColor: 'rgba(94, 195, 234, 0.15)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    alignSelf: 'center',
+    marginTop: -48,
+    marginBottom: 24,
+  },
+  scaffoldingTitle: {
+    fontSize: ds.typography.fontSize['4xl'].size,
+    fontWeight: ds.typography.fontWeight.semibold,
+    color: ds.colors.text.primary,
+    textAlign: 'center',
+    marginBottom: ds.spacing[4],
+    paddingHorizontal: ds.spacing[6],
+    fontFamily: ds.typography.fontFamily.heading,
+  },
+  scaffoldingText: {
+    fontSize: ds.typography.fontSize.base.size + 1,
+    color: ds.colors.text.secondary,
+    textAlign: 'center',
+    lineHeight: ds.typography.fontSize.lg.lineHeight,
+    paddingHorizontal: ds.spacing[8],
+    paddingBottom: ds.spacing[8],
+    fontFamily: ds.typography.fontFamily.base,
   },
 })

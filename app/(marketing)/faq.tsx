@@ -1,7 +1,8 @@
-import { View, Text, ScrollView, Pressable, StyleSheet, useWindowDimensions, Image } from 'react-native'
+import { View, Text, ScrollView, Pressable, StyleSheet, useWindowDimensions, Linking } from 'react-native'
 import { useState, useEffect } from 'react'
 import { useRouter } from 'expo-router'
-import { Ionicons } from '@expo/vector-icons'
+import { LinearGradient } from 'expo-linear-gradient'
+import { ChevronDown, ChevronUp, HelpCircle, Droplets, MessageCircle, Users, Shield, List, Scale, Heart, User, Star, CheckCircle, RefreshCw, Clock, FileText, DollarSign, AlertTriangle } from 'lucide-react-native'
 import ds from '../../styles/design-system'
 import AnimatedWaveHero from '../../components/AnimatedWaveHero'
 import NavigationHeader from '../../components/NavigationHeader'
@@ -18,21 +19,79 @@ interface FAQItem {
   is_published: boolean
 }
 
-interface FAQCategory {
-  category: string
-  questions: Array<{
-    question: string
-    answer: string
-  }>
-}
+// Icon mapping for each FAQ
+const faqIcons = [
+  { Icon: Droplets, color: '#5EC3EA' },      // What is BeAligned?
+  { Icon: MessageCircle, color: '#5EC3EA' }, // How is BeAligned different...
+  { Icon: Users, color: '#5EC3EA' },         // Do both parents have to use...
+  { Icon: Shield, color: '#5EC3EA' },        // Is my information private?
+  { Icon: List, color: '#5EC3EA' },          // How does the 7-step...
+  { Icon: Scale, color: '#5EC3EA' },         // Does BeAligned replace...
+  { Icon: Heart, color: '#5EC3EA' },         // How can I get more support?
+  { Icon: User, color: '#5EC3EA' },          // Who created BeAligned?
+  { Icon: Star, color: '#5EC3EA' },          // When will new features...
+  { Icon: CheckCircle, color: '#5EC3EA' },   // Is BeAligned only for parents...
+  { Icon: RefreshCw, color: '#5EC3EA' },     // What if my co-parent never...
+  { Icon: Clock, color: '#5EC3EA' },         // How much time does it take?
+  { Icon: FileText, color: '#5EC3EA' },      // What is a Proof of Reflection...
+  { Icon: DollarSign, color: '#5EC3EA' },    // How much does BeAligned cost?
+  { Icon: AlertTriangle, color: '#5EC3EA' }, // What if I'm a survivor...
+]
 
 export default function FAQ() {
   const router = useRouter()
   const { width } = useWindowDimensions()
   const isDesktop = width >= 768
   const [expandedFAQ, setExpandedFAQ] = useState<number | null>(null)
-  const [faqs, setFaqs] = useState<FAQCategory[]>([])
+  const [faqs, setFaqs] = useState<FAQItem[]>([])
   const [loading, setLoading] = useState(true)
+
+  const renderAnswerText = (text: string) => {
+    // Check if text contains the special link format
+    if (text.includes('[LINK]') && text.includes('[/LINK]')) {
+      const beforeLink = text.split('[LINK]')[0]
+      const linkSection = text.split('[LINK]')[1].split('[/LINK]')[0]
+      const afterLink = text.split('[/LINK]')[1] || ''
+
+      // Parse link section: "Read our full [Privacy Policy] and [Terms]."
+      const parts = linkSection.split(/(\[.*?\])/)
+
+      return (
+        <Text style={styles.answerText}>
+          {beforeLink}
+          {parts.map((part, index) => {
+            if (part === '[Privacy Policy]') {
+              return (
+                <Text
+                  key={index}
+                  style={styles.linkText}
+                  onPress={() => router.push('/(marketing)/privacy')}
+                >
+                  Privacy Policy
+                </Text>
+              )
+            } else if (part === '[Terms]') {
+              return (
+                <Text
+                  key={index}
+                  style={styles.linkText}
+                  onPress={() => router.push('/(marketing)/terms')}
+                >
+                  Terms
+                </Text>
+              )
+            } else {
+              return <Text key={index}>{part}</Text>
+            }
+          })}
+          {afterLink}
+        </Text>
+      )
+    }
+
+    // No special formatting, return plain text
+    return <Text style={styles.answerText}>{text}</Text>
+  }
 
   useEffect(() => {
     loadFAQs()
@@ -48,31 +107,9 @@ export default function FAQ() {
         .order('display_order')
 
       if (error) throw error
-
-      // Transform flat array into category structure, preserving order
-      const categorizedFAQs: FAQCategory[] = []
-      const categoryMap = new Map<string, FAQCategory>()
-
-      data?.forEach((item: FAQItem) => {
-        if (!categoryMap.has(item.category)) {
-          const newCategory: FAQCategory = {
-            category: item.category,
-            questions: []
-          }
-          categoryMap.set(item.category, newCategory)
-          categorizedFAQs.push(newCategory)
-        }
-
-        categoryMap.get(item.category)?.questions.push({
-          question: item.question,
-          answer: item.answer
-        })
-      })
-
-      setFaqs(categorizedFAQs)
+      setFaqs(data || [])
     } catch (error) {
       console.error('Error loading FAQs:', error)
-      // Set empty array on error so page still renders
       setFaqs([])
     } finally {
       setLoading(false)
@@ -86,7 +123,7 @@ export default function FAQ() {
   return (
     <ScrollView style={styles.container} showsVerticalScrollIndicator={false}>
       <SEOHead page="faq" />
-      
+
       {/* Navigation Header */}
       <NavigationHeader activeLink="faq" />
 
@@ -95,106 +132,85 @@ export default function FAQ() {
         <View style={styles.heroContent}>
           <Text style={styles.heroTitle}>Frequently Asked Questions</Text>
           <Text style={styles.heroSubtitle}>
-            Everything you need to know about BeAligned
+            Every question is welcome here. BeAligned™ was created to help parents pause, reflect, and move forward with clarity — and that starts with answering what's on your mind. This isn't about judgment or blame. It's about safeguarding childhoods, one message at a time.
           </Text>
         </View>
       </AnimatedWaveHero>
 
-      {/* FAQ Content */}
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Find Your Answers</Text>
-        <Text style={styles.sectionText}>
-          Have questions about BeAligned? We've got answers. If you don't find what you're looking for, 
-          feel free to contact us directly.
-        </Text>
-      </View>
-
-      {/* FAQ Sections */}
-      {loading ? (
-        <View style={styles.section}>
+      {/* FAQ List */}
+      <View style={styles.faqSection}>
+        {loading ? (
           <Text style={styles.loadingText}>Loading FAQs...</Text>
-        </View>
-      ) : faqs.length === 0 ? (
-        <View style={styles.section}>
+        ) : faqs.length === 0 ? (
           <Text style={styles.emptyText}>No FAQs available at the moment.</Text>
-        </View>
-      ) : (
-        faqs.map((category, categoryIndex) => (
-          <View key={categoryIndex} style={[styles.section, categoryIndex % 2 === 1 && styles.sectionGray]}>
-            <Text style={styles.categoryTitle}>{category.category}</Text>
+        ) : (
+          <View style={styles.faqContainer}>
+            {faqs.map((faq, index) => {
+              const isExpanded = expandedFAQ === index
+              const iconData = faqIcons[index] || { Icon: Sparkles, color: '#5EC3EA' }
+              const IconComponent = iconData.Icon
 
-            <View style={styles.faqContainer}>
-              {category.questions.map((faq, index) => {
-                const globalIndex = categoryIndex * 100 + index
-                const isExpanded = expandedFAQ === globalIndex
-
-                return (
-                  <View key={index} style={styles.faqItem}>
-                    <Pressable
-                      style={styles.faqQuestion}
-                      onPress={() => toggleFAQ(globalIndex)}
-                    >
+              return (
+                <Pressable
+                  key={faq.id}
+                  style={styles.faqItemContainer}
+                  onPress={() => toggleFAQ(index)}
+                >
+                  <LinearGradient
+                    colors={['rgba(229, 231, 235, 0.4)', '#FFFFFF']}
+                    start={{ x: 0, y: 0.5 }}
+                    end={{ x: 1, y: 0.5 }}
+                    style={styles.faqItem}
+                  >
+                    <View style={styles.leftBlueBand} />
+                    <View style={styles.faqHeader}>
+                      <View style={styles.iconCircle}>
+                        <IconComponent size={20} color={iconData.color} />
+                      </View>
                       <Text style={styles.questionText}>{faq.question}</Text>
-                      <Ionicons
-                        name={isExpanded ? "chevron-up" : "chevron-down"}
-                        size={24}
-                        color={ds.colors.primary.main}
-                      />
-                    </Pressable>
+                      {isExpanded ? (
+                        <ChevronUp size={20} color={ds.colors.text.tertiary} />
+                      ) : (
+                        <ChevronDown size={20} color={ds.colors.text.tertiary} />
+                      )}
+                    </View>
 
                     {isExpanded && (
                       <View style={styles.faqAnswer}>
-                        <Text style={styles.answerText}>{faq.answer}</Text>
+                        {renderAnswerText(faq.answer)}
                       </View>
                     )}
-                  </View>
-                )
-              })}
-            </View>
+                  </LinearGradient>
+                </Pressable>
+              )
+            })}
           </View>
-        ))
-      )}
-
-      {/* Contact Section */}
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>Still Have Questions?</Text>
-        <Text style={styles.sectionText}>
-          Can't find what you're looking for? We're here to help.
-        </Text>
-        
-        <View style={styles.contactButtons}>
-          <Pressable 
-            style={styles.primaryButton}
-            onPress={() => router.push('/(marketing)/contact')}
-          >
-            <Text style={styles.primaryButtonText}>Contact Support</Text>
-          </Pressable>
-          
-          <Pressable 
-            style={styles.secondaryButton}
-            onPress={() => router.push('/(auth)/signup')}
-          >
-            <Text style={styles.secondaryButtonText}>Try BeAligned Free</Text>
-          </Pressable>
-        </View>
+        )}
       </View>
 
-      {/* CTA Section */}
-      <AnimatedWaveHero 
-        style={styles.ctaSection}
-        baseColors={ds.gradients.cta}
-      >
-        <Text style={styles.ctaTitle}>Ready to Get Started?</Text>
-        <Text style={styles.ctaText}>
-          Transform your conflicts into connections today
+      {/* Contact Section */}
+      <View style={styles.contactSection}>
+        <View style={styles.helpIconContainer}>
+          <HelpCircle size={48} color="#5EC3EA" strokeWidth={1.5} />
+        </View>
+        <Text style={styles.contactTitle}>Still have questions?</Text>
+        <Text style={styles.contactText}>
+          We're here to help you on your journey to clearer, calmer communication.
         </Text>
-        <Pressable 
-          style={styles.ctaButton}
-          onPress={() => router.push('/(auth)/signup')}
+        <Pressable
+          style={styles.contactButton}
+          onPress={() => router.push('/(marketing)/contact')}
         >
-          <Text style={styles.ctaButtonText}>Start Free Trial</Text>
+          <Text style={styles.contactButtonText}>Contact Us</Text>
         </Pressable>
-      </AnimatedWaveHero>
+      </View>
+
+      {/* Back to Home Button */}
+      <View style={styles.backSection}>
+        <Pressable style={styles.backButton} onPress={() => router.push('/')}>
+          <Text style={styles.backButtonText}>← Back to Home</Text>
+        </Pressable>
+      </View>
 
       {/* Footer */}
       <MarketingFooter activeLink="faq" />
@@ -206,57 +222,6 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: ds.colors.background.primary,
-  },
-  header: {
-    backgroundColor: ds.colors.background.primary,
-    borderBottomWidth: 1,
-    borderBottomColor: ds.colors.neutral[100],
-    position: 'relative',
-    zIndex: 10,
-  },
-  headerContent: {
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    paddingHorizontal: ds.spacing[12],
-    paddingVertical: ds.spacing[4],
-    maxWidth: ds.containers.xl,
-    width: '100%',
-    alignSelf: 'center',
-  },
-  logo: {
-    alignItems: 'center',
-  },
-  logoImage: {
-    width: 150,
-    height: 40,
-  },
-  nav: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 32,
-  },
-  navLink: {
-    fontSize: ds.typography.fontSize.sm.size,
-    color: ds.colors.text.secondary,
-    fontWeight: ds.typography.fontWeight.medium,
-    fontFamily: ds.typography.fontFamily.base,
-  },
-  navLinkActive: {
-    color: ds.colors.primary.main,
-    fontWeight: ds.typography.fontWeight.semibold,
-  },
-  signInButton: {
-    backgroundColor: ds.colors.primary.main,
-    paddingHorizontal: ds.spacing[6],
-    paddingVertical: ds.spacing[2] + 2,
-    borderRadius: ds.borderRadius.md,
-  },
-  signInText: {
-    color: ds.colors.text.inverse,
-    fontSize: ds.typography.fontSize.base.size,
-    fontWeight: ds.typography.fontWeight.medium,
-    fontFamily: ds.typography.fontFamily.base,
   },
   hero: {
     paddingVertical: ds.spacing[20],
@@ -277,177 +242,147 @@ const styles = StyleSheet.create({
     fontFamily: ds.typography.fontFamily.heading,
   },
   heroSubtitle: {
-    fontSize: ds.typography.fontSize.xl.size,
+    fontSize: ds.typography.fontSize.base.size + 1,
     color: ds.colors.text.inverse,
     textAlign: 'center',
     opacity: 0.95,
+    lineHeight: ds.typography.fontSize.lg.lineHeight + 2,
     fontFamily: ds.typography.fontFamily.base,
+    maxWidth: 700,
   },
-  section: {
-    paddingVertical: ds.spacing[16],
+  faqSection: {
+    paddingVertical: ds.spacing[12],
     paddingHorizontal: ds.spacing[10],
-    maxWidth: 900,
+    maxWidth: 800,
     width: '100%',
     alignSelf: 'center',
   },
-  sectionGray: {
-    backgroundColor: ds.colors.background.secondary,
-  },
-  sectionTitle: {
-    fontSize: ds.typography.fontSize['3xl'].size,
-    fontWeight: ds.typography.fontWeight.semibold,
-    color: ds.colors.text.primary,
-    textAlign: 'center',
-    marginBottom: ds.spacing[4],
-    fontFamily: ds.typography.fontFamily.heading,
-  },
-  sectionText: {
-    fontSize: ds.typography.fontSize.base.size + 1,
-    color: ds.colors.text.secondary,
-    lineHeight: ds.typography.fontSize.lg.lineHeight,
-    textAlign: 'center',
-    marginBottom: ds.spacing[6],
-    fontFamily: ds.typography.fontFamily.base,
-  },
-  categoryTitle: {
-    fontSize: ds.typography.fontSize['2xl'].size,
-    fontWeight: ds.typography.fontWeight.semibold,
-    color: ds.colors.primary.main,
-    marginBottom: ds.spacing[6],
-    fontFamily: ds.typography.fontFamily.heading,
-  },
   faqContainer: {
-    gap: 0,
+    gap: ds.spacing[4],
+  },
+  faqItemContainer: {
+    borderRadius: ds.borderRadius.lg,
+    borderWidth: 1,
+    borderColor: ds.colors.neutral[200],
+    overflow: 'hidden',
   },
   faqItem: {
-    borderBottomWidth: 1,
-    borderBottomColor: ds.colors.neutral[200],
+    borderRadius: ds.borderRadius.lg,
+    overflow: 'hidden',
+    position: 'relative',
   },
-  faqQuestion: {
+  leftBlueBand: {
+    position: 'absolute',
+    left: 0,
+    top: 0,
+    bottom: 0,
+    width: 3,
+    backgroundColor: '#5EC3EA',
+    opacity: 0.6,
+  },
+  faqHeader: {
     flexDirection: 'row',
-    justifyContent: 'space-between',
     alignItems: 'center',
-    paddingVertical: ds.spacing[5],
-    paddingHorizontal: ds.spacing[2],
+    padding: ds.spacing[5],
+    gap: ds.spacing[3],
+  },
+  iconCircle: {
+    width: 36,
+    height: 36,
+    borderRadius: 6,
+    backgroundColor: 'rgba(94, 195, 234, 0.08)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    flexShrink: 0,
   },
   questionText: {
     fontSize: ds.typography.fontSize.lg.size,
-    fontWeight: ds.typography.fontWeight.semibold,
+    fontWeight: ds.typography.fontWeight.medium,
     color: ds.colors.text.primary,
     flex: 1,
-    marginRight: ds.spacing[4],
     fontFamily: ds.typography.fontFamily.base,
   },
   faqAnswer: {
-    paddingHorizontal: ds.spacing[2],
-    paddingBottom: ds.spacing[5],
+    marginLeft: 48 + ds.spacing[5], // Align with question text (icon width + gap + padding)
+    marginRight: ds.spacing[5],
+    marginBottom: ds.spacing[5],
+    marginTop: ds.spacing[3],
+    padding: ds.spacing[4],
+    backgroundColor: '#FFFFFF',
+    borderRadius: ds.borderRadius.md,
+    borderWidth: 1,
+    borderColor: 'rgba(229, 231, 235, 0.8)',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 4,
+    elevation: 2,
   },
   answerText: {
     fontSize: ds.typography.fontSize.base.size,
-    color: ds.colors.text.secondary,
+    color: ds.colors.text.primary,
     lineHeight: ds.typography.fontSize.lg.lineHeight,
     fontFamily: ds.typography.fontFamily.base,
   },
-  contactButtons: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    gap: 16,
-    marginTop: ds.spacing[6],
-    flexWrap: 'wrap',
+  linkText: {
+    color: '#5EC3EA',
+    textDecorationLine: 'underline',
+    cursor: 'pointer' as any,
   },
-  primaryButton: {
-    backgroundColor: ds.colors.primary.main,
-    paddingHorizontal: ds.spacing[8],
-    paddingVertical: ds.spacing[4],
+  contactSection: {
+    paddingVertical: ds.spacing[16],
+    paddingHorizontal: ds.spacing[10],
+    alignItems: 'center',
+    maxWidth: 600,
+    alignSelf: 'center',
+  },
+  helpIconContainer: {
+    marginBottom: ds.spacing[4],
+  },
+  contactTitle: {
+    fontSize: ds.typography.fontSize['2xl'].size,
+    fontWeight: ds.typography.fontWeight.semibold,
+    color: ds.colors.text.primary,
+    textAlign: 'center',
+    marginBottom: ds.spacing[3],
+    fontFamily: ds.typography.fontFamily.heading,
+  },
+  contactText: {
+    fontSize: ds.typography.fontSize.base.size,
+    color: ds.colors.text.secondary,
+    textAlign: 'center',
+    marginBottom: ds.spacing[6],
+    fontFamily: ds.typography.fontFamily.base,
+  },
+  contactButton: {
+    backgroundColor: '#5EC3EA',
+    paddingHorizontal: 32,
+    paddingVertical: 12,
     borderRadius: ds.borderRadius.md,
     ...ds.shadows.base,
   },
-  primaryButtonText: {
-    color: ds.colors.text.inverse,
+  contactButtonText: {
+    color: '#FFFFFF',
     fontSize: ds.typography.fontSize.base.size,
     fontWeight: ds.typography.fontWeight.semibold,
     fontFamily: ds.typography.fontFamily.base,
   },
-  secondaryButton: {
-    backgroundColor: 'transparent',
-    borderWidth: 2,
-    borderColor: ds.colors.primary.main,
-    paddingHorizontal: ds.spacing[8],
-    paddingVertical: ds.spacing[4] - 2,
-    borderRadius: ds.borderRadius.md,
+  backSection: {
+    paddingVertical: ds.spacing[8],
+    paddingHorizontal: ds.spacing[10],
+    alignItems: 'center',
   },
-  secondaryButtonText: {
-    color: ds.colors.primary.main,
+  backButton: {
+    backgroundColor: '#F5A893',
+    paddingHorizontal: 32,
+    paddingVertical: 10,
+    borderRadius: ds.borderRadius.md,
+    ...ds.shadows.base,
+  },
+  backButtonText: {
+    color: '#FFFFFF',
     fontSize: ds.typography.fontSize.base.size,
     fontWeight: ds.typography.fontWeight.semibold,
-    fontFamily: ds.typography.fontFamily.base,
-  },
-  ctaSection: {
-    paddingVertical: ds.spacing[20],
-    paddingHorizontal: ds.spacing[10],
-    alignItems: 'center',
-  },
-  ctaTitle: {
-    fontSize: ds.typography.fontSize['4xl'].size,
-    fontWeight: ds.typography.fontWeight.semibold,
-    color: ds.colors.text.inverse,
-    textAlign: 'center',
-    marginBottom: ds.spacing[4],
-    fontFamily: ds.typography.fontFamily.heading,
-  },
-  ctaText: {
-    fontSize: ds.typography.fontSize.lg.size,
-    color: ds.colors.text.inverse,
-    textAlign: 'center',
-    marginBottom: ds.spacing[8],
-    opacity: 0.95,
-    fontFamily: ds.typography.fontFamily.base,
-  },
-  ctaButton: {
-    backgroundColor: '#FFFFFF',
-    paddingHorizontal: ds.spacing[12],
-    paddingVertical: ds.spacing[4],
-    borderRadius: ds.borderRadius.md,
-    ...ds.shadows.lg,
-  },
-  ctaButtonText: {
-    color: ds.colors.primary.main,
-    fontSize: ds.typography.fontSize.lg.size,
-    fontWeight: ds.typography.fontWeight.semibold,
-    fontFamily: ds.typography.fontFamily.base,
-  },
-  footer: {
-    backgroundColor: ds.colors.neutral[800],
-    paddingVertical: ds.spacing[10],
-    paddingHorizontal: ds.spacing[10],
-    alignItems: 'center',
-  },
-  footerLogoImage: {
-    width: 120,
-    height: 32,
-    marginBottom: 24,
-    tintColor: '#FFFFFF',
-  },
-  footerLinks: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 24,
-  },
-  footerLink: {
-    fontSize: ds.typography.fontSize.sm.size,
-    color: ds.colors.neutral[300],
-    fontFamily: ds.typography.fontFamily.base,
-  },
-  footerDivider: {
-    color: '#666666',
-    marginHorizontal: 12,
-    fontFamily: ds.typography.fontFamily.base,
-  },
-  footerDisclaimer: {
-    fontSize: ds.typography.fontSize.xs.size,
-    color: ds.colors.neutral[400],
-    textAlign: 'center',
-    lineHeight: ds.typography.fontSize.xs.lineHeight + 2,
     fontFamily: ds.typography.fontFamily.base,
   },
   loadingText: {
