@@ -7,25 +7,38 @@ interface AnimatedWaveHeroProps {
   children: React.ReactNode
   style?: any
   baseColors?: string[]
+  sunriseEffect?: boolean
 }
 
 export default function AnimatedWaveHero({
   children,
   style,
   baseColors = ds.gradients.hero,
+  sunriseEffect = false,
 }: AnimatedWaveHeroProps) {
   
   // For native platforms, use LinearGradient
   if (Platform.OS !== 'web') {
     return (
-      <LinearGradient
-        colors={baseColors}
-        style={[styles.container, style]}
-        start={{ x: 0, y: 0 }}
-        end={{ x: 1, y: 1 }}
-      >
-        {children}
-      </LinearGradient>
+      <View style={[styles.container, style]}>
+        <LinearGradient
+          colors={baseColors}
+          style={StyleSheet.absoluteFill}
+          start={{ x: 0, y: 0 }}
+          end={{ x: 1, y: 1 }}
+        />
+        {sunriseEffect && (
+          <LinearGradient
+            colors={['rgba(245, 168, 147, 0.5)', 'rgba(255, 200, 100, 0.35)', 'rgba(255, 220, 120, 0.2)', 'transparent']}
+            style={StyleSheet.absoluteFill}
+            start={{ x: 0, y: 0 }}
+            end={{ x: 0.6, y: 0.6 }}
+          />
+        )}
+        <View style={styles.content}>
+          {children}
+        </View>
+      </View>
     )
   }
 
@@ -44,6 +57,21 @@ export default function AnimatedWaveHero({
           zIndex: 0,
         }}
       />
+
+      {/* Sunrise effect - amber glow from top left */}
+      {sunriseEffect && (
+        <div
+          style={{
+            position: 'absolute',
+            top: 0,
+            left: 0,
+            right: 0,
+            bottom: 0,
+            background: 'radial-gradient(circle at top left, rgba(245, 168, 147, 0.5) 0%, rgba(255, 200, 100, 0.35) 15%, rgba(255, 220, 120, 0.2) 25%, transparent 45%)',
+            zIndex: 0,
+          }}
+        />
+      )}
       
       {/* Animated wave layers */}
       <div

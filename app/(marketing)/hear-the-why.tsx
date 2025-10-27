@@ -25,7 +25,7 @@ export default function HearTheWhy() {
       <NavigationHeader activeLink="hear-the-why" />
 
       {/* Hero Section */}
-      <AnimatedWaveHero style={styles.hero}>
+      <AnimatedWaveHero style={styles.hero} sunriseEffect={true}>
         <View style={styles.heroContent}>
           <Text style={styles.heroTitle}>Why BeAligned™</Text>
           <Text style={styles.heroSubtitle}>
