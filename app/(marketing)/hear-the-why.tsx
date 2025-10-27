@@ -449,5 +449,6 @@ const styles = StyleSheet.create({
     fontSize: ds.typography.fontSize.lg.size,
     fontWeight: ds.typography.fontWeight.semibold,
     fontFamily: ds.typography.fontFamily.base,
+    textAlign: 'center',
   },
 })
