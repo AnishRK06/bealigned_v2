@@ -13,6 +13,7 @@ import SEOHead from '../../components/SEOHead'
 import { createShadow, createTextShadow } from '../../utils/platformStyles'
 import MarketingFooter from '../../components/MarketingFooter'
 import PulsatingHighlight from '../../components/PulsatingHighlight'
+import JoinWaitlistModal from '../../components/JoinWaitlistModal'
 import Svg, { Polygon, Text as SvgText, TSpan, Circle, Path } from 'react-native-svg'
 
 export default function LandingPage() {
@@ -21,6 +22,8 @@ export default function LandingPage() {
   const isDesktop = width >= 1024
   const isMobile = width < 768
   const [reflectionCount, setReflectionCount] = useState(0)
+  const [showWaitlistModal, setShowWaitlistModal] = useState(false)
+  const [waitlistType, setWaitlistType] = useState<'families' | 'partners'>('families')
 
   useEffect(() => {
     const fetchReflectionCount = async () => {
@@ -513,7 +516,13 @@ export default function LandingPage() {
             <Text style={styles.comingSoonCardDescription}>
               With BeAligned™, one parent can begin the process and invite the other to collaborate — no joint sign-up required. Each parent reflects privately, while BeAligned™ serves as the collaborator that brings both perspectives forward. The system then generates child-centered options that parents can anonymously rank, reducing the need for direct back-and-forth and making agreements easier to reach. The result is a calmer, safer path to resolution that supports even the most difficult dynamics while keeping the focus on children.
             </Text>
-            <Pressable style={styles.joinWaitlistButton}>
+            <Pressable
+              style={styles.joinWaitlistButton}
+              onPress={() => {
+                setWaitlistType('families')
+                setShowWaitlistModal(true)
+              }}
+            >
               <Text style={styles.joinWaitlistButtonText}>Join the Waitlist</Text>
             </Pressable>
           </View>
@@ -533,12 +542,25 @@ export default function LandingPage() {
             <Text style={styles.comingSoonCardDescription}>
               Schools, childcare providers, courts, and healthcare teams can use BeAligned™ to invite parents into structured collaboration. Each parent keeps their private reflection space, while BeAligned™ gathers both perspectives, highlights shared purpose, and generates child-centered options. Parents can then anonymously rank solutions, making agreements easier to reach and reducing pressure on professionals. The result is a clearer process, stronger alignment, and healthier systems of support for children.
             </Text>
-            <Pressable style={styles.joinWaitlistButton}>
+            <Pressable
+              style={styles.joinWaitlistButton}
+              onPress={() => {
+                setWaitlistType('partners')
+                setShowWaitlistModal(true)
+              }}
+            >
               <Text style={styles.joinWaitlistButtonText}>Join the Waitlist</Text>
             </Pressable>
           </View>
         </View>
       </View>
+
+      {/* Join Waitlist Modal */}
+      <JoinWaitlistModal
+        visible={showWaitlistModal}
+        onClose={() => setShowWaitlistModal(false)}
+        waitlistType={waitlistType}
+      />
 
       {/* Building the Future Section */}
       <View style={[styles.section, styles.buildingFutureSection]}>
