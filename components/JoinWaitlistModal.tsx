@@ -30,6 +30,7 @@ export default function JoinWaitlistModal({ visible, onClose, waitlistType }: Jo
     earlyAccess: false,
   })
   const [loading, setLoading] = useState(false)
+  const [submitted, setSubmitted] = useState(false)
 
   const hearAboutOptions = [
     'Social Media',
@@ -92,12 +93,13 @@ export default function JoinWaitlistModal({ visible, onClose, waitlistType }: Jo
       const data = await response.json()
       console.log('Waitlist submission successful:', data)
 
-      // Success
-      Alert.alert(
-        'Welcome to the Waitlist!',
-        `Thank you for your interest in ${waitlistTypeLabel}. We'll keep you updated on our progress!`,
-        [{ text: 'OK', onPress: handleClose }]
-      )
+      // Show success state
+      setSubmitted(true)
+
+      // Auto-close after 3 seconds
+      setTimeout(() => {
+        handleClose()
+      }, 3000)
 
     } catch (error) {
       console.error('Error submitting waitlist:', error)
@@ -119,6 +121,8 @@ export default function JoinWaitlistModal({ visible, onClose, waitlistType }: Jo
       hearAbout: '',
       earlyAccess: false,
     })
+    setSubmitted(false)
+    setLoading(false)
     onClose()
   }
 
@@ -143,8 +147,23 @@ export default function JoinWaitlistModal({ visible, onClose, waitlistType }: Jo
           </View>
 
           <ScrollView style={styles.scrollView} showsVerticalScrollIndicator={false}>
-            {/* Name Field */}
-            <View style={styles.fieldContainer}>
+            {submitted ? (
+              /* Success View */
+              <View style={styles.successContainer}>
+                <View style={styles.successIconContainer}>
+                  <Ionicons name="checkmark-circle" size={64} color={ds.colors.primary.main} />
+                </View>
+                <Text style={styles.successTitle}>Welcome to the Waitlist!</Text>
+                <Text style={styles.successMessage}>
+                  Thank you for your interest in {waitlistType === 'families' ? 'BeAligned™ Families' : 'BeAligned™ Partners'}.
+                  We'll keep you updated on our progress!
+                </Text>
+                <Text style={styles.successNote}>This window will close automatically...</Text>
+              </View>
+            ) : (
+              <>
+                {/* Name Field */}
+                <View style={styles.fieldContainer}>
               <Text style={styles.label}>Name</Text>
               <TextInput
                 style={styles.input}
@@ -249,6 +268,8 @@ export default function JoinWaitlistModal({ visible, onClose, waitlistType }: Jo
             <Text style={styles.privacyNote}>
               We respect your privacy and will never share your information.
             </Text>
+              </>
+            )}
           </ScrollView>
         </View>
       </View>
@@ -413,5 +434,37 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     fontFamily: ds.typography.fontFamily.base,
     paddingBottom: ds.spacing[4],
+  },
+  successContainer: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: ds.spacing[12],
+    paddingHorizontal: ds.spacing[6],
+  },
+  successIconContainer: {
+    marginBottom: ds.spacing[6],
+  },
+  successTitle: {
+    fontSize: ds.typography.fontSize['2xl'].size,
+    fontWeight: ds.typography.fontWeight.bold,
+    color: ds.colors.text.primary,
+    fontFamily: ds.typography.fontFamily.heading,
+    marginBottom: ds.spacing[4],
+    textAlign: 'center',
+  },
+  successMessage: {
+    fontSize: ds.typography.fontSize.base.size,
+    color: ds.colors.text.secondary,
+    fontFamily: ds.typography.fontFamily.base,
+    textAlign: 'center',
+    lineHeight: ds.typography.fontSize.base.lineHeight + 4,
+    marginBottom: ds.spacing[6],
+  },
+  successNote: {
+    fontSize: ds.typography.fontSize.sm.size,
+    color: ds.colors.text.tertiary,
+    fontFamily: ds.typography.fontFamily.base,
+    textAlign: 'center',
+    fontStyle: 'italic',
   },
 })
