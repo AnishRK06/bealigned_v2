@@ -9,6 +9,7 @@ import {
   Modal,
   TextInput,
   Linking,
+  useWindowDimensions,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useRouter } from 'expo-router'
@@ -25,11 +26,14 @@ import debug from '../../lib/debugLogger'
 
 export default function Settings() {
   const router = useRouter()
+  const { width } = useWindowDimensions()
+  const isMobile = width < 1024
   const { adminViewEnabled, setAdminViewEnabled, isActualAdmin, setIsActualAdmin, debugLogging, setDebugLogging } = useAdmin()
   const [activeSection, setActiveSection] = useState('profile')
   const [session, setSession] = useState<Session | null>(null)
   const [profile, setProfile] = useState<any>(null)
   const [loading, setLoading] = useState(true)
+  const [showMobileMenu, setShowMobileMenu] = useState(false)
 
   // Settings state
   const [notifications, setNotifications] = useState(true)
@@ -1013,39 +1017,94 @@ export default function Settings() {
       <InAppNavigationHeader onLogoPress={() => router.push('/dashboard')} />
 
       <View style={styles.header}>
+        {isMobile && (
+          <Pressable style={styles.hamburgerButton} onPress={() => setShowMobileMenu(true)}>
+            <Ionicons name="menu" size={28} color={ds.colors.primary.main} />
+          </Pressable>
+        )}
         <Ionicons name="settings" size={24} color={ds.colors.primary.main} />
         <Text style={styles.headerTitle}>Settings</Text>
         <Text style={styles.headerSubtitle}>Manage your preferences and account settings</Text>
       </View>
 
       <View style={styles.content}>
-        {/* Sidebar Navigation */}
-        <View style={styles.sidebar}>
-          <ScrollView showsVerticalScrollIndicator={false}>
-            {getSettingsSections().map((section) => (
-              <Pressable
-                key={section.id}
-                style={[
-                  styles.sidebarItem,
-                  activeSection === section.id && styles.sidebarItemActive
-                ]}
-                onPress={() => setActiveSection(section.id)}
-              >
-                <Ionicons
-                  name={section.icon as any}
-                  size={20}
-                  color={activeSection === section.id ? ds.colors.primary.main : ds.colors.text.secondary}
-                />
-                <Text style={[
-                  styles.sidebarItemText,
-                  activeSection === section.id && styles.sidebarItemTextActive
-                ]}>
-                  {section.title}
-                </Text>
-              </Pressable>
-            ))}
-          </ScrollView>
-        </View>
+        {/* Sidebar Navigation - Desktop */}
+        {!isMobile && (
+          <View style={styles.sidebar}>
+            <ScrollView showsVerticalScrollIndicator={false}>
+              {getSettingsSections().map((section) => (
+                <Pressable
+                  key={section.id}
+                  style={[
+                    styles.sidebarItem,
+                    activeSection === section.id && styles.sidebarItemActive
+                  ]}
+                  onPress={() => setActiveSection(section.id)}
+                >
+                  <Ionicons
+                    name={section.icon as any}
+                    size={20}
+                    color={activeSection === section.id ? ds.colors.primary.main : ds.colors.text.secondary}
+                  />
+                  <Text style={[
+                    styles.sidebarItemText,
+                    activeSection === section.id && styles.sidebarItemTextActive
+                  ]}>
+                    {section.title}
+                  </Text>
+                </Pressable>
+              ))}
+            </ScrollView>
+          </View>
+        )}
+
+        {/* Mobile Menu Modal */}
+        {isMobile && (
+          <Modal
+            visible={showMobileMenu}
+            animationType="slide"
+            transparent={true}
+            onRequestClose={() => setShowMobileMenu(false)}
+          >
+            <Pressable style={styles.mobileMenuOverlay} onPress={() => setShowMobileMenu(false)}>
+              <View style={styles.mobileMenuContainer}>
+                <View style={styles.mobileMenuHeader}>
+                  <Text style={styles.mobileMenuTitle}>Settings Menu</Text>
+                  <Pressable onPress={() => setShowMobileMenu(false)}>
+                    <Ionicons name="close" size={28} color={ds.colors.text.primary} />
+                  </Pressable>
+                </View>
+                <ScrollView showsVerticalScrollIndicator={false}>
+                  {getSettingsSections().map((section) => (
+                    <Pressable
+                      key={section.id}
+                      style={[
+                        styles.mobileMenuItem,
+                        activeSection === section.id && styles.mobileMenuItemActive
+                      ]}
+                      onPress={() => {
+                        setActiveSection(section.id)
+                        setShowMobileMenu(false)
+                      }}
+                    >
+                      <Ionicons
+                        name={section.icon as any}
+                        size={20}
+                        color={activeSection === section.id ? ds.colors.primary.main : ds.colors.text.secondary}
+                      />
+                      <Text style={[
+                        styles.mobileMenuItemText,
+                        activeSection === section.id && styles.mobileMenuItemTextActive
+                      ]}>
+                        {section.title}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </ScrollView>
+              </View>
+            </Pressable>
+          </Modal>
+        )}
 
         {/* Main Content Area */}
         <ScrollView style={styles.mainContent} showsVerticalScrollIndicator={false}>
@@ -1835,21 +1894,21 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(0, 0, 0, 0.6)',
     justifyContent: 'center',
     alignItems: 'center',
-    padding: ds.spacing[6],
+    padding: ds.spacing[4],
   },
   signOutModal: {
     backgroundColor: ds.colors.background.primary,
     borderRadius: ds.borderRadius.xl,
     width: '100%',
     maxWidth: 480,
-    maxHeight: '90%',
+    maxHeight: '85%',
     ...ds.shadows.lg,
   },
   signOutScrollView: {
-    flexGrow: 0,
+    flex: 1,
   },
   signOutScrollContent: {
-    flexGrow: 1,
+    paddingBottom: ds.spacing[6],
   },
   signOutHeader: {
     alignItems: 'center',
@@ -2166,5 +2225,57 @@ const styles = StyleSheet.create({
   textArea: {
     height: 80,
     paddingTop: ds.spacing[3],
+  },
+  hamburgerButton: {
+    padding: ds.spacing[2],
+    marginRight: ds.spacing[3],
+  },
+  mobileMenuOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    justifyContent: 'flex-end',
+  },
+  mobileMenuContainer: {
+    backgroundColor: ds.colors.background.primary,
+    borderTopLeftRadius: 16,
+    borderTopRightRadius: 16,
+    maxHeight: '80%',
+    paddingBottom: ds.spacing[8],
+  },
+  mobileMenuHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: ds.spacing[6],
+    paddingVertical: ds.spacing[4],
+    borderBottomWidth: 1,
+    borderBottomColor: ds.colors.neutral[200],
+  },
+  mobileMenuTitle: {
+    fontSize: ds.typography.fontSize.xl.size,
+    fontWeight: ds.typography.fontWeight.semibold,
+    color: ds.colors.text.primary,
+    fontFamily: ds.typography.fontFamily.heading,
+  },
+  mobileMenuItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: ds.spacing[6],
+    paddingVertical: ds.spacing[4],
+    gap: ds.spacing[3],
+    borderBottomWidth: 1,
+    borderBottomColor: ds.colors.neutral[100],
+  },
+  mobileMenuItemActive: {
+    backgroundColor: ds.colors.primary.lightest,
+  },
+  mobileMenuItemText: {
+    fontSize: ds.typography.fontSize.base.size,
+    color: ds.colors.text.secondary,
+    fontFamily: ds.typography.fontFamily.base,
+  },
+  mobileMenuItemTextActive: {
+    color: ds.colors.primary.main,
+    fontWeight: ds.typography.fontWeight.medium,
   },
 });

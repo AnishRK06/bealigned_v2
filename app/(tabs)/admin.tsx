@@ -9,6 +9,8 @@ import {
   Switch,
   Alert,
   Image,
+  useWindowDimensions,
+  Modal,
 } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Ionicons } from '@expo/vector-icons'
@@ -32,10 +34,13 @@ import debug from '../../lib/debugLogger'
 
 export default function AdminPanel() {
   const router = useRouter()
+  const { width } = useWindowDimensions()
+  const isMobile = width < 1024
   const { seoData: contextSeoData, updateSEOData } = useSEO()
   const [activeSection, setActiveSection] = useState('alignment-codes')
   const [localSeoData, setLocalSeoData] = useState(contextSeoData)
   const [saveMessage, setSaveMessage] = useState<{ type: 'success' | 'error', text: string } | null>(null)
+  const [showMobileMenu, setShowMobileMenu] = useState(false)
   
   const [appConfig, setAppConfig] = useState({
     maintenanceMode: false,
@@ -2167,39 +2172,94 @@ export default function AdminPanel() {
       )}
       
       <View style={styles.header}>
+        {isMobile && (
+          <Pressable style={styles.hamburgerButton} onPress={() => setShowMobileMenu(true)}>
+            <Ionicons name="menu" size={28} color={ds.colors.primary.main} />
+          </Pressable>
+        )}
         <Ionicons name="shield-checkmark" size={24} color={ds.colors.primary.main} />
         <Text style={styles.headerTitle}>Admin Dashboard</Text>
         <Text style={styles.headerSubtitle}>Manage your BeAligned application settings</Text>
       </View>
 
       <View style={styles.content}>
-        {/* Sidebar Navigation */}
-        <View style={styles.sidebar}>
-          <ScrollView showsVerticalScrollIndicator={false}>
-            {adminSections.map((section) => (
-              <Pressable
-                key={section.id}
-                style={[
-                  styles.sidebarItem,
-                  activeSection === section.id && styles.sidebarItemActive
-                ]}
-                onPress={() => setActiveSection(section.id)}
-              >
-                <Ionicons 
-                  name={section.icon as any} 
-                  size={20} 
-                  color={activeSection === section.id ? ds.colors.primary.main : ds.colors.text.secondary} 
-                />
-                <Text style={[
-                  styles.sidebarItemText,
-                  activeSection === section.id && styles.sidebarItemTextActive
-                ]}>
-                  {section.title}
-                </Text>
-              </Pressable>
-            ))}
-          </ScrollView>
-        </View>
+        {/* Sidebar Navigation - Desktop */}
+        {!isMobile && (
+          <View style={styles.sidebar}>
+            <ScrollView showsVerticalScrollIndicator={false}>
+              {adminSections.map((section) => (
+                <Pressable
+                  key={section.id}
+                  style={[
+                    styles.sidebarItem,
+                    activeSection === section.id && styles.sidebarItemActive
+                  ]}
+                  onPress={() => setActiveSection(section.id)}
+                >
+                  <Ionicons
+                    name={section.icon as any}
+                    size={20}
+                    color={activeSection === section.id ? ds.colors.primary.main : ds.colors.text.secondary}
+                  />
+                  <Text style={[
+                    styles.sidebarItemText,
+                    activeSection === section.id && styles.sidebarItemTextActive
+                  ]}>
+                    {section.title}
+                  </Text>
+                </Pressable>
+              ))}
+            </ScrollView>
+          </View>
+        )}
+
+        {/* Mobile Menu Modal */}
+        {isMobile && (
+          <Modal
+            visible={showMobileMenu}
+            animationType="slide"
+            transparent={true}
+            onRequestClose={() => setShowMobileMenu(false)}
+          >
+            <Pressable style={styles.mobileMenuOverlay} onPress={() => setShowMobileMenu(false)}>
+              <View style={styles.mobileMenuContainer}>
+                <View style={styles.mobileMenuHeader}>
+                  <Text style={styles.mobileMenuTitle}>Admin Menu</Text>
+                  <Pressable onPress={() => setShowMobileMenu(false)}>
+                    <Ionicons name="close" size={28} color={ds.colors.text.primary} />
+                  </Pressable>
+                </View>
+                <ScrollView showsVerticalScrollIndicator={false}>
+                  {adminSections.map((section) => (
+                    <Pressable
+                      key={section.id}
+                      style={[
+                        styles.mobileMenuItem,
+                        activeSection === section.id && styles.mobileMenuItemActive
+                      ]}
+                      onPress={() => {
+                        setActiveSection(section.id)
+                        setShowMobileMenu(false)
+                      }}
+                    >
+                      <Ionicons
+                        name={section.icon as any}
+                        size={20}
+                        color={activeSection === section.id ? ds.colors.primary.main : ds.colors.text.secondary}
+                      />
+                      <Text style={[
+                        styles.mobileMenuItemText,
+                        activeSection === section.id && styles.mobileMenuItemTextActive
+                      ]}>
+                        {section.title}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </ScrollView>
+              </View>
+            </Pressable>
+          </Modal>
+        )}
 
         {/* Main Content Area */}
         <ScrollView style={styles.mainContent} showsVerticalScrollIndicator={false}>
@@ -3172,5 +3232,57 @@ const styles = StyleSheet.create({
     color: ds.colors.text.primary,
     fontFamily: ds.typography.fontFamily.base,
     textAlign: 'center',
+  },
+  hamburgerButton: {
+    padding: ds.spacing[2],
+    marginRight: ds.spacing[3],
+  },
+  mobileMenuOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    justifyContent: 'flex-end',
+  },
+  mobileMenuContainer: {
+    backgroundColor: ds.colors.background.primary,
+    borderTopLeftRadius: 16,
+    borderTopRightRadius: 16,
+    maxHeight: '80%',
+    paddingBottom: ds.spacing[8],
+  },
+  mobileMenuHeader: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    paddingHorizontal: ds.spacing[6],
+    paddingVertical: ds.spacing[4],
+    borderBottomWidth: 1,
+    borderBottomColor: ds.colors.neutral[200],
+  },
+  mobileMenuTitle: {
+    fontSize: ds.typography.fontSize.xl.size,
+    fontWeight: ds.typography.fontWeight.semibold,
+    color: ds.colors.text.primary,
+    fontFamily: ds.typography.fontFamily.heading,
+  },
+  mobileMenuItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingHorizontal: ds.spacing[6],
+    paddingVertical: ds.spacing[4],
+    gap: ds.spacing[3],
+    borderBottomWidth: 1,
+    borderBottomColor: ds.colors.neutral[100],
+  },
+  mobileMenuItemActive: {
+    backgroundColor: ds.colors.primary.lightest,
+  },
+  mobileMenuItemText: {
+    fontSize: ds.typography.fontSize.base.size,
+    color: ds.colors.text.secondary,
+    fontFamily: ds.typography.fontFamily.base,
+  },
+  mobileMenuItemTextActive: {
+    color: ds.colors.primary.main,
+    fontWeight: ds.typography.fontWeight.medium,
   },
 })
