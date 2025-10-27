@@ -90,7 +90,7 @@ export default function HearTheWhy() {
             {/* Three Pillars */}
             <View style={styles.pillarsContainer}>
               <View style={styles.pillarBlue}>
-                <View style={styles.pillarIcon}>
+                <View style={styles.pillarIconBlue}>
                   <Target size={28} color={ds.colors.primary.main} />
                 </View>
                 <Text style={styles.pillarTitle}>Private Space</Text>
@@ -99,7 +99,7 @@ export default function HearTheWhy() {
                 </Text>
               </View>
               <View style={styles.pillarCoral}>
-                <View style={styles.pillarIcon}>
+                <View style={styles.pillarIconCoral}>
                   <Lightbulb size={28} color="#F5A893" />
                 </View>
                 <Text style={styles.pillarTitle}>Gentle Guidance</Text>
@@ -108,7 +108,7 @@ export default function HearTheWhy() {
                 </Text>
               </View>
               <View style={styles.pillarBlue}>
-                <View style={styles.pillarIcon}>
+                <View style={styles.pillarIconBlue}>
                   <Users size={28} color={ds.colors.primary.main} />
                 </View>
                 <Text style={styles.pillarTitle}>Clear Communication</Text>
@@ -334,6 +334,24 @@ const styles = StyleSheet.create({
     height: 48,
     borderRadius: ds.borderRadius.md,
     backgroundColor: 'rgba(255, 255, 255, 0.8)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: ds.spacing[3],
+  },
+  pillarIconBlue: {
+    width: 48,
+    height: 48,
+    borderRadius: ds.borderRadius.md,
+    backgroundColor: 'rgba(94, 195, 234, 0.25)',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: ds.spacing[3],
+  },
+  pillarIconCoral: {
+    width: 48,
+    height: 48,
+    borderRadius: ds.borderRadius.md,
+    backgroundColor: 'rgba(245, 168, 147, 0.25)',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: ds.spacing[3],
