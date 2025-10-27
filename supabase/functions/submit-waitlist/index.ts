@@ -4,6 +4,7 @@ import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
+  'Access-Control-Allow-Methods': 'POST, OPTIONS',
 }
 
 interface WaitlistSubmission {
@@ -30,6 +31,7 @@ Deno.serve(async (req) => {
       throw new Error('RESEND_API_KEY is not configured')
     }
 
+    // Use service role key to bypass RLS - no auth required for public waitlist
     const supabase = createClient(supabaseUrl, supabaseServiceKey)
 
     // Parse request
