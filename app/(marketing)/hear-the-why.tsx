@@ -1,7 +1,7 @@
 import { View, Text, ScrollView, Pressable, StyleSheet, useWindowDimensions, Platform } from 'react-native'
 import { useRouter } from 'expo-router'
 import { WebView } from 'react-native-webview'
-import { Brain, MessageCircle, CheckSquare } from 'lucide-react-native'
+import { Brain, Heart, Shield } from 'lucide-react-native'
 import ds from '../../styles/design-system'
 import AnimatedWaveHero from '../../components/AnimatedWaveHero'
 import NavigationHeader from '../../components/NavigationHeader'
@@ -60,11 +60,13 @@ export default function HearTheWhy() {
           </View>
 
           {/* Section 2: The Truth */}
-          <View style={styles.section}>
-            <View style={styles.sectionIcon}>
-              <MessageCircle size={32} color={ds.colors.primary.main} />
+          <View style={styles.sectionBlue}>
+            <View style={styles.sectionHeader}>
+              <View style={styles.sectionIconBlue}>
+                <Heart size={32} color={ds.colors.primary.main} />
+              </View>
+              <Text style={styles.sectionTitleAligned}>The Truth About Why We React</Text>
             </View>
-            <Text style={styles.sectionTitle}>The Truth About Why We React</Text>
             <Text style={styles.sectionText}>
               You don't get upset in spite of your kids — you react because of them. Fear of
               failing them drives emotion. And when you care deeply, it shows up as stress that
@@ -74,10 +76,12 @@ export default function HearTheWhy() {
 
           {/* Section 3: What Makes BeAligned Different */}
           <View style={styles.section}>
-            <View style={styles.sectionIcon}>
-              <CheckSquare size={32} color={ds.colors.primary.main} />
+            <View style={styles.sectionHeader}>
+              <View style={styles.sectionIconBlue}>
+                <Shield size={32} color={ds.colors.primary.main} />
+              </View>
+              <Text style={styles.sectionTitleAligned}>What Makes BeAligned™ Different</Text>
             </View>
-            <Text style={styles.sectionTitle}>What Makes BeAligned™ Different</Text>
             <Text style={styles.sectionText}>
               Real tools let where we are be discussed (conflict), not between it. BeAligned™
               gives you three things they won't:
@@ -221,6 +225,17 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     elevation: 2,
   },
+  sectionBlue: {
+    marginBottom: ds.spacing[16],
+    backgroundColor: 'rgba(94, 195, 234, 0.08)',
+    borderRadius: ds.borderRadius.xl,
+    padding: ds.spacing[8],
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 2 },
+    shadowOpacity: 0.08,
+    shadowRadius: 8,
+    elevation: 2,
+  },
   sectionHeader: {
     flexDirection: 'row',
     alignItems: 'flex-start',
@@ -241,6 +256,14 @@ const styles = StyleSheet.create({
     height: 56,
     borderRadius: 28,
     backgroundColor: 'rgba(245, 168, 147, 0.15)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  sectionIconBlue: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: 'rgba(94, 195, 234, 0.15)',
     alignItems: 'center',
     justifyContent: 'center',
   },
