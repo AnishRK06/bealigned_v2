@@ -1,7 +1,7 @@
 import { View, Text, ScrollView, Pressable, StyleSheet, useWindowDimensions, Platform } from 'react-native'
 import { useRouter } from 'expo-router'
 import { WebView } from 'react-native-webview'
-import { Lightbulb, MessageCircle, CheckSquare } from 'lucide-react-native'
+import { Brain, MessageCircle, CheckSquare } from 'lucide-react-native'
 import ds from '../../styles/design-system'
 import AnimatedWaveHero from '../../components/AnimatedWaveHero'
 import NavigationHeader from '../../components/NavigationHeader'
@@ -40,10 +40,12 @@ export default function HearTheWhy() {
 
           {/* Section 1: The Challenge */}
           <View style={styles.section}>
-            <View style={styles.sectionIcon}>
-              <Lightbulb size={32} color={ds.colors.primary.main} />
+            <View style={styles.sectionHeader}>
+              <View style={styles.sectionIconCoral}>
+                <Brain size={32} color="#F5A893" />
+              </View>
+              <Text style={styles.sectionTitleAligned}>The Challenge with "Just Behave Better"</Text>
             </View>
-            <Text style={styles.sectionTitle}>The Challenge with "Just Behave Better"</Text>
             <Text style={styles.sectionText}>
               Most programs build shame because they track your mistakes, when you know best
               how to self-advocate with your co-parent. They leave you feeling like you've failed.
@@ -219,6 +221,12 @@ const styles = StyleSheet.create({
     shadowRadius: 8,
     elevation: 2,
   },
+  sectionHeader: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    marginBottom: ds.spacing[4],
+    gap: ds.spacing[4],
+  },
   sectionIcon: {
     width: 56,
     height: 56,
@@ -228,12 +236,28 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     marginBottom: ds.spacing[4],
   },
+  sectionIconCoral: {
+    width: 56,
+    height: 56,
+    borderRadius: 28,
+    backgroundColor: 'rgba(245, 168, 147, 0.15)',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   sectionTitle: {
     fontSize: ds.typography.fontSize['2xl'].size,
     fontWeight: ds.typography.fontWeight.bold,
     color: ds.colors.text.primary,
     marginBottom: ds.spacing[4],
     fontFamily: ds.typography.fontFamily.heading,
+  },
+  sectionTitleAligned: {
+    flex: 1,
+    fontSize: ds.typography.fontSize['2xl'].size,
+    fontWeight: ds.typography.fontWeight.bold,
+    color: ds.colors.text.primary,
+    fontFamily: ds.typography.fontFamily.heading,
+    paddingTop: 2,
   },
   sectionText: {
     fontSize: ds.typography.fontSize.base.size + 1,
