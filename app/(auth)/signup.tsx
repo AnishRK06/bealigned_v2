@@ -149,10 +149,18 @@ export default function SignUp() {
       // Apply alignment code after successful user creation
       if (!error && data?.user && registrationCode && alignmentCodeResult) {
         try {
-          await supabase.rpc('use_alignment_code', {
+          const { error: applyCodeError } = await supabase.rpc('use_alignment_code', {
             p_code: registrationCode,
             p_user_id: data.user.id
           })
+
+          if (applyCodeError) {
+            console.error('Error applying alignment code:', applyCodeError)
+            // If code application fails due to it already being used, still allow signup to proceed
+            if (applyCodeError.code === '409' || applyCodeError.message?.includes('already used')) {
+              console.warn('Alignment code already used, but user account created successfully')
+            }
+          }
 
           // Set approval status if code requires approval
           if (requiresApproval) {
@@ -171,10 +179,19 @@ export default function SignUp() {
 
     if (error) {
       // Check if this is a duplicate email error
-      if (error.message?.includes('already registered') || error.message?.includes('User already exists')) {
+      const errorMessage = error.message?.toLowerCase() || ''
+      if (
+        errorMessage.includes('already registered') ||
+        errorMessage.includes('user already exists') ||
+        errorMessage.includes('already been registered') ||
+        errorMessage.includes('duplicate') ||
+        errorMessage.includes('email already') ||
+        error.status === 409 ||
+        error.code === '23505' // PostgreSQL unique violation
+      ) {
         setMessage({
           type: 'error',
-          text: 'An account with this email already exists. You can sign in or reset your password.',
+          text: 'An account with this email already exists. Please sign in instead, or use the "Forgot Password" link if you need to reset your password.',
           showPasswordReset: true
         })
       } else {
