@@ -616,45 +616,40 @@ export default function Dashboard() {
         <View style={styles.content}>
           <View style={styles.newHeaderSection}>
             <View style={styles.welcomeRow}>
-              <Text style={styles.welcomeText}>👋 Welcome back{firstName ? `, ${firstName}` : ''}</Text>
+              <Text style={[styles.welcomeText, isMobile && styles.welcomeTextMobile]}>👋 Welcome back{firstName ? `, ${firstName}` : ''}</Text>
             </View>
 
             <View style={styles.statsRow}>
-            <View style={styles.targetContainer}>
-              <WaveCircle
-                size={60}
-                color={ds.colors.primary.main}
-                waveColor={`${ds.colors.primary.main}30`}
-                waveCount={3}
-                duration={2500}
-              >
-                <Image
-                  source={require('../../assets/target_ball.png')}
-                  style={styles.statsCircle}
-                  resizeMode="contain"
-                />
-              </WaveCircle>
-              <View style={styles.targetTextContainer}>
-                <Text style={styles.targetLabel}>Last reflection: <Text style={styles.targetValue}>{completedReflections === 0 ? 'None completed' : `${daysSinceLastReflection} ${daysSinceLastReflection === 1 ? 'day' : 'days'} ago`}</Text></Text>
+              <View style={styles.targetContainer}>
+                <WaveCircle
+                  size={60}
+                  color={ds.colors.primary.main}
+                  waveColor={`${ds.colors.primary.main}30`}
+                  waveCount={3}
+                  duration={2500}
+                >
+                  <Image
+                    source={require('../../assets/target_ball.png')}
+                    style={styles.statsCircle}
+                    resizeMode="contain"
+                  />
+                </WaveCircle>
+                <View style={styles.targetTextContainer}>
+                  <Text style={styles.targetLabel}>Last reflection: <Text style={styles.targetValue}>{completedReflections === 0 ? 'None completed' : `${daysSinceLastReflection} ${daysSinceLastReflection === 1 ? 'day' : 'days'} ago`}</Text></Text>
+                </View>
               </View>
-            </View>
-            <View style={styles.statsTextContainer}>
-              <View style={styles.statsNumberContainer}>
-                <Text style={styles.statsNumber}>{completedReflections}</Text>
-                <View style={styles.statsLabelContainer}>
-                  <Text style={styles.statsLabel}>Reflections Completed</Text>
-                  <Text style={styles.statsSubtitle}>
-                    {completedReflections === 0 ? 'No reflections completed yet.' : `You have had ${completedReflections} reflections over the past ${daysSinceRegistration} days`}
-                  </Text>
-                  {daysSinceLastReflection > 0 && (
-                    <Text style={styles.lastReflectionText}>
-                      Last reflection {daysSinceLastReflection} day{daysSinceLastReflection !== 1 ? 's' : ''} ago
+              <View style={styles.statsTextContainer}>
+                <View style={styles.statsNumberContainer}>
+                  <Text style={styles.statsNumber}>{completedReflections}</Text>
+                  <View style={styles.statsLabelContainer}>
+                    <Text style={styles.statsLabel}>Reflections Completed</Text>
+                    <Text style={styles.statsSubtitle}>
+                      {completedReflections === 0 ? 'No reflections completed yet.' : `You have had ${completedReflections} reflections over the past ${daysSinceRegistration} days`}
                     </Text>
-                  )}
+                  </View>
                 </View>
               </View>
             </View>
-          </View>
 
           <Text style={styles.motivationalMessage}>
             Your commitment to pause, reflect, and align is creating lasting change
@@ -854,10 +849,12 @@ export default function Dashboard() {
           {/* Weekly Grounding Section */}
           <View style={styles.sectionCard}>
             <View style={styles.groundingHeader}>
-              <View style={styles.quickAccessIconContainer}>
-                <Ionicons name="leaf" size={24} color={ds.colors.primary.main} />
+              <View style={styles.groundingTitleRow}>
+                <View style={styles.quickAccessIconContainer}>
+                  <Ionicons name="leaf" size={20} color={ds.colors.primary.main} />
+                </View>
+                <Text style={styles.quickAccessCardTitle}>Weekly Grounding</Text>
               </View>
-              <Text style={styles.quickAccessCardTitle}>Weekly Grounding</Text>
               <Text style={styles.quickAccessCardDescription}>Inspiration for your journey</Text>
             </View>
 
@@ -1120,6 +1117,10 @@ const styles = StyleSheet.create({
     color: ds.colors.text.primary,
     fontFamily: ds.typography.fontFamily.base,
     flexShrink: 1,
+    flexWrap: 'nowrap',
+  },
+  welcomeTextMobile: {
+    fontSize: ds.typography.fontSize.lg.size * 1.1,
   },
   statsRow: {
     flexDirection: 'row',
@@ -1135,8 +1136,13 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     marginTop: -ds.spacing[4],
   },
-  targetTextContainer: {
+  lastReflectionRow: {
+    width: '100%',
     marginTop: ds.spacing[2],
+    marginBottom: ds.spacing[2],
+  },
+  targetTextContainer: {
+    marginTop: ds.spacing[6],
     alignItems: 'flex-start',
   },
   targetLabel: {
@@ -1153,7 +1159,7 @@ const styles = StyleSheet.create({
   statsNumberContainer: {
     marginLeft: -ds.spacing[10],
     flexDirection: 'row',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     gap: ds.spacing[6],
     marginTop: ds.spacing[8],
   },
@@ -1541,44 +1547,46 @@ const styles = StyleSheet.create({
 
   // Weekly Grounding - Header
   groundingHeader: {
-    alignItems: 'center',
+    alignItems: 'flex-start',
     marginBottom: ds.spacing[4],
+  },
+  groundingTitleRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: ds.spacing[2],
+    marginBottom: ds.spacing[1],
   },
 
   // Weekly Grounding - Image Design
   groundingImageCard: {
-    alignItems: 'center',
+    alignItems: 'flex-start',
     marginTop: ds.spacing[4],
+    width: '100%',
   },
   groundingImageContainer: {
     width: '100%',
-    alignSelf: 'center',
+    maxWidth: 389,
+    alignSelf: 'flex-start',
     marginBottom: ds.spacing[4],
     borderRadius: ds.borderRadius.xl,
-    backgroundColor: ds.colors.background.primary,
-    ...ds.shadows.xl,
-    // Enhanced soft shadow
+    ...ds.shadows.lg,
     shadowColor: '#000',
     shadowOffset: {
       width: 0,
-      height: 8,
+      height: 4,
     },
-    shadowOpacity: 0.15,
-    shadowRadius: 20,
-    elevation: 12,
-    // Soft border
+    shadowOpacity: 0.1,
+    shadowRadius: 8,
+    elevation: 6,
     borderWidth: 1,
-    borderColor: 'rgba(0, 0, 0, 0.05)',
-    padding: ds.spacing[2],
+    borderColor: 'rgba(0, 0, 0, 0.08)',
     overflow: 'hidden',
   },
   groundingWeeklyImage: {
     width: '100%',
-    aspectRatio: 1, // Perfect square - maintains 1:1 ratio
+    height: 389,
     maxWidth: 389,
-    maxHeight: 389,
-    borderRadius: ds.borderRadius.lg,
-    marginTop: -45, // Move content up 45 pixels (~11.6%)
+    borderRadius: ds.borderRadius.xl,
   },
 
   // Quick Access Section
@@ -1623,12 +1631,12 @@ const styles = StyleSheet.create({
     marginBottom: ds.spacing[3],
   },
   quickAccessCardTitle: {
-    fontSize: ds.typography.fontSize.base.size,
+    fontSize: ds.typography.fontSize.lg.size,
     fontWeight: ds.typography.fontWeight.semibold,
     color: ds.colors.text.primary,
     marginBottom: ds.spacing[2],
     fontFamily: ds.typography.fontFamily.heading,
-    lineHeight: ds.typography.fontSize.base.lineHeight,
+    lineHeight: ds.typography.fontSize.lg.lineHeight,
   },
   quickAccessCardDescription: {
     fontSize: ds.typography.fontSize.sm.size,
