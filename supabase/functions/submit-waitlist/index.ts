@@ -37,6 +37,10 @@ Deno.serve(async (req) => {
     // Parse request
     const submission: WaitlistSubmission = await req.json()
 
+    // Debug logging to track comma truncation issue
+    console.log('Received submission data:', JSON.stringify(submission, null, 2))
+    console.log('City/State field specifically:', submission.cityState)
+
     // Validate required fields
     if (!submission.name || !submission.email || !submission.waitlistType) {
       return new Response(
@@ -59,22 +63,31 @@ Deno.serve(async (req) => {
       )
     }
 
-    // Store in database (using service role, bypasses RLS)
-    const { error: dbError } = await supabase
+    // Store in database (using service role, bypasses RLS) - get the ID
+    const insertData = {
+      name: submission.name,
+      email: submission.email,
+      city_state: submission.cityState || null,
+      hear_about: submission.hearAbout || null,
+      early_access: submission.earlyAccess,
+      waitlist_type: submission.waitlistType,
+    }
+
+    console.log('About to insert into database:', JSON.stringify(insertData, null, 2))
+    console.log('city_state value specifically:', insertData.city_state)
+
+    const { data: insertedData, error: dbError } = await supabase
       .from('waitlist_signups')
-      .insert({
-        name: submission.name,
-        email: submission.email,
-        city_state: submission.cityState || null,
-        hear_about: submission.hearAbout || null,
-        early_access: submission.earlyAccess,
-        waitlist_type: submission.waitlistType,
-      })
+      .insert(insertData)
+      .select('id')
+      .single()
 
     if (dbError) {
       console.error('Database error:', dbError)
-      // Continue even if database insert fails - email is more important
+      throw new Error(`Failed to store waitlist signup: ${dbError.message}`)
     }
+
+    const waitlistId = insertedData.id
 
     // Prepare email content
     const waitlistTypeLabel = submission.waitlistType === 'families' ? 'BeAligned™ Families' : 'BeAligned™ Partners'
@@ -135,10 +148,36 @@ Deno.serve(async (req) => {
     if (!resendResponse.ok) {
       const error = await resendResponse.text()
       console.error('Resend API error:', error)
+
+      // Update database to mark email as failed
+      await supabase
+        .from('waitlist_signups')
+        .update({
+          email_sent: false,
+          email_sent_at: new Date().toISOString(),
+        })
+        .eq('id', waitlistId)
+
       throw new Error(`Failed to send email: ${error}`)
     }
 
     const result = await resendResponse.json()
+
+    // Update database with email tracking information
+    const { error: updateError } = await supabase
+      .from('waitlist_signups')
+      .update({
+        email_sent: true,
+        email_sent_to: trinaEmail,
+        email_sent_at: new Date().toISOString(),
+        email_id: result.id,
+      })
+      .eq('id', waitlistId)
+
+    if (updateError) {
+      console.error('Failed to update email tracking:', updateError)
+      // Don't throw - email was sent successfully, tracking is secondary
+    }
 
     return new Response(
       JSON.stringify({

@@ -67,6 +67,17 @@ export default function JoinWaitlistModal({ visible, onClose, waitlistType }: Jo
       const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL!
       const supabaseAnonKey = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY!
 
+      const submitData = {
+        name: formData.name,
+        email: formData.email,
+        cityState: formData.cityState,
+        hearAbout: formData.hearAbout,
+        earlyAccess: formData.earlyAccess,
+        waitlistType: waitlistType,
+      }
+
+      console.log('Submitting waitlist data:', submitData)
+
       // Submit to edge function using direct fetch
       const response = await fetch(`${supabaseUrl}/functions/v1/submit-waitlist`, {
         method: 'POST',
@@ -75,14 +86,7 @@ export default function JoinWaitlistModal({ visible, onClose, waitlistType }: Jo
           'apikey': supabaseAnonKey,
           'Authorization': `Bearer ${supabaseAnonKey}`,
         },
-        body: JSON.stringify({
-          name: formData.name,
-          email: formData.email,
-          cityState: formData.cityState,
-          hearAbout: formData.hearAbout,
-          earlyAccess: formData.earlyAccess,
-          waitlistType: waitlistType,
-        }),
+        body: JSON.stringify(submitData),
       })
 
       if (!response.ok) {
