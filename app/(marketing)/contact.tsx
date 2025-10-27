@@ -9,6 +9,7 @@ import NavigationHeader from '../../components/NavigationHeader'
 import SEOHead from '../../components/SEOHead'
 import MarketingFooter from '../../components/MarketingFooter'
 import { LinearGradient } from 'expo-linear-gradient'
+import { supabase } from '../../lib/supabase'
 
 export default function Contact() {
   const router = useRouter()
@@ -31,8 +32,31 @@ export default function Contact() {
 
     setIsSubmitting(true)
 
-    // Simulate form submission
-    setTimeout(() => {
+    try {
+      // Save message to database
+      const { data: messageData, error } = await supabase
+        .from('contact_messages')
+        .insert({
+          sender_name: formData.name,
+          sender_email: formData.email,
+          message: formData.message,
+          recipient_user_id: '5362c503-1791-4c9a-94eb-f800e4ae5a6c' // Trina's user ID
+        })
+        .select()
+        .single()
+
+      if (error) throw error
+
+      // Send email notifications
+      try {
+        await supabase.functions.invoke('send-message-notification', {
+          body: { record: messageData }
+        })
+      } catch (emailError) {
+        console.error('Email notification error:', emailError)
+        // Don't fail the whole operation if email fails
+      }
+
       setIsSubmitting(false)
       setShowContactForm(false)
       Alert.alert(
@@ -47,7 +71,14 @@ export default function Contact() {
           }
         ]
       )
-    }, 1500)
+    } catch (error) {
+      console.error('Error sending message:', error)
+      setIsSubmitting(false)
+      Alert.alert(
+        'Error',
+        'Failed to send message. Please try again or email trina@thelayneproject.com directly.'
+      )
+    }
   }
 
   return (
