@@ -127,7 +127,7 @@ export default function HearTheWhy() {
           <View style={styles.biggerWhySection}>
             <Text style={styles.biggerWhyTitle}>The Bigger Why</Text>
             <Text style={styles.biggerWhyText}>
-              Because safeguarding childhoods — one message at a time — matters.
+              This is about safeguarding childhoods - one message at a time
             </Text>
           </View>
 
