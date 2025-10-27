@@ -130,29 +130,31 @@ export default function LegalAcknowledgmentModal({ visible, onComplete, userId }
         Please confirm that you have read and agree to the following documents:
       </Text>
 
-      <TouchableOpacity
-        style={styles.checkboxContainer}
-        onPress={() => setTermsAcknowledged(!termsAcknowledged)}
-      >
-        <View style={[styles.checkbox, termsAcknowledged && styles.checkedCheckbox]}>
-          {termsAcknowledged && <Text style={styles.checkmark}>✓</Text>}
-        </View>
-        <Text style={styles.checkboxLabel}>
-          I have read and agree to the Terms and Conditions
-        </Text>
-      </TouchableOpacity>
+      <View style={styles.checkboxesWrapper}>
+        <TouchableOpacity
+          style={styles.checkboxContainer}
+          onPress={() => setTermsAcknowledged(!termsAcknowledged)}
+        >
+          <View style={[styles.checkbox, termsAcknowledged && styles.checkedCheckbox]}>
+            {termsAcknowledged && <Text style={styles.checkmark}>✓</Text>}
+          </View>
+          <Text style={styles.checkboxLabel}>
+            I have read and agree to the Terms and Conditions
+          </Text>
+        </TouchableOpacity>
 
-      <TouchableOpacity
-        style={styles.checkboxContainer}
-        onPress={() => setPrivacyAcknowledged(!privacyAcknowledged)}
-      >
-        <View style={[styles.checkbox, privacyAcknowledged && styles.checkedCheckbox]}>
-          {privacyAcknowledged && <Text style={styles.checkmark}>✓</Text>}
-        </View>
-        <Text style={styles.checkboxLabel}>
-          I have read and agree to the Privacy Policy
-        </Text>
-      </TouchableOpacity>
+        <TouchableOpacity
+          style={styles.checkboxContainer}
+          onPress={() => setPrivacyAcknowledged(!privacyAcknowledged)}
+        >
+          <View style={[styles.checkbox, privacyAcknowledged && styles.checkedCheckbox]}>
+            {privacyAcknowledged && <Text style={styles.checkmark}>✓</Text>}
+          </View>
+          <Text style={styles.checkboxLabel}>
+            I have read and agree to the Privacy Policy
+          </Text>
+        </TouchableOpacity>
+      </View>
 
       <Text style={styles.disclaimerText}>
         By proceeding, you acknowledge that you have read, understood, and agree to be bound by these legal documents.
@@ -330,11 +332,16 @@ const styles = {
     marginBottom: 32,
     lineHeight: 24,
   },
+  checkboxesWrapper: {
+    alignSelf: 'center' as const,
+    alignItems: 'flex-start' as const,
+    width: '100%' as const,
+    maxWidth: 600,
+  },
   checkboxContainer: {
     flexDirection: 'row' as const,
     alignItems: 'center' as const,
     marginBottom: 20,
-    paddingHorizontal: 16,
   },
   checkbox: {
     width: 20,
