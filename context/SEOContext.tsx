@@ -9,6 +9,9 @@ interface SEOData {
   ourStoryTitle: string
   ourStoryDescription: string
   ourStoryKeywords: string
+  hearTheWhyTitle: string
+  hearTheWhyDescription: string
+  hearTheWhyKeywords: string
   faqTitle: string
   faqDescription: string
   faqKeywords: string
@@ -64,6 +67,9 @@ const defaultSEOData: SEOData = {
   ourStoryTitle: 'Our Story - BeAligned™ Co-Parenting Platform',
   ourStoryDescription: 'Discover how BeAligned™ was created to help co-parents move from adversaries to allies around shared purpose - safeguarding their children\'s well-being through structured reflection.',
   ourStoryKeywords: 'BeAligned story, co-parenting mission, family conflict resolution, child-centered parenting, communication framework',
+  hearTheWhyTitle: 'Why BeAligned™ - When "Just Behave Better" Isn\'t Enough',
+  hearTheWhyDescription: 'Discover why BeAligned™ partners with human nature instead of fighting it. Learn how pause space, gentle guidance, and clear communication help safeguard childhoods one message at a time.',
+  hearTheWhyKeywords: 'why BeAligned, co-parenting emotions, parenting reflection, child-centered communication, parenting stress, conflict transformation, safeguarding childhoods',
   faqTitle: 'FAQ - BeAligned™ Co-Parenting Support',
   faqDescription: 'Get answers to frequently asked questions about BeAligned™\'s 7-step reflection process, co-parenting communication tools, and child-centered conflict resolution.',
   faqKeywords: 'co-parenting FAQ, BeAligned help, parenting communication questions, child-centered solutions, divorce support',
@@ -137,6 +143,11 @@ export function SEOProvider({ children }: { children: React.ReactNode }) {
         title: seoData.ourStoryTitle,
         description: seoData.ourStoryDescription,
         keywords: seoData.ourStoryKeywords
+      },
+      'hear-the-why': {
+        title: seoData.hearTheWhyTitle,
+        description: seoData.hearTheWhyDescription,
+        keywords: seoData.hearTheWhyKeywords
       },
       'faq': {
         title: seoData.faqTitle,

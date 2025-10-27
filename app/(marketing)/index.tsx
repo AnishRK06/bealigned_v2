@@ -127,7 +127,7 @@ export default function LandingPage() {
 
             <Pressable
               style={[styles.secondaryButton, isMobile && styles.buttonMobile]}
-              onPress={() => router.push('/(marketing)/our-story')}
+              onPress={() => router.push('/(marketing)/hear-the-why')}
             >
               <Text style={styles.secondaryButtonText}>Hear the Why</Text>
             </Pressable>
