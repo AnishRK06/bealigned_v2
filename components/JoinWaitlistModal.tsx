@@ -355,6 +355,10 @@ const styles = StyleSheet.create({
   picker: {
     fontSize: ds.typography.fontSize.base.size,
     color: ds.colors.text.primary,
+    backgroundColor: ds.colors.neutral[50],
+    paddingHorizontal: ds.spacing[4],
+    paddingVertical: ds.spacing[3],
+    fontFamily: ds.typography.fontFamily.base,
   },
   earlyAccessContainer: {
     backgroundColor: ds.colors.neutral[50],
