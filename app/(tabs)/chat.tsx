@@ -1134,9 +1134,11 @@ export default function Chat() {
       <View style={[styles.reflectionHeader, !isTablet && styles.mobileReflectionHeader]}>
         <View style={styles.reflectionHeaderContent}>
           <View style={styles.titleRow}>
-            <Text style={[styles.reflectionTitle, !isTablet && styles.mobileReflectionTitle]}>
-              {session && messages.length > 1 ? '💭 Continue Reflection' : '✨ Start New Reflection'}
-            </Text>
+            {isTablet && (
+              <Text style={[styles.reflectionTitle, !isTablet && styles.mobileReflectionTitle]}>
+                {session && messages.length > 1 ? '💭 Continue Reflection' : '✨ Start New Reflection'}
+              </Text>
+            )}
             {session && session.id && isActualAdmin && adminViewEnabled && (
               <Text style={styles.sessionIdDisplay}>
                 Session ID: {session.id.slice(-8)}

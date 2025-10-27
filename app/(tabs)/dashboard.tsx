@@ -1,5 +1,5 @@
 import React, { useEffect, useState, useRef } from 'react'
-import { View, Text, ScrollView, Pressable, StyleSheet, Platform, Share, Image, Modal, Alert, TextInput, TouchableOpacity, Linking } from 'react-native'
+import { View, Text, ScrollView, Pressable, StyleSheet, Platform, Share, Image, Modal, Alert, TextInput, TouchableOpacity, Linking, useWindowDimensions } from 'react-native'
 import * as Sharing from 'expo-sharing'
 import * as FileSystem from 'expo-file-system'
 import { Asset } from 'expo-asset'
@@ -48,6 +48,8 @@ export default function Dashboard() {
   const router = useRouter()
   const params = useLocalSearchParams()
   const scrollViewRef = useRef<ScrollView>(null)
+  const { width } = useWindowDimensions()
+  const isMobile = width < 768
   const [session, setSession] = useState<Session | null>(null)
   const [firstName, setFirstName] = useState('')
   const [isAdmin, setIsAdmin] = useState(false)
@@ -730,7 +732,7 @@ export default function Dashboard() {
             </Text>
             <Text style={styles.actionSubtitle}>Transform today's challenges into tomorrow's wisdom</Text>
 
-            <View style={styles.actionButtons}>
+            <View style={[styles.actionButtons, isMobile && styles.actionButtonsMobile]}>
               <Pressable
                 style={[styles.actionButton, styles.primaryButton]}
                 onPress={() => router.push('/(tabs)/chat')}
@@ -1255,6 +1257,10 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     alignItems: 'center',
   },
+  actionButtonsMobile: {
+    flexDirection: 'column',
+    width: '100%',
+  },
   actionButton: {
     flexDirection: 'row',
     alignItems: 'center',
@@ -1333,6 +1339,7 @@ const styles = StyleSheet.create({
     fontSize: ds.typography.fontSize.sm.size,
     color: ds.colors.text.secondary,
     fontFamily: ds.typography.fontFamily.base,
+    flexShrink: 1,
   },
   sectionAction: {
     flexDirection: 'row',
@@ -1377,7 +1384,6 @@ const styles = StyleSheet.create({
     borderRadius: ds.borderRadius.lg,
     padding: ds.spacing[4],
     marginVertical: ds.spacing[4],
-    marginHorizontal: ds.spacing[4], // Reduced from 32 for mobile responsiveness
     borderWidth: 1,
     borderColor: '#bfdbfe',
   },
@@ -1394,7 +1400,6 @@ const styles = StyleSheet.create({
     color: ds.colors.text.secondary,
     lineHeight: ds.typography.fontSize.base.lineHeight,
     marginBottom: ds.spacing[3],
-    marginHorizontal: ds.spacing[4],
     fontFamily: ds.typography.fontFamily.base,
     flexShrink: 1,
   },
@@ -1546,9 +1551,8 @@ const styles = StyleSheet.create({
     marginTop: ds.spacing[4],
   },
   groundingImageContainer: {
+    width: '100%',
     alignSelf: 'center',
-    alignItems: 'center',
-    justifyContent: 'center',
     marginBottom: ds.spacing[4],
     borderRadius: ds.borderRadius.xl,
     backgroundColor: ds.colors.background.primary,
@@ -1566,12 +1570,14 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: 'rgba(0, 0, 0, 0.05)',
     padding: ds.spacing[2],
+    overflow: 'hidden',
   },
   groundingWeeklyImage: {
-    width: 389,
-    height: 389, // Perfect square
+    width: '100%',
+    aspectRatio: 1, // Perfect square - maintains 1:1 ratio
+    maxWidth: 389,
+    maxHeight: 389,
     borderRadius: ds.borderRadius.lg,
-    alignSelf: 'center',
     marginTop: -45, // Move content up 45 pixels (~11.6%)
   },
 

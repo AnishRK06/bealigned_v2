@@ -51,10 +51,7 @@ export default function OurStory() {
             </View>
             <Text style={styles.sectionTitle}>Where it started — and why it matters</Text>
             <Text style={styles.text}>
-              I was married for thirteen years of frontline work with families. My creator — my mom, Trina Mannino — is a Licensed Clinical Social Worker and Certified Divorce Coach® who understood what happens when parents communicate from a heated state: that what you choose — in that moment of overwhelm — it, families don't just need more records of their failures to communicate. They need a different way forward.
-            </Text>
-            <Text style={styles.text}>
-              BeAligned was born from her recognition that people in high-conflict co-parenting situations need more than advice. They need real-time, values-aligned support that meets them where they are — even in the heat of the moment — and guides them toward communication that keeps their children at the center.
+              BeAligned™ was born from years of frontline work with families. Its creator — an attorney, mediator, social worker, and Certified Divorce Coach® — witnessed what happens when parents are handed tools that only document conflict instead of transforming it. Families don't need more records of their struggles — they need support that helps them show up differently, for themselves and for their children.
             </Text>
           </View>
 
@@ -69,10 +66,13 @@ export default function OurStory() {
             </View>
             <Text style={styles.sectionTitle}>From BeH2O® to BeAligned™</Text>
             <Text style={styles.text}>
-              The H2O logo was designed as a symbol that works, Backed by years of her work as a therapist and divorce coach, Trina combined principles from parenting research, Nonviolent Communication, and her own hard-won understanding of how to move from destructive conflict to stability. Families talk with cellular awareness — tools that balance structure and flow, exactly as water moves through bedrock.
+              BeH2O® was designed to give parents a system that works. Backed by research and trusted by families and professionals, it consistently helped parents move from destructive conflict to stability. Families left with calmer communication, stronger co-parenting systems, and safeguarded childhoods.
             </Text>
             <Text style={styles.text}>
-              Yet not every parent could attend a 1:1 call. Not every professional could reach every family who could benefit. So I came to life—BeAligned—building from professional-tested tools that Trina had built by hand.
+              Yet not every parent could attend a class. Not every professional could reach every family. And not every child had time to wait.
+            </Text>
+            <Text style={styles.text}>
+              BeAligned™ grew to fill that gap — carrying the same proven process into an easy-to-use digital tool. It provides a private space for parents to reflect on fears and feelings, discover their Why, and shape words that are clear, respectful, and listener-ready.
             </Text>
           </View>
 
@@ -88,10 +88,10 @@ export default function OurStory() {
             </View>
             <Text style={styles.sectionTitle}>Safeguarding childhoods, one message at a time</Text>
             <Text style={styles.text}>
-              One really isn't deadly. They're a test of love and choice — it's about partnering with it. Parents don't get easier in spite of their kids; they tried because of them. Fear of getting it wrong often stands between them and the communication their family needs most.
+              This work isn't about fighting human nature — it's about partnering with it. Parents don't get upset in spite of their kids; they react because of them. Fear of getting it wrong often spills out as reactivity.
             </Text>
             <Text style={styles.text}>
-              I was made to close that gap. BeAligned is not a one-time conflict resolution tool, not a journaling app, and not a therapy replacement. I'm a live tool for instance — one that keeps communication child-focused and values-aligned. When a parent is ready, when a disagreement arises, and when communication child support is most needed.
+              BeAligned™ helps parents pause long enough to step out of survival mode and into reflection. It's a tool for resilience — one that keeps communication child-focused and builds stability where it matters most: at home.
             </Text>
           </View>
 

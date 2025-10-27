@@ -222,13 +222,6 @@ export default function UserMenu({ user }: UserMenuProps) {
                   <Text style={styles.userName}>{getDisplayName()}</Text>
                   <Text style={styles.userEmail}>{user?.email}</Text>
                   <View style={styles.badgeContainer}>
-                    {/* Chat Version Badge - shown only for admins */}
-                    {isAdmin && (
-                      <View style={styles.versionBadge}>
-                        <Ionicons name="chatbubbles" size={12} color={ds.colors.text.secondary} />
-                        <Text style={styles.versionText}>Chat v{profile?.active_chat_version || 3}</Text>
-                      </View>
-                    )}
                     {/* Admin Badge - shown only for admins */}
                     {isAdmin && (
                       <View style={styles.roleBadge}>
