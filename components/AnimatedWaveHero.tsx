@@ -29,10 +29,10 @@ export default function AnimatedWaveHero({
         />
         {sunriseEffect && (
           <LinearGradient
-            colors={['rgba(245, 168, 147, 0.5)', 'rgba(255, 200, 100, 0.35)', 'rgba(255, 220, 120, 0.2)', 'transparent']}
+            colors={['rgba(220, 60, 60, 0.6)', 'rgba(240, 100, 80, 0.5)', 'rgba(255, 140, 100, 0.35)', 'transparent']}
             style={StyleSheet.absoluteFill}
             start={{ x: 0, y: 0 }}
-            end={{ x: 0.6, y: 0.6 }}
+            end={{ x: 0.55, y: 0.45 }}
           />
         )}
         <View style={styles.content}>
@@ -58,7 +58,7 @@ export default function AnimatedWaveHero({
         }}
       />
 
-      {/* Sunrise effect - amber glow from top left */}
+      {/* Sunrise effect - red glow concentrated at top, fading left to right */}
       {sunriseEffect && (
         <div
           style={{
@@ -67,7 +67,7 @@ export default function AnimatedWaveHero({
             left: 0,
             right: 0,
             bottom: 0,
-            background: 'radial-gradient(circle at top left, rgba(245, 168, 147, 0.5) 0%, rgba(255, 200, 100, 0.35) 15%, rgba(255, 220, 120, 0.2) 25%, transparent 45%)',
+            background: 'radial-gradient(ellipse 100% 40% at 0% 0%, rgba(220, 60, 60, 0.6) 0%, rgba(240, 100, 80, 0.5) 20%, rgba(255, 140, 100, 0.35) 35%, transparent 55%)',
             zIndex: 0,
           }}
         />
