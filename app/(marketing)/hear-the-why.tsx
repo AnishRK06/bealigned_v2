@@ -245,7 +245,7 @@ const styles = StyleSheet.create({
   sectionIcon: {
     width: 56,
     height: 56,
-    borderRadius: 28,
+    borderRadius: ds.borderRadius.md,
     backgroundColor: ds.colors.primary.lightest,
     alignItems: 'center',
     justifyContent: 'center',
@@ -254,7 +254,7 @@ const styles = StyleSheet.create({
   sectionIconCoral: {
     width: 56,
     height: 56,
-    borderRadius: 28,
+    borderRadius: ds.borderRadius.md,
     backgroundColor: 'rgba(245, 168, 147, 0.15)',
     alignItems: 'center',
     justifyContent: 'center',
@@ -262,7 +262,7 @@ const styles = StyleSheet.create({
   sectionIconBlue: {
     width: 56,
     height: 56,
-    borderRadius: 28,
+    borderRadius: ds.borderRadius.md,
     backgroundColor: 'rgba(94, 195, 234, 0.15)',
     alignItems: 'center',
     justifyContent: 'center',
