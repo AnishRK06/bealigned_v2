@@ -66,21 +66,31 @@ export default function ReflectionDetailModal({ visible, reflectionId, onClose }
 
     setLoading(true)
     try {
-      // Load reflection session with user info
+      // Load reflection session
       const { data: sessionData, error: sessionError } = await supabase
         .from('reflection_sessions')
-        .select(`
-          *,
-          profiles:owner_id (
-            first_name,
-            last_name,
-            email
-          )
-        `)
+        .select('*')
         .eq('id', reflectionId)
         .single()
 
       if (sessionError) throw sessionError
+
+      // Load profile separately
+      const { data: profileData, error: profileError } = await supabase
+        .from('profiles')
+        .select('first_name, last_name, email')
+        .eq('id', sessionData.owner_id)
+        .single()
+
+      if (profileError) {
+        console.error('Error loading profile:', profileError)
+      }
+
+      // Add profile to session data
+      const sessionWithProfile = {
+        ...sessionData,
+        profiles: profileData || null
+      }
 
       // Load messages
       const { data: messagesData, error: messagesError } = await supabase
@@ -138,11 +148,11 @@ export default function ReflectionDetailModal({ visible, reflectionId, onClose }
       }
 
       // Check for abandonment
-      const duration = sessionData.completed_at
-        ? (new Date(sessionData.completed_at).getTime() - new Date(sessionData.created_at).getTime()) / 1000 / 60
-        : (new Date().getTime() - new Date(sessionData.created_at).getTime()) / 1000 / 60
+      const duration = sessionWithProfile.completed_at
+        ? (new Date(sessionWithProfile.completed_at).getTime() - new Date(sessionWithProfile.created_at).getTime()) / 1000 / 60
+        : (new Date().getTime() - new Date(sessionWithProfile.created_at).getTime()) / 1000 / 60
 
-      if (sessionData.status !== 'completed' && duration < 5) {
+      if (sessionWithProfile.status !== 'completed' && duration < 5) {
         detectedFlags.push('⚪ Abandoned Early (<5 min)')
       }
 
@@ -151,15 +161,15 @@ export default function ReflectionDetailModal({ visible, reflectionId, onClose }
       const endPhase = tracesData && tracesData.length > 0 ? tracesData[tracesData.length - 1].phase : 'Unknown'
 
       const reflectionDetail: ReflectionDetail = {
-        id: sessionData.id,
-        title: sessionData.title || 'Untitled Reflection',
-        status: sessionData.status,
-        created_at: sessionData.created_at,
-        completed_at: sessionData.completed_at,
-        current_step: sessionData.current_step,
-        owner_id: sessionData.owner_id,
-        user_email: sessionData.profiles?.email || 'Unknown',
-        user_name: `${sessionData.profiles?.first_name || ''} ${sessionData.profiles?.last_name || ''}`.trim() || 'Unknown User',
+        id: sessionWithProfile.id,
+        title: sessionWithProfile.title || 'Untitled Reflection',
+        status: sessionWithProfile.status,
+        created_at: sessionWithProfile.created_at,
+        completed_at: sessionWithProfile.completed_at,
+        current_step: sessionWithProfile.current_step,
+        owner_id: sessionWithProfile.owner_id,
+        user_email: sessionWithProfile.profiles?.email || 'Unknown',
+        user_name: `${sessionWithProfile.profiles?.first_name || ''} ${sessionWithProfile.profiles?.last_name || ''}`.trim() || 'Unknown User',
         duration_minutes: Math.round(duration),
         message_count: messagesData?.length || 0,
         has_deep_think: deepThinkData && deepThinkData.length > 0,
