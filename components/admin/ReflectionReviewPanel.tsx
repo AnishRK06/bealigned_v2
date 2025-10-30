@@ -66,33 +66,43 @@ export default function ReflectionReviewPanel() {
       const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate())
       const weekStart = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000)
 
-      // Load all sessions with user info
+      // Load all sessions
       const { data: sessionsData, error: sessionsError } = await supabase
         .from('reflection_sessions')
-        .select(`
-          id,
-          status,
-          created_at,
-          completed_at,
-          owner_id,
-          profiles:owner_id (
-            first_name,
-            last_name,
-            email
-          )
-        `)
+        .select('id, status, created_at, completed_at, owner_id')
         .order('created_at', { ascending: false })
         .limit(100)
 
       if (sessionsError) {
         console.error('Error loading sessions:', sessionsError)
+        console.error('Error details:', JSON.stringify(sessionsError, null, 2))
         throw sessionsError
       }
 
       console.log('Loaded sessions:', sessionsData?.length || 0)
 
+      // Load user profiles separately
+      const ownerIds = [...new Set(sessionsData.map(s => s.owner_id))]
+      const { data: profilesData, error: profilesError } = await supabase
+        .from('profiles')
+        .select('id, first_name, last_name, email')
+        .in('id', ownerIds)
+
+      if (profilesError) {
+        console.error('Error loading profiles:', profilesError)
+      }
+
+      // Create a map of profiles for quick lookup
+      const profilesMap = new Map(profilesData?.map(p => [p.id, p]) || [])
+
+      // Add profile data to sessions
+      const sessionsWithProfiles = sessionsData.map(session => ({
+        ...session,
+        profiles: profilesMap.get(session.owner_id) || null
+      }))
+
       // Handle empty data
-      if (!sessionsData || sessionsData.length === 0) {
+      if (!sessionsWithProfiles || sessionsWithProfiles.length === 0) {
         console.log('No sessions found in database')
         setStats({
           today: 0,
@@ -110,7 +120,7 @@ export default function ReflectionReviewPanel() {
       }
 
       // Load conversation traces for phase info
-      const sessionIds = sessionsData.map(s => s.id)
+      const sessionIds = sessionsWithProfiles.map(s => s.id)
       const { data: tracesData } = await supabase
         .from('conversation_traces')
         .select('session_id, phase, reprompt_count, created_at')
@@ -126,7 +136,7 @@ export default function ReflectionReviewPanel() {
       const deepThinkSessions = new Set(deepThinkData?.map(d => d.session_id) || [])
 
       // Process reflections
-      const processedReflections: ReflectionListItem[] = sessionsData.map(session => {
+      const processedReflections: ReflectionListItem[] = sessionsWithProfiles.map(session => {
         const sessionTraces = tracesData?.filter(t => t.session_id === session.id) || []
         const startPhase = sessionTraces.length > 0 ? sessionTraces[0].phase : 'Unknown'
         const endPhase = sessionTraces.length > 0 ? sessionTraces[sessionTraces.length - 1].phase : 'Unknown'
@@ -296,9 +306,9 @@ export default function ReflectionReviewPanel() {
     <View style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
-        <View style={styles.headerLeft}>
-          <Ionicons name="analytics-outline" size={24} color={ds.colors.primary.main} />
-          <Text style={styles.headerTitle}>Reflection Review</Text>
+        <View style={styles.headerTextContainer}>
+          <Text style={styles.title}>Reflection Review</Text>
+          <Text style={styles.subtitle}>Monitor reflection quality, detect issues, and track user engagement patterns</Text>
         </View>
         <Pressable style={styles.refreshButton} onPress={loadReflectionData}>
           <Ionicons name="refresh" size={20} color={ds.colors.primary.main} />
@@ -495,19 +505,24 @@ const styles = StyleSheet.create({
   header: {
     flexDirection: 'row',
     justifyContent: 'space-between',
-    alignItems: 'center',
+    alignItems: 'flex-start',
     marginBottom: ds.spacing[6],
   },
-  headerLeft: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: ds.spacing[3],
+  headerTextContainer: {
+    flex: 1,
+    marginRight: ds.spacing[4],
   },
-  headerTitle: {
-    fontSize: ds.typography.fontSize['2xl'].size,
+  title: {
+    fontSize: ds.typography.fontSize['3xl'].size,
     fontWeight: ds.typography.fontWeight.bold,
     color: ds.colors.text.primary,
     fontFamily: ds.typography.fontFamily.heading,
+  },
+  subtitle: {
+    fontSize: ds.typography.fontSize.base.size,
+    color: ds.colors.text.secondary,
+    fontFamily: ds.typography.fontFamily.base,
+    marginTop: ds.spacing[1],
   },
   refreshButton: {
     flexDirection: 'row',
