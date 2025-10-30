@@ -490,6 +490,7 @@ export default function ReflectionReviewPanel() {
 const styles = StyleSheet.create({
   container: {
     flex: 1,
+    padding: ds.spacing[6],
   },
   header: {
     flexDirection: 'row',
