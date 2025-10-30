@@ -27,6 +27,7 @@ import CommunityManager from '../../components/admin/CommunityManager'
 import AlignmentCodesPanel from '../../components/admin/AlignmentCodesPanel'
 import FAQManager from '../../components/admin/FAQManager'
 import DeepThinkQueue from '../../components/admin/DeepThinkQueue'
+import ReflectionReviewPanel from '../../components/admin/ReflectionReviewPanel'
 import WaveCircle from '../../components/WaveCircle'
 import PulsatingHighlight from '../../components/PulsatingHighlight'
 import RippleBackground from '../../components/RippleBackground'
@@ -37,7 +38,7 @@ export default function AdminPanel() {
   const { width } = useWindowDimensions()
   const isMobile = width < 1024
   const { seoData: contextSeoData, updateSEOData } = useSEO()
-  const [activeSection, setActiveSection] = useState('alignment-codes')
+  const [activeSection, setActiveSection] = useState('reflection-review')
   const [localSeoData, setLocalSeoData] = useState(contextSeoData)
   const [saveMessage, setSaveMessage] = useState<{ type: 'success' | 'error', text: string } | null>(null)
   const [showMobileMenu, setShowMobileMenu] = useState(false)
@@ -108,6 +109,7 @@ export default function AdminPanel() {
   const [loadingPosts, setLoadingPosts] = useState(false)
 
   const adminSections = [
+    { id: 'reflection-review', title: 'Reflection Review', icon: 'analytics-outline' },
     { id: 'alignment-codes', title: 'Alignment Codes', icon: 'key-outline' },
     { id: 'deep-think', title: 'Deep Think Queue', icon: 'bulb-outline' },
     { id: 'seo', title: 'SEO Management', icon: 'search-outline' },
@@ -2134,8 +2136,11 @@ export default function AdminPanel() {
 
   const renderDeepThinkSection = () => <DeepThinkQueue />
 
+  const renderReflectionReviewSection = () => <ReflectionReviewPanel />
+
   const renderActiveSection = () => {
     switch (activeSection) {
+      case 'reflection-review': return renderReflectionReviewSection()
       case 'alignment-codes': return renderAlignmentCodesSection()
       case 'deep-think': return renderDeepThinkSection()
       case 'seo': return renderSeoSection()
@@ -2148,7 +2153,7 @@ export default function AdminPanel() {
       case 'users': return renderUsersSection()
       case 'faq': return renderFaqSection()
       case 'assets': return renderAssetsSection()
-      default: return renderSeoSection()
+      default: return renderReflectionReviewSection()
     }
   }
 

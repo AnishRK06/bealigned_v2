@@ -9,6 +9,8 @@ import { SEOProvider } from '../context/SEOContext'
 import { AdminProvider } from '../contexts/AdminContext'
 import LegalAcknowledgmentModal from '../components/LegalAcknowledgmentModal'
 import AppTourModal from '../components/AppTourModal'
+import SessionTimeoutModal from '../components/SessionTimeoutModal'
+import { useSessionTimeout } from '../hooks/useSessionTimeout'
 import debug from '../lib/debugLogger'
 
 export default function RootLayout() {
@@ -24,6 +26,16 @@ export default function RootLayout() {
   const [approvalStatus, setApprovalStatus] = useState<string | null>(null)
   const router = useRouter()
   const segments = useSegments()
+
+  // Session timeout hook
+  const {
+    showWarning: showTimeoutWarning,
+    remainingSeconds,
+    extendSession,
+    handleLogout: handleTimeoutLogout,
+    startTracking,
+    stopTracking,
+  } = useSessionTimeout()
 
   // Load Nunito font for web and detect proxy context
   useEffect(() => {
@@ -115,6 +127,15 @@ export default function RootLayout() {
       authListener.subscription.unsubscribe()
     }
   }, [])
+
+  // Start/stop session timeout tracking based on auth state
+  useEffect(() => {
+    if (session) {
+      startTracking()
+    } else {
+      stopTracking()
+    }
+  }, [session, startTracking, stopTracking])
 
   useEffect(() => {
     if (isLoading) return
@@ -209,6 +230,12 @@ export default function RootLayout() {
                 visible={showTourModal}
                 onComplete={handleTourComplete}
                 userId={session.user.id}
+              />
+              <SessionTimeoutModal
+                visible={showTimeoutWarning}
+                remainingSeconds={remainingSeconds}
+                onExtendSession={extendSession}
+                onLogout={handleTimeoutLogout}
               />
             </>
           )}
