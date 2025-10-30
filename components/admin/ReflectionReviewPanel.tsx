@@ -84,7 +84,30 @@ export default function ReflectionReviewPanel() {
         .order('created_at', { ascending: false })
         .limit(100)
 
-      if (sessionsError) throw sessionsError
+      if (sessionsError) {
+        console.error('Error loading sessions:', sessionsError)
+        throw sessionsError
+      }
+
+      console.log('Loaded sessions:', sessionsData?.length || 0)
+
+      // Handle empty data
+      if (!sessionsData || sessionsData.length === 0) {
+        console.log('No sessions found in database')
+        setStats({
+          today: 0,
+          thisWeek: 0,
+          avgDuration: 0,
+          completionRate: 0,
+          deepThinkCount: 0,
+          loopCount: 0,
+          stuckCount: 0,
+          abandonedCount: 0,
+        })
+        setReflections([])
+        setLoading(false)
+        return
+      }
 
       // Load conversation traces for phase info
       const sessionIds = sessionsData.map(s => s.id)
@@ -182,6 +205,8 @@ export default function ReflectionReviewPanel() {
 
       setStats(newStats)
       setReflections(processedReflections)
+      console.log('Processed reflections:', processedReflections.length)
+      console.log('Stats:', newStats)
     } catch (error) {
       console.error('Error loading reflection data:', error)
     } finally {
@@ -310,27 +335,35 @@ export default function ReflectionReviewPanel() {
 
           {/* Alerts & Flags */}
           <View style={styles.alertsContainer}>
-            <Text style={styles.sectionTitle}>🚨 Alerts & Flags</Text>
+            <Text style={styles.sectionTitle}>Alerts & Flags</Text>
             <View style={styles.alertsGrid}>
               <View style={styles.alertCard}>
-                <Text style={styles.alertIcon}>🔴</Text>
+                <View style={styles.alertIconContainer}>
+                  <Ionicons name="alert-circle" size={24} color="#EF4444" />
+                </View>
                 <Text style={styles.alertCount}>{stats.deepThinkCount}</Text>
-                <Text style={styles.alertLabel}>Deep Think</Text>
+                <Text style={styles.alertLabel}>Deep Think Triggers</Text>
               </View>
               <View style={styles.alertCard}>
-                <Text style={styles.alertIcon}>🟡</Text>
+                <View style={styles.alertIconContainer}>
+                  <Ionicons name="repeat" size={24} color="#F59E0B" />
+                </View>
                 <Text style={styles.alertCount}>{stats.loopCount}</Text>
-                <Text style={styles.alertLabel}>Loop</Text>
+                <Text style={styles.alertLabel}>Loop Detections</Text>
               </View>
               <View style={styles.alertCard}>
-                <Text style={styles.alertIcon}>🟠</Text>
+                <View style={styles.alertIconContainer}>
+                  <Ionicons name="pause-circle" size={24} color="#F97316" />
+                </View>
                 <Text style={styles.alertCount}>{stats.stuckCount}</Text>
-                <Text style={styles.alertLabel}>Stuck</Text>
+                <Text style={styles.alertLabel}>Phase Stuck</Text>
               </View>
               <View style={styles.alertCard}>
-                <Text style={styles.alertIcon}>⚪</Text>
+                <View style={styles.alertIconContainer}>
+                  <Ionicons name="close-circle" size={24} color="#9CA3AF" />
+                </View>
                 <Text style={styles.alertCount}>{stats.abandonedCount}</Text>
-                <Text style={styles.alertLabel}>Abandoned</Text>
+                <Text style={styles.alertLabel}>Abandoned Early</Text>
               </View>
             </View>
           </View>
@@ -536,24 +569,29 @@ const styles = StyleSheet.create({
   },
   alertCard: {
     flex: 1,
-    backgroundColor: '#FFF3CD',
-    padding: ds.spacing[3],
-    borderRadius: ds.borderRadius.md,
+    minWidth: 180,
+    backgroundColor: ds.colors.background.primary,
+    borderRadius: ds.borderRadius.lg,
+    padding: ds.spacing[5],
+    borderWidth: 1,
+    borderColor: ds.colors.neutral[200],
     alignItems: 'center',
+    ...ds.shadows.sm,
   },
-  alertIcon: {
-    fontSize: 24,
-    marginBottom: ds.spacing[1],
+  alertIconContainer: {
+    marginBottom: ds.spacing[3],
   },
   alertCount: {
-    fontSize: ds.typography.fontSize.xl.size,
+    fontSize: ds.typography.fontSize['3xl'].size,
     fontWeight: ds.typography.fontWeight.bold,
     color: ds.colors.text.primary,
+    fontFamily: ds.typography.fontFamily.heading,
     marginBottom: ds.spacing[1],
   },
   alertLabel: {
-    fontSize: ds.typography.fontSize.xs.size,
+    fontSize: ds.typography.fontSize.sm.size,
     color: ds.colors.text.secondary,
+    textAlign: 'center',
   },
   filtersContainer: {
     marginBottom: ds.spacing[6],
@@ -585,7 +623,7 @@ const styles = StyleSheet.create({
     borderColor: 'transparent',
   },
   filterButtonActive: {
-    backgroundColor: ds.colors.primary.light,
+    backgroundColor: ds.colors.primary.main,
     borderColor: ds.colors.primary.main,
   },
   filterButtonText: {
@@ -593,7 +631,7 @@ const styles = StyleSheet.create({
     color: ds.colors.text.secondary,
   },
   filterButtonTextActive: {
-    color: ds.colors.primary.main,
+    color: '#FFFFFF',
     fontWeight: ds.typography.fontWeight.medium,
   },
   searchContainer: {
