@@ -1236,11 +1236,11 @@ const styles = StyleSheet.create({
     fontFamily: ds.typography.fontFamily.base,
   },
   statsNumberContainer: {
-    marginLeft: -ds.spacing[10],
+    marginLeft: 0,
     flexDirection: 'row',
     alignItems: 'flex-start',
     gap: ds.spacing[6],
-    marginTop: ds.spacing[8],
+    marginTop: ds.spacing[4],
   },
   statsNumberContainerMobile: {
     marginLeft: 0,
