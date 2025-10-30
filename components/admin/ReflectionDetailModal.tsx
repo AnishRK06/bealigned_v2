@@ -1,5 +1,5 @@
 import React, { useEffect, useState } from 'react'
-import { View, Text, Modal, TouchableOpacity, StyleSheet, ScrollView, Pressable } from 'react-native'
+import { View, Text, Modal, TouchableOpacity, StyleSheet, ScrollView, Pressable, Platform } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
 import { supabase } from '../../lib/supabase'
 import ds from '../../styles/design-system'
@@ -261,6 +261,12 @@ export default function ReflectionDetailModal({ visible, reflectionId, onClose }
               <View style={styles.section}>
                 <Text style={styles.sectionTitle}>Session Information</Text>
                 <View style={styles.infoRow}>
+                  <Text style={styles.infoLabel}>Reflection ID:</Text>
+                  <Text style={[styles.infoValue, styles.reflectionId]} selectable={true}>
+                    {reflection.id}
+                  </Text>
+                </View>
+                <View style={styles.infoRow}>
                   <Text style={styles.infoLabel}>Started:</Text>
                   <Text style={styles.infoValue}>{formatDate(reflection.created_at)}</Text>
                 </View>
@@ -450,6 +456,15 @@ const styles = StyleSheet.create({
   infoValue: {
     fontSize: ds.typography.fontSize.base.size,
     color: ds.colors.text.primary,
+  },
+  reflectionId: {
+    fontFamily: Platform.OS === 'web' ? 'monospace' : 'Courier',
+    fontSize: ds.typography.fontSize.sm.size,
+    color: ds.colors.primary.main,
+    backgroundColor: ds.colors.neutral[50],
+    paddingHorizontal: ds.spacing[2],
+    paddingVertical: ds.spacing[1],
+    borderRadius: ds.borderRadius.sm,
   },
   statusBadge: {
     flexDirection: 'row',
