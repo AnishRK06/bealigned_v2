@@ -127,6 +127,13 @@ export default function ReflectionReviewPanel() {
         .in('session_id', sessionIds)
         .order('created_at', { ascending: true })
 
+      // Load messages for sessions without traces (newer chat system)
+      const { data: messagesData } = await supabase
+        .from('reflection_messages')
+        .select('session_id, metadata, created_at')
+        .in('session_id', sessionIds)
+        .order('created_at', { ascending: true })
+
       // Load Deep Think queue
       const { data: deepThinkData } = await supabase
         .from('aligned_insights_queue')
@@ -138,8 +145,29 @@ export default function ReflectionReviewPanel() {
       // Process reflections
       const processedReflections: ReflectionListItem[] = sessionsWithProfiles.map(session => {
         const sessionTraces = tracesData?.filter(t => t.session_id === session.id) || []
-        const startPhase = sessionTraces.length > 0 ? sessionTraces[0].phase : 'Unknown'
-        const endPhase = sessionTraces.length > 0 ? sessionTraces[sessionTraces.length - 1].phase : 'Unknown'
+
+        // Determine phase progression from traces or messages
+        let startPhase = 'Unknown'
+        let endPhase = 'Unknown'
+
+        if (sessionTraces.length > 0) {
+          // Use conversation traces (older system)
+          startPhase = sessionTraces[0].phase
+          endPhase = sessionTraces[sessionTraces.length - 1].phase
+        } else {
+          // Use messages metadata (newer system)
+          const sessionMessages = messagesData?.filter(m => m.session_id === session.id) || []
+          const messagesWithPhase = sessionMessages.filter(m => m.metadata?.phase)
+
+          if (messagesWithPhase.length > 0) {
+            const firstPhase = messagesWithPhase[0].metadata.phase
+            const lastMessage = messagesWithPhase[messagesWithPhase.length - 1]
+            const lastPhase = lastMessage.metadata.next_phase || lastMessage.metadata.phase
+
+            startPhase = `Phase ${firstPhase}`
+            endPhase = `Phase ${lastPhase}`
+          }
+        }
 
         const duration = session.completed_at
           ? (new Date(session.completed_at).getTime() - new Date(session.created_at).getTime()) / 1000 / 60
@@ -153,20 +181,46 @@ export default function ReflectionReviewPanel() {
           flags.push('deep_think')
         }
 
-        // Loop (high reprompt count)
-        const hasLoop = sessionTraces.some(t => t.reprompt_count >= 3)
-        if (hasLoop) {
-          flags.push('loop')
-        }
+        // Loop and Stuck detection
+        if (sessionTraces.length > 0) {
+          // Use traces (older system)
+          const hasLoop = sessionTraces.some(t => t.reprompt_count >= 3)
+          if (hasLoop) {
+            flags.push('loop')
+          }
 
-        // Stuck (same phase for many turns)
-        const phaseCounts: Record<string, number> = {}
-        sessionTraces.forEach(t => {
-          phaseCounts[t.phase] = (phaseCounts[t.phase] || 0) + 1
-        })
-        const isStuck = Object.values(phaseCounts).some(count => count >= 5)
-        if (isStuck) {
-          flags.push('stuck')
+          const phaseCounts: Record<string, number> = {}
+          sessionTraces.forEach(t => {
+            phaseCounts[t.phase] = (phaseCounts[t.phase] || 0) + 1
+          })
+          const isStuck = Object.values(phaseCounts).some(count => count >= 5)
+          if (isStuck) {
+            flags.push('stuck')
+          }
+        } else {
+          // Use messages (newer system)
+          const sessionMessages = messagesData?.filter(m => m.session_id === session.id) || []
+          const messagesWithPhase = sessionMessages.filter(m => m.metadata?.phase)
+
+          // Check for stuck - count messages in same phase
+          const phaseCounts: Record<number, number> = {}
+          messagesWithPhase.forEach(m => {
+            const phase = m.metadata.phase
+            phaseCounts[phase] = (phaseCounts[phase] || 0) + 1
+          })
+          const isStuck = Object.values(phaseCounts).some(count => count >= 10)
+          if (isStuck) {
+            flags.push('stuck')
+          }
+
+          // Check for loop - phase not advancing for many turns
+          if (messagesWithPhase.length >= 6) {
+            const recentMessages = messagesWithPhase.slice(-6)
+            const noAdvancement = recentMessages.every(m => m.metadata.phase_advanced === false)
+            if (noAdvancement) {
+              flags.push('loop')
+            }
+          }
         }
 
         // Abandoned
