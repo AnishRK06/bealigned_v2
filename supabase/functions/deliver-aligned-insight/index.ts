@@ -81,6 +81,17 @@ Deno.serve(async (req) => {
       throw new Error('This request was cancelled')
     }
 
+    // Get session owner for notification
+    const { data: session, error: sessionError } = await supabaseAdmin
+      .from('reflection_sessions')
+      .select('owner_id')
+      .eq('id', sessionId)
+      .single()
+
+    if (sessionError || !session) {
+      throw new Error('Session not found')
+    }
+
     // Add the Aligned Insight as an assistant message in the session
     const { error: messageError } = await supabaseAdmin
       .from('reflection_messages')
@@ -99,6 +110,29 @@ Deno.serve(async (req) => {
     if (messageError) {
       console.error('Message insert error:', messageError)
       throw messageError
+    }
+
+    // Create notification for user
+    const { error: notificationError } = await supabaseAdmin
+      .from('notifications')
+      .insert({
+        user_id: session.owner_id,
+        notification_type: 'deep_think_delivered',
+        title: '🌿 Your Deep Think Insight is Ready',
+        message: 'Your reflection has been carefully reviewed by our team. An Aligned Insight is now available in your conversation.',
+        action_url: `/chat?sessionId=${sessionId}`,
+        reference_type: 'reflection_session',
+        reference_id: sessionId,
+        metadata: {
+          queueItemId: queueItemId,
+          deliveredBy: user.id,
+        },
+        is_read: false,
+      })
+
+    if (notificationError) {
+      console.error('Notification insert error:', notificationError)
+      // Don't throw - message is delivered, notification is nice-to-have
     }
 
     // Update queue item status to delivered

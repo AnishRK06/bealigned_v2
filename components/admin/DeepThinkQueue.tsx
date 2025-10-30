@@ -40,6 +40,15 @@ interface DeepThinkItem {
 interface SessionInfo {
   owner_id: string
   current_step: number
+  flow_state?: {
+    context?: {
+      why?: string
+      coparent_perspective?: string
+      child_need?: string
+      issue?: string
+      emotions?: string
+    }
+  }
   profiles?: {
     first_name?: string
     last_name?: string
@@ -70,6 +79,8 @@ export default function DeepThinkQueue() {
   const loadQueueItems = async () => {
     try {
       setLoading(true)
+      console.log('🔍 Loading queue items with filter:', filterStatus)
+
       let query = supabase
         .from('aligned_insights_queue')
         .select('*')
@@ -81,12 +92,19 @@ export default function DeepThinkQueue() {
 
       const { data, error } = await query
 
-      if (error) throw error
+      console.log('📊 Queue query result:', { data, error })
+
+      if (error) {
+        console.error('❌ Queue query error:', error)
+        throw error
+      }
+
+      console.log(`✅ Loaded ${data?.length || 0} queue items`)
       setQueueItems(data || [])
     } catch (error) {
-      console.error('Error loading queue:', error)
+      console.error('❌ Error loading queue:', error)
       if (Platform.OS === 'web') {
-        window.alert('Failed to load Deep Think queue')
+        window.alert(`Failed to load Deep Think queue: ${error.message}`)
       } else {
         Alert.alert('Error', 'Failed to load Deep Think queue')
       }
@@ -97,23 +115,43 @@ export default function DeepThinkQueue() {
 
   const loadSessionDetails = async (sessionId: string) => {
     try {
-      // Load session info with user profile
+      console.log('🔍 Loading session details for:', sessionId)
+
+      // Load session info with flow state
       const { data: session, error: sessionError } = await supabase
         .from('reflection_sessions')
-        .select(`
-          owner_id,
-          current_step,
-          profiles (
-            first_name,
-            last_name,
-            email
-          )
-        `)
+        .select('owner_id, current_step, flow_state')
         .eq('id', sessionId)
         .single()
 
-      if (sessionError) throw sessionError
-      setSessionInfo(session)
+      if (sessionError) {
+        console.error('❌ Session query error:', sessionError)
+        throw sessionError
+      }
+
+      console.log('✅ Session loaded:', session)
+
+      // Load profile separately (owner_id references auth.users, not profiles directly)
+      const { data: profile, error: profileError } = await supabase
+        .from('profiles')
+        .select('first_name, last_name, email')
+        .eq('id', session.owner_id)
+        .single()
+
+      if (profileError) {
+        console.error('❌ Profile query error:', profileError)
+        // Don't throw - we can still show session without profile
+      }
+
+      console.log('✅ Profile loaded:', profile)
+
+      // Combine session and profile data
+      const sessionWithProfile: SessionInfo = {
+        ...session,
+        profiles: profile || undefined
+      }
+
+      setSessionInfo(sessionWithProfile)
 
       // Load session messages
       const { data: msgs, error: msgsError } = await supabase
@@ -354,43 +392,55 @@ export default function DeepThinkQueue() {
                 </View>
               )}
 
-              {/* Three-Why Recap */}
-              {selectedItem.payload?.threeWhyRecap && (
+              {/* Issue Summary */}
+              {sessionInfo?.flow_state?.context?.issue && (
+                <View style={styles.section}>
+                  <Text style={styles.sectionLabel}>Situation Overview</Text>
+                  <View style={styles.whyItem}>
+                    <Text style={styles.whyText}>{sessionInfo.flow_state.context.issue}</Text>
+                  </View>
+                </View>
+              )}
+
+              {/* Three-Why Recap from Flow State */}
+              {sessionInfo?.flow_state?.context && (
                 <View style={styles.section}>
                   <Text style={styles.sectionLabel}>Three-Why Recap</Text>
-                  <View style={styles.whyItem}>
-                    <Text style={styles.whyLabel}>User's Why:</Text>
-                    <Text style={styles.whyText}>{selectedItem.payload.threeWhyRecap.userWhy}</Text>
-                  </View>
-                  <View style={styles.whyItem}>
-                    <Text style={styles.whyLabel}>Co-Parent's Why:</Text>
-                    <Text style={styles.whyText}>{selectedItem.payload.threeWhyRecap.coParentWhy}</Text>
-                  </View>
-                  <View style={styles.whyItem}>
-                    <Text style={styles.whyLabel}>Child's Need:</Text>
-                    <Text style={styles.whyText}>{selectedItem.payload.threeWhyRecap.childNeed}</Text>
-                  </View>
-                </View>
-              )}
-
-              {/* Recent Context */}
-              {selectedItem.payload?.recentMessages && selectedItem.payload.recentMessages.length > 0 && (
-                <View style={styles.section}>
-                  <Text style={styles.sectionLabel}>Recent Conversation</Text>
-                  {selectedItem.payload.recentMessages.map((msg, idx) => (
-                    <View key={idx} style={styles.messageItem}>
-                      <Text style={styles.messageRole}>{msg.role === 'user' ? 'User' : 'AI'}:</Text>
-                      <Text style={styles.messageContent}>{msg.content}</Text>
+                  {sessionInfo.flow_state.context.why && (
+                    <View style={styles.whyItem}>
+                      <Text style={styles.whyLabel}>User's Why:</Text>
+                      <Text style={styles.whyText}>{sessionInfo.flow_state.context.why}</Text>
                     </View>
-                  ))}
+                  )}
+                  {sessionInfo.flow_state.context.coparent_perspective && (
+                    <View style={styles.whyItem}>
+                      <Text style={styles.whyLabel}>Co-Parent's Perspective:</Text>
+                      <Text style={styles.whyText}>{sessionInfo.flow_state.context.coparent_perspective}</Text>
+                    </View>
+                  )}
+                  {sessionInfo.flow_state.context.child_need && (
+                    <View style={styles.whyItem}>
+                      <Text style={styles.whyLabel}>Child's Need:</Text>
+                      <Text style={styles.whyText}>{sessionInfo.flow_state.context.child_need}</Text>
+                    </View>
+                  )}
+                  {sessionInfo.flow_state.context.emotions && (
+                    <View style={styles.whyItem}>
+                      <Text style={styles.whyLabel}>Emotional Layer:</Text>
+                      <Text style={styles.whyText}>{sessionInfo.flow_state.context.emotions}</Text>
+                    </View>
+                  )}
                 </View>
               )}
 
-              {/* Full Conversation */}
+              {/* Full Conversation - Now prominently displayed */}
               {messages.length > 0 && (
                 <View style={styles.section}>
-                  <Text style={styles.sectionLabel}>Full Conversation History</Text>
-                  <ScrollView style={styles.messagesScroll} nestedScrollEnabled>
+                  <Text style={styles.sectionLabel}>Complete Reflection Transcript ({messages.length} messages)</Text>
+                  <Text style={styles.insightGuidance}>
+                    Full conversation showing user's journey through all phases
+                  </Text>
+                  <ScrollView style={styles.messagesScrollExpanded} nestedScrollEnabled>
                     {messages.map((msg) => (
                       <View key={msg.id} style={styles.fullMessage}>
                         <Text style={styles.fullMessageRole}>
@@ -700,6 +750,14 @@ const styles = StyleSheet.create({
     borderColor: ds.colors.neutral[200],
     borderRadius: ds.borderRadius.md,
     padding: ds.spacing[3],
+  },
+  messagesScrollExpanded: {
+    maxHeight: 600,
+    borderWidth: 1,
+    borderColor: ds.colors.neutral[200],
+    borderRadius: ds.borderRadius.md,
+    padding: ds.spacing[4],
+    backgroundColor: ds.colors.background.secondary,
   },
   fullMessage: {
     marginBottom: ds.spacing[4],

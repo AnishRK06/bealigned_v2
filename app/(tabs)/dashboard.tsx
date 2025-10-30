@@ -77,6 +77,8 @@ export default function Dashboard() {
   const [showFounderSoundbite, setShowFounderSoundbite] = useState(false)
   const [showProofOfReflection, setShowProofOfReflection] = useState(false)
   const [showDailyWelcome, setShowDailyWelcome] = useState(false)
+  const [hasCompletedFirstReflection, setHasCompletedFirstReflection] = useState(true) // Default true to hide button until loaded
+  const [tourCompletedAt, setTourCompletedAt] = useState<string | null>(null)
 
   const getStreakMessage = (streak: number, completedData: any[], weeklyGoal: number): string => {
     // Get start of current week (Monday)
@@ -127,11 +129,14 @@ export default function Dashboard() {
 
         const { data: profile } = await supabase
           .from('profiles')
-          .select('last_daily_message_at')
+          .select('last_daily_message_at, tour_completed_at')
           .eq('id', session.user.id)
           .single()
 
         if (!profile) return
+
+        // Don't show if tour hasn't been completed yet
+        if (!profile.tour_completed_at) return
 
         const now = new Date()
         const lastShown = profile.last_daily_message_at ? new Date(profile.last_daily_message_at) : null
@@ -172,11 +177,17 @@ export default function Dashboard() {
       if (session?.user) {
         const { data: profileData } = await supabase
           .from('profiles')
-          .select('user_type, your_why, social_media_settings, first_name')
+          .select('user_type, your_why, social_media_settings, first_name, first_reflection_completed_at, tour_completed_at')
           .eq('id', session.user.id)
           .single()
 
         setIsAdmin(profileData?.user_type === 'admin' || profileData?.user_type === 'super_admin')
+
+        // Check if user has completed first reflection
+        setHasCompletedFirstReflection(!!profileData?.first_reflection_completed_at)
+
+        // Set tour completion status
+        setTourCompletedAt(profileData?.tour_completed_at || null)
 
         // Set first name from profile data (takes precedence over user_metadata)
         if (profileData?.first_name) {
@@ -607,6 +618,30 @@ export default function Dashboard() {
     }
   }
 
+  const handleGetStarted = async () => {
+    try {
+      if (!session?.user) return
+
+      // Reset tour completion and set landing to chat for first reflection
+      // This ensures the tour shows and user lands on chat after completion
+      const { error } = await supabase
+        .from('profiles')
+        .update({
+          tour_completed_at: null,
+          post_tour_landing_route: 'chat'
+        })
+        .eq('id', session.user.id)
+
+      if (error) throw error
+
+      // Navigate to chat - the tour will show automatically
+      router.push('/(tabs)/chat')
+    } catch (error) {
+      console.error('Error triggering Get Started:', error)
+      Alert.alert('Error', 'Failed to start tour. Please try again.')
+    }
+  }
+
   return (
     <SafeAreaView style={styles.container}>
       <InAppNavigationHeader onLogoPress={scrollToTop} />
@@ -619,8 +654,26 @@ export default function Dashboard() {
               <Text style={[styles.welcomeText, isMobile && styles.welcomeTextMobile]}>👋 Welcome back{firstName ? `, ${firstName}` : ''}</Text>
             </View>
 
-            <View style={styles.statsRow}>
-              <View style={styles.targetContainer}>
+            <View style={[styles.statsRow, isMobile && styles.statsRowMobile]}>
+              <View style={[styles.statsTextContainer, isMobile && styles.statsTextContainerMobile]}>
+                <View style={[styles.statsNumberContainer, isMobile && styles.statsNumberContainerMobile, !hasCompletedFirstReflection && (isMobile ? styles.statsNumberContainerColumn : styles.statsNumberContainerRow)]}>
+                  <View style={styles.statsNumberAndLabel}>
+                    <Text style={styles.statsNumber}>{completedReflections}</Text>
+                    <View style={styles.statsLabelContainer}>
+                      <Text style={styles.statsLabel}>Reflections Completed</Text>
+                      <Text style={styles.statsSubtitle}>
+                        {completedReflections === 0 ? 'No reflections completed yet.' : `You have had ${completedReflections} reflections over the past ${daysSinceRegistration} days`}
+                      </Text>
+                    </View>
+                  </View>
+                  {!hasCompletedFirstReflection && (
+                    <Pressable style={[styles.getStartedButton, isMobile && styles.getStartedButtonMobile]} onPress={handleGetStarted}>
+                      <Text style={styles.getStartedButtonText}>▶ Get Started</Text>
+                    </Pressable>
+                  )}
+                </View>
+              </View>
+              <View style={[styles.targetContainer, isMobile && styles.targetContainerMobile]}>
                 <WaveCircle
                   size={60}
                   color={ds.colors.primary.main}
@@ -634,19 +687,8 @@ export default function Dashboard() {
                     resizeMode="contain"
                   />
                 </WaveCircle>
-                <View style={styles.targetTextContainer}>
+                <View style={[styles.targetTextContainer, isMobile && styles.targetTextContainerMobile]}>
                   <Text style={styles.targetLabel}>Last reflection: <Text style={styles.targetValue}>{completedReflections === 0 ? 'None completed' : `${daysSinceLastReflection} ${daysSinceLastReflection === 1 ? 'day' : 'days'} ago`}</Text></Text>
-                </View>
-              </View>
-              <View style={styles.statsTextContainer}>
-                <View style={styles.statsNumberContainer}>
-                  <Text style={styles.statsNumber}>{completedReflections}</Text>
-                  <View style={styles.statsLabelContainer}>
-                    <Text style={styles.statsLabel}>Reflections Completed</Text>
-                    <Text style={styles.statsSubtitle}>
-                      {completedReflections === 0 ? 'No reflections completed yet.' : `You have had ${completedReflections} reflections over the past ${daysSinceRegistration} days`}
-                    </Text>
-                  </View>
                 </View>
               </View>
             </View>
@@ -1110,6 +1152,8 @@ const styles = StyleSheet.create({
     marginBottom: ds.spacing[4],
     flexDirection: 'row',
     flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: ds.spacing[4],
   },
   welcomeText: {
     fontSize: ds.typography.fontSize.lg.size * 1.44,
@@ -1122,10 +1166,32 @@ const styles = StyleSheet.create({
   welcomeTextMobile: {
     fontSize: ds.typography.fontSize.lg.size * 1.1,
   },
+  getStartedButton: {
+    backgroundColor: ds.colors.primary.main,
+    paddingHorizontal: ds.spacing[5],
+    paddingVertical: ds.spacing[3],
+    borderRadius: ds.borderRadius.full,
+    ...ds.shadows.md,
+    alignSelf: 'center',
+  },
+  getStartedButtonMobile: {
+    marginTop: ds.spacing[4],
+    alignSelf: 'flex-start',
+  },
+  getStartedButtonText: {
+    fontSize: ds.typography.fontSize.base.size,
+    fontWeight: ds.typography.fontWeight.semibold,
+    color: ds.colors.text.inverse,
+    fontFamily: ds.typography.fontFamily.base,
+  },
   statsRow: {
     flexDirection: 'row',
     alignItems: 'flex-start',
     marginBottom: ds.spacing[4],
+  },
+  statsRowMobile: {
+    flexDirection: 'column',
+    alignItems: 'stretch',
   },
   statsCircle: {
     width: 60,
@@ -1136,6 +1202,15 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     marginTop: -ds.spacing[4],
   },
+  targetContainerMobile: {
+    marginTop: ds.spacing[4],
+    paddingTop: ds.spacing[4],
+    borderTopWidth: 1,
+    borderTopColor: ds.colors.neutral[200],
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: ds.spacing[3],
+  },
   lastReflectionRow: {
     width: '100%',
     marginTop: ds.spacing[2],
@@ -1144,6 +1219,10 @@ const styles = StyleSheet.create({
   targetTextContainer: {
     marginTop: ds.spacing[6],
     alignItems: 'flex-start',
+  },
+  targetTextContainerMobile: {
+    marginTop: 0,
+    flex: 1,
   },
   targetLabel: {
     fontSize: ds.typography.fontSize.sm.size,
@@ -1162,6 +1241,25 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     gap: ds.spacing[6],
     marginTop: ds.spacing[8],
+  },
+  statsNumberContainerMobile: {
+    marginLeft: 0,
+    marginTop: 0,
+  },
+  statsNumberContainerRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+  },
+  statsNumberContainerColumn: {
+    flexDirection: 'column',
+    alignItems: 'flex-start',
+  },
+  statsNumberAndLabel: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    gap: ds.spacing[6],
+    flex: 1,
   },
   statsNumber: {
     fontSize: ds.typography.fontSize['4xl'].size * 1.2,
@@ -1185,6 +1283,11 @@ const styles = StyleSheet.create({
   statsTextContainer: {
     flex: 1,
     minWidth: 0,
+  },
+  statsTextContainerMobile: {
+    flex: 1,
+    minWidth: 0,
+    width: '100%',
   },
   statsTitle: {
     fontSize: ds.typography.fontSize.base.size,

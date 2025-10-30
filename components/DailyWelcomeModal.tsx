@@ -1,7 +1,6 @@
 import React from 'react'
 import { View, Text, Modal, TouchableOpacity, StyleSheet, Pressable } from 'react-native'
 import { Ionicons } from '@expo/vector-icons'
-import { useRouter } from 'expo-router'
 import ds from '../styles/design-system'
 
 interface DailyWelcomeModalProps {
@@ -10,13 +9,6 @@ interface DailyWelcomeModalProps {
 }
 
 export default function DailyWelcomeModal({ visible, onClose }: DailyWelcomeModalProps) {
-  const router = useRouter()
-
-  const handleShareFeedback = () => {
-    onClose()
-    // Navigate to feedback or community page
-    router.push('/community')
-  }
 
   return (
     <Modal
@@ -40,8 +32,8 @@ export default function DailyWelcomeModal({ visible, onClose }: DailyWelcomeModa
               BeAligned™ is a living system. We're practicing transparency — life is mastery, not perfection. Your reflections help us grow.
             </Text>
 
-            <TouchableOpacity style={styles.feedbackButton} onPress={handleShareFeedback}>
-              <Text style={styles.feedbackButtonText}>Share Feedback</Text>
+            <TouchableOpacity style={styles.acknowledgeButton} onPress={onClose}>
+              <Text style={styles.acknowledgeButtonText}>Continue</Text>
             </TouchableOpacity>
           </View>
         </Pressable>
@@ -93,7 +85,7 @@ const styles = StyleSheet.create({
     marginBottom: ds.spacing[8],
     textAlign: 'left',
   },
-  feedbackButton: {
+  acknowledgeButton: {
     backgroundColor: '#F4A582',
     borderRadius: ds.borderRadius.full,
     paddingVertical: ds.spacing[4],
@@ -101,7 +93,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  feedbackButtonText: {
+  acknowledgeButtonText: {
     fontSize: ds.typography.fontSize.lg.size,
     fontWeight: ds.typography.fontWeight.medium,
     color: '#FFFFFF',

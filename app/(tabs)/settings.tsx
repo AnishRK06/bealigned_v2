@@ -1507,25 +1507,26 @@ export default function Settings() {
                   <Text style={styles.beSubtext}>Be conscious. Be your BeAligned.</Text>
                 </View>
               </View>
-
-              <View style={styles.signOutActions}>
-                <Pressable
-                  style={[styles.signOutButton, styles.stayButton]}
-                  onPress={() => setShowSignOutModal(false)}
-                >
-                  <Ionicons name="time" size={20} color={ds.colors.primary.main} />
-                  <Text style={styles.stayButtonText}>Stay a Little Longer</Text>
-                </Pressable>
-
-                <Pressable
-                  style={[styles.signOutButton, styles.continueButton]}
-                  onPress={performSignOut}
-                >
-                  <Ionicons name="arrow-forward" size={20} color="white" />
-                  <Text style={styles.continueButtonText}>Continue Growing</Text>
-                </Pressable>
-              </View>
             </ScrollView>
+
+            {/* Buttons moved outside ScrollView for better mobile visibility */}
+            <View style={styles.signOutActions}>
+              <Pressable
+                style={[styles.modalActionButton, styles.stayButton]}
+                onPress={() => setShowSignOutModal(false)}
+              >
+                <Ionicons name="time" size={20} color={ds.colors.primary.main} />
+                <Text style={styles.stayButtonText}>Stay a Little Longer</Text>
+              </Pressable>
+
+              <Pressable
+                style={[styles.modalActionButton, styles.continueButton]}
+                onPress={performSignOut}
+              >
+                <Ionicons name="arrow-forward" size={20} color="white" />
+                <Text style={styles.continueButtonText}>Continue Growing</Text>
+              </Pressable>
+            </View>
           </View>
         </View>
       </Modal>
@@ -1901,14 +1902,15 @@ const styles = StyleSheet.create({
     borderRadius: ds.borderRadius.xl,
     width: '100%',
     maxWidth: 480,
-    maxHeight: '80%',
+    maxHeight: '90%',
+    overflow: 'hidden',
     ...ds.shadows.lg,
   },
   signOutScrollView: {
     flexShrink: 1,
   },
   signOutScrollContent: {
-    paddingBottom: ds.spacing[6],
+    paddingBottom: ds.spacing[4],
   },
   signOutHeader: {
     alignItems: 'center',
@@ -1994,17 +1996,22 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: ds.spacing[3],
     paddingHorizontal: ds.spacing[4],
+    paddingTop: ds.spacing[4],
     paddingBottom: ds.spacing[4],
+    borderTopWidth: 1,
+    borderTopColor: ds.colors.neutral[200],
+    backgroundColor: ds.colors.background.primary,
   },
-  signOutButton: {
+  modalActionButton: {
     flex: 1,
     flexDirection: 'row',
     alignItems: 'center',
     justifyContent: 'center',
     gap: ds.spacing[2],
     paddingVertical: ds.spacing[4],
-    paddingHorizontal: ds.spacing[4],
+    paddingHorizontal: ds.spacing[3],
     borderRadius: ds.borderRadius.lg,
+    minHeight: 48,
   },
   stayButton: {
     backgroundColor: ds.colors.background.secondary,
@@ -2016,6 +2023,8 @@ const styles = StyleSheet.create({
     fontSize: ds.typography.fontSize.base.size,
     fontWeight: ds.typography.fontWeight.semibold,
     fontFamily: ds.typography.fontFamily.base,
+    textAlign: 'center',
+    flexShrink: 1,
   },
   continueButton: {
     backgroundColor: ds.colors.primary.main,
@@ -2025,6 +2034,8 @@ const styles = StyleSheet.create({
     fontSize: ds.typography.fontSize.base.size,
     fontWeight: ds.typography.fontWeight.semibold,
     fontFamily: ds.typography.fontFamily.base,
+    textAlign: 'center',
+    flexShrink: 1,
   },
   // Admin Management Styles
   managementTextContainer: {

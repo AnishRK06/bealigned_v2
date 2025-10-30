@@ -20,6 +20,7 @@ export default function RootLayout() {
   const [requiresTour, setRequiresTour] = useState(false)
   const [showTourModal, setShowTourModal] = useState(false)
   const [requiresFirstReflection, setRequiresFirstReflection] = useState(false)
+  const [postTourLandingRoute, setPostTourLandingRoute] = useState<'dashboard' | 'chat'>('chat')
   const [approvalStatus, setApprovalStatus] = useState<string | null>(null)
   const router = useRouter()
   const segments = useSegments()
@@ -53,7 +54,7 @@ export default function RootLayout() {
     try {
       const { data, error } = await supabase
         .from('profiles')
-        .select('requires_legal_acknowledgment, terms_acknowledged_at, privacy_acknowledged_at, tour_completed_at, first_reflection_completed_at, approval_status')
+        .select('requires_legal_acknowledgment, terms_acknowledged_at, privacy_acknowledged_at, tour_completed_at, first_reflection_completed_at, approval_status, post_tour_landing_route')
         .eq('id', userId)
         .single()
 
@@ -77,10 +78,12 @@ export default function RootLayout() {
 
       const needsTour = !data?.tour_completed_at
       const needsFirstReflection = !data?.first_reflection_completed_at
+      const landingRoute = data?.post_tour_landing_route || 'chat'
 
       setRequiresLegalAcknowledgment(needsAcknowledgment)
       setRequiresTour(needsTour)
       setRequiresFirstReflection(needsFirstReflection)
+      setPostTourLandingRoute(landingRoute as 'dashboard' | 'chat')
     } catch (error) {
       console.error('Error checking user onboarding status:', error)
     }
@@ -180,13 +183,10 @@ export default function RootLayout() {
     setShowTourModal(false)
     setRequiresTour(false)
 
-    // After tour completion, allow users to navigate freely
-    // Start first-time users on chat but don't force them to stay there
-    if (requiresFirstReflection) {
-      router.replace('/(tabs)/chat')
-    } else {
-      router.replace('/(tabs)/dashboard')
-    }
+    // After tour completion, use the landing route from the user's alignment code
+    // This allows different codes to have different onboarding experiences
+    const route = postTourLandingRoute === 'dashboard' ? '/(tabs)/dashboard' : '/(tabs)/chat'
+    router.replace(route)
   }
 
   return (
