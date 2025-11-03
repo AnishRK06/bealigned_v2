@@ -15,6 +15,8 @@ interface ReflectionListItem {
   duration_minutes: number
   created_at: string
   flags: string[]
+  hasUserMessages: boolean
+  is_admin: boolean
 }
 
 interface Stats {
@@ -49,6 +51,7 @@ export default function ReflectionReviewPanel() {
   const [dateFilter, setDateFilter] = useState('today')
   const [statusFilter, setStatusFilter] = useState('all')
   const [searchQuery, setSearchQuery] = useState('')
+  const [excludeAdmins, setExcludeAdmins] = useState(true) // Exclude admins by default
 
   useEffect(() => {
     loadReflectionData()
@@ -56,7 +59,7 @@ export default function ReflectionReviewPanel() {
 
   useEffect(() => {
     applyFilters()
-  }, [reflections, dateFilter, statusFilter, searchQuery])
+  }, [reflections, dateFilter, statusFilter, searchQuery, excludeAdmins])
 
   const loadReflectionData = async () => {
     setLoading(true)
@@ -85,7 +88,7 @@ export default function ReflectionReviewPanel() {
       const ownerIds = [...new Set(sessionsData.map(s => s.owner_id))]
       const { data: profilesData, error: profilesError } = await supabase
         .from('profiles')
-        .select('id, first_name, last_name, email')
+        .select('id, first_name, last_name, email, user_type')
         .in('id', ownerIds)
 
       if (profilesError) {
@@ -130,7 +133,7 @@ export default function ReflectionReviewPanel() {
       // Load messages for sessions without traces (newer chat system)
       const { data: messagesData } = await supabase
         .from('reflection_messages')
-        .select('session_id, metadata, created_at')
+        .select('session_id, role, metadata, created_at')
         .in('session_id', sessionIds)
         .order('created_at', { ascending: true })
 
@@ -150,17 +153,29 @@ export default function ReflectionReviewPanel() {
         let startPhase = 'Unknown'
         let endPhase = 'Unknown'
 
+        // Get session messages for both phase detection and duration calculation
+        const sessionMessages = messagesData?.filter(m => m.session_id === session.id) || []
+
+        // Check if session has any user messages (exclude auto-generated sessions with no interaction)
+        const hasUserMessages = sessionMessages.some(m => m.role === 'user')
+
         if (sessionTraces.length > 0) {
           // Use conversation traces (older system)
           startPhase = sessionTraces[0].phase
           endPhase = sessionTraces[sessionTraces.length - 1].phase
         } else {
           // Use messages metadata (newer system)
-          const sessionMessages = messagesData?.filter(m => m.session_id === session.id) || []
-          const messagesWithPhase = sessionMessages.filter(m => m.metadata?.phase)
+          // Filter for messages with either phase or next_phase
+          const messagesWithPhase = sessionMessages.filter(m =>
+            m.metadata?.phase || m.metadata?.next_phase
+          )
 
           if (messagesWithPhase.length > 0) {
-            const firstPhase = messagesWithPhase[0].metadata.phase
+            // Get starting phase - could be from 'phase' or 'next_phase'
+            const firstMessage = messagesWithPhase[0]
+            const firstPhase = firstMessage.metadata.phase || firstMessage.metadata.next_phase
+
+            // Get ending phase from last message - prefer next_phase as it shows where we're going
             const lastMessage = messagesWithPhase[messagesWithPhase.length - 1]
             const lastPhase = lastMessage.metadata.next_phase || lastMessage.metadata.phase
 
@@ -169,9 +184,14 @@ export default function ReflectionReviewPanel() {
           }
         }
 
+        // Calculate duration using last message timestamp for in-progress sessions
+        const lastMessageTime = sessionMessages.length > 0
+          ? new Date(sessionMessages[sessionMessages.length - 1].created_at).getTime()
+          : new Date().getTime()
+
         const duration = session.completed_at
           ? (new Date(session.completed_at).getTime() - new Date(session.created_at).getTime()) / 1000 / 60
-          : (new Date().getTime() - new Date(session.created_at).getTime()) / 1000 / 60
+          : (lastMessageTime - new Date(session.created_at).getTime()) / 1000 / 60
 
         // Detect flags
         const flags: string[] = []
@@ -238,8 +258,10 @@ export default function ReflectionReviewPanel() {
           duration_minutes: Math.round(duration),
           created_at: session.created_at,
           flags,
+          hasUserMessages, // Track if session has user interaction
+          is_admin: session.profiles?.user_type === 'admin',
         }
-      })
+      }).filter(reflection => reflection.hasUserMessages) // Exclude auto-generated sessions with no user interaction
 
       // Calculate stats
       const todaySessions = processedReflections.filter(r =>
@@ -317,6 +339,11 @@ export default function ReflectionReviewPanel() {
         r.user_name.toLowerCase().includes(query) ||
         r.user_email.toLowerCase().includes(query)
       )
+    }
+
+    // Exclude admins filter
+    if (excludeAdmins) {
+      filtered = filtered.filter(r => !r.is_admin)
     }
 
     setFilteredReflections(filtered)
@@ -494,6 +521,21 @@ export default function ReflectionReviewPanel() {
                 onChangeText={setSearchQuery}
               />
             </View>
+
+            {/* Exclude Admins Toggle */}
+            <Pressable
+              style={styles.excludeAdminToggle}
+              onPress={() => setExcludeAdmins(!excludeAdmins)}
+            >
+              <View style={styles.checkboxContainer}>
+                <Ionicons
+                  name={excludeAdmins ? "checkbox" : "square-outline"}
+                  size={24}
+                  color={excludeAdmins ? ds.colors.primary.main : ds.colors.text.tertiary}
+                />
+                <Text style={styles.checkboxLabel}>Exclude admin reflections</Text>
+              </View>
+            </Pressable>
           </View>
 
           {/* Reflections List */}
@@ -718,6 +760,19 @@ const styles = StyleSheet.create({
     flex: 1,
     fontSize: ds.typography.fontSize.base.size,
     color: ds.colors.text.primary,
+  },
+  excludeAdminToggle: {
+    marginTop: ds.spacing[3],
+  },
+  checkboxContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: ds.spacing[2],
+  },
+  checkboxLabel: {
+    fontSize: ds.typography.fontSize.base.size,
+    color: ds.colors.text.secondary,
+    fontWeight: '500',
   },
   listContainer: {
     marginBottom: ds.spacing[6],

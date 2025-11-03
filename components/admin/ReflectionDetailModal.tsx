@@ -3,6 +3,7 @@ import { View, Text, Modal, TouchableOpacity, StyleSheet, ScrollView, Pressable,
 import { Ionicons } from '@expo/vector-icons'
 import { supabase } from '../../lib/supabase'
 import ds from '../../styles/design-system'
+import { exportChatPDF } from '../../lib/exportChatPDF'
 
 interface Message {
   id: string
@@ -148,17 +149,47 @@ export default function ReflectionDetailModal({ visible, reflectionId, onClose }
       }
 
       // Check for abandonment
+      // Calculate duration using last message timestamp for in-progress sessions
+      const lastMessageTime = messagesData && messagesData.length > 0
+        ? new Date(messagesData[messagesData.length - 1].created_at).getTime()
+        : new Date().getTime()
+
       const duration = sessionWithProfile.completed_at
         ? (new Date(sessionWithProfile.completed_at).getTime() - new Date(sessionWithProfile.created_at).getTime()) / 1000 / 60
-        : (new Date().getTime() - new Date(sessionWithProfile.created_at).getTime()) / 1000 / 60
+        : (lastMessageTime - new Date(sessionWithProfile.created_at).getTime()) / 1000 / 60
 
       if (sessionWithProfile.status !== 'completed' && duration < 5) {
         detectedFlags.push('⚪ Abandoned Early (<5 min)')
       }
 
       // Calculate phase progression
-      const startPhase = tracesData && tracesData.length > 0 ? tracesData[0].phase : 'Unknown'
-      const endPhase = tracesData && tracesData.length > 0 ? tracesData[tracesData.length - 1].phase : 'Unknown'
+      let startPhase = 'Unknown'
+      let endPhase = 'Unknown'
+
+      if (tracesData && tracesData.length > 0) {
+        // Use conversation traces (older system)
+        startPhase = tracesData[0].phase
+        endPhase = tracesData[tracesData.length - 1].phase
+      } else {
+        // Use messages metadata (newer system)
+        // Filter for messages with either phase or next_phase
+        const messagesWithPhase = messagesData?.filter(m =>
+          m.metadata?.phase || m.metadata?.next_phase
+        ) || []
+
+        if (messagesWithPhase.length > 0) {
+          // Get starting phase - could be from 'phase' or 'next_phase'
+          const firstMessage = messagesWithPhase[0]
+          const firstPhase = firstMessage.metadata.phase || firstMessage.metadata.next_phase
+
+          // Get ending phase from last message - prefer next_phase as it shows where we're going
+          const lastMessage = messagesWithPhase[messagesWithPhase.length - 1]
+          const lastPhase = lastMessage.metadata.next_phase || lastMessage.metadata.phase
+
+          startPhase = `Phase ${firstPhase}`
+          endPhase = `Phase ${lastPhase}`
+        }
+      }
 
       const reflectionDetail: ReflectionDetail = {
         id: sessionWithProfile.id,
@@ -211,9 +242,13 @@ export default function ReflectionDetailModal({ visible, reflectionId, onClose }
     }
   }
 
-  const exportTranscript = () => {
-    // TODO: Implement transcript export
-    console.log('Export transcript for reflection:', reflectionId)
+  const exportTranscript = async () => {
+    if (!reflectionId) return
+
+    await exportChatPDF({
+      sessionId: reflectionId,
+      firstMessage: reflection?.messages?.[0]?.content
+    })
   }
 
   if (!visible) return null
