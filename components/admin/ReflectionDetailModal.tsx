@@ -247,7 +247,7 @@ export default function ReflectionDetailModal({ visible, reflectionId, onClose }
 
     await exportChatPDF({
       sessionId: reflectionId,
-      firstMessage: reflection?.messages?.[0]?.content
+      firstMessage: messages[0]?.content
     })
   }
 

@@ -82,7 +82,6 @@ export default function ReflectionReviewPanel() {
         throw sessionsError
       }
 
-      console.log('Loaded sessions:', sessionsData?.length || 0)
 
       // Load user profiles separately
       const ownerIds = [...new Set(sessionsData.map(s => s.owner_id))]
@@ -131,11 +130,34 @@ export default function ReflectionReviewPanel() {
         .order('created_at', { ascending: true })
 
       // Load messages for sessions without traces (newer chat system)
-      const { data: messagesData } = await supabase
-        .from('reflection_messages')
-        .select('session_id, role, metadata, created_at')
-        .in('session_id', sessionIds)
-        .order('created_at', { ascending: true })
+      // Note: Supabase has a 1000 row limit, fetch in batches
+      let messagesData = []
+      const batchSize = 1000
+      let offset = 0
+      let hasMore = true
+
+      while (hasMore) {
+        const { data: batch, error: messagesError } = await supabase
+          .from('reflection_messages')
+          .select('session_id, role, metadata, created_at')
+          .in('session_id', sessionIds)
+          .order('created_at', { ascending: true })
+          .range(offset, offset + batchSize - 1)
+
+        if (messagesError) {
+          console.error('❌ Error loading messages batch:', messagesError)
+          break
+        }
+
+        if (batch && batch.length > 0) {
+          messagesData = [...messagesData, ...batch]
+          offset += batchSize
+          hasMore = batch.length === batchSize
+        } else {
+          hasMore = false
+        }
+      }
+
 
       // Load Deep Think queue
       const { data: deepThinkData } = await supabase
@@ -261,17 +283,19 @@ export default function ReflectionReviewPanel() {
           hasUserMessages, // Track if session has user interaction
           is_admin: session.profiles?.user_type === 'admin',
         }
-      }).filter(reflection => reflection.hasUserMessages) // Exclude auto-generated sessions with no user interaction
+      })
+
+      const processedReflectionsFiltered = processedReflections.filter(reflection => reflection.hasUserMessages)
 
       // Calculate stats
-      const todaySessions = processedReflections.filter(r =>
+      const todaySessions = processedReflectionsFiltered.filter(r =>
         new Date(r.created_at) >= todayStart
       )
-      const weekSessions = processedReflections.filter(r =>
+      const weekSessions = processedReflectionsFiltered.filter(r =>
         new Date(r.created_at) >= weekStart
       )
 
-      const completedSessions = processedReflections.filter(r => r.status === 'completed')
+      const completedSessions = processedReflectionsFiltered.filter(r => r.status === 'completed')
       const avgDuration = completedSessions.length > 0
         ? completedSessions.reduce((sum, r) => sum + r.duration_minutes, 0) / completedSessions.length
         : 0
@@ -280,19 +304,17 @@ export default function ReflectionReviewPanel() {
         today: todaySessions.length,
         thisWeek: weekSessions.length,
         avgDuration: Math.round(avgDuration),
-        completionRate: processedReflections.length > 0
-          ? Math.round((completedSessions.length / processedReflections.length) * 100)
+        completionRate: processedReflectionsFiltered.length > 0
+          ? Math.round((completedSessions.length / processedReflectionsFiltered.length) * 100)
           : 0,
-        deepThinkCount: processedReflections.filter(r => r.flags.includes('deep_think')).length,
-        loopCount: processedReflections.filter(r => r.flags.includes('loop')).length,
-        stuckCount: processedReflections.filter(r => r.flags.includes('stuck')).length,
-        abandonedCount: processedReflections.filter(r => r.flags.includes('abandoned')).length,
+        deepThinkCount: processedReflectionsFiltered.filter(r => r.flags.includes('deep_think')).length,
+        loopCount: processedReflectionsFiltered.filter(r => r.flags.includes('loop')).length,
+        stuckCount: processedReflectionsFiltered.filter(r => r.flags.includes('stuck')).length,
+        abandonedCount: processedReflectionsFiltered.filter(r => r.flags.includes('abandoned')).length,
       }
 
       setStats(newStats)
-      setReflections(processedReflections)
-      console.log('Processed reflections:', processedReflections.length)
-      console.log('Stats:', newStats)
+      setReflections(processedReflectionsFiltered)
     } catch (error) {
       console.error('Error loading reflection data:', error)
     } finally {
@@ -303,7 +325,7 @@ export default function ReflectionReviewPanel() {
   const applyFilters = () => {
     let filtered = [...reflections]
 
-    // Date filter
+    // Date filter (using local timezone for user-friendly filtering)
     const now = new Date()
     if (dateFilter === 'today') {
       const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate())

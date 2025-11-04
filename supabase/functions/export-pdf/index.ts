@@ -34,13 +34,27 @@ serve(async (req) => {
 
     const { sessionId, format = 'pdf' } = await req.json() as ExportRequest
 
+    // Check if user is admin
+    const { data: userProfile } = await supabaseClient
+      .from('profiles')
+      .select('user_type')
+      .eq('id', user.id)
+      .single()
+
+    const isAdmin = userProfile?.user_type === 'admin' || userProfile?.user_type === 'super_admin'
+
     // Fetch session data
-    const { data: session, error: sessionError } = await supabaseClient
+    // Admins can access any session, regular users only their own
+    let query = supabaseClient
       .from('reflection_sessions')
       .select('*')
       .eq('id', sessionId)
-      .eq('owner_id', user.id)
-      .single()
+
+    if (!isAdmin) {
+      query = query.eq('owner_id', user.id)
+    }
+
+    const { data: session, error: sessionError } = await query.single()
 
     if (sessionError) {
       console.error('Session fetch error:', sessionError)
@@ -72,11 +86,11 @@ serve(async (req) => {
     // Add messages to session object
     session.chat_messages = chatMessages || []
 
-    // Fetch user profile
+    // Fetch session owner's profile (not the logged-in user's profile)
     const { data: profile } = await supabaseClient
       .from('profiles')
       .select('first_name, last_name, email')
-      .eq('id', user.id)
+      .eq('id', session.owner_id)
       .single()
 
     if (format === 'pdf') {
@@ -290,20 +304,46 @@ async function generatePDF(session: any, profile: any): Promise<Uint8Array> {
   
   const sessionTitle = sanitizeTextForPDF(session.title || 'BeAligned Chat Session')
   const userEmail = sanitizeTextForPDF(profile?.email || 'user@example.com')
+
+  // Use session's timezone (captured at time of reflection creation)
+  // Default to Central Time if not set (for older sessions)
+  const timezone = session.timezone || 'America/Chicago'
+  const dateTimeFormat = new Intl.DateTimeFormat('en-US', {
+    timeZone: timezone,
+    year: 'numeric',
+    month: 'numeric',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: '2-digit',
+    hour12: true
+  })
+
+  // Create timezone label for display (e.g., "America/Chicago" -> "Central Time")
+  const timezoneNames: Record<string, string> = {
+    'America/New_York': 'Eastern Time',
+    'America/Chicago': 'Central Time',
+    'America/Denver': 'Mountain Time',
+    'America/Los_Angeles': 'Pacific Time',
+    'America/Phoenix': 'Arizona Time',
+    'America/Anchorage': 'Alaska Time',
+    'Pacific/Honolulu': 'Hawaii Time',
+  }
+  const timezoneLabel = timezoneNames[timezone] || timezone
+
   const startedDate = new Date(session.created_at)
   const lastActivity = session.updated_at ? new Date(session.updated_at) : startedDate
   const messageCount = session.chat_messages?.length || 0
   const conversationId = session.id
   const generatedDate = new Date()
-  
+
   const sessionDetails = [
     `Title: ${sessionTitle}`,
     `User: (${userEmail})`,
-    `Started: ${startedDate.toLocaleDateString('en-US')}, ${startedDate.toLocaleTimeString('en-US')}`,
-    `Last Activity: ${lastActivity.toLocaleDateString('en-US')}, ${lastActivity.toLocaleTimeString('en-US')}`,
+    `Started: ${dateTimeFormat.format(startedDate)} (${timezoneLabel})`,
+    `Last Activity: ${dateTimeFormat.format(lastActivity)} (${timezoneLabel})`,
     `Messages: ${messageCount}`,
     `Conversation ID: ${conversationId}`,
-    `Generated: ${generatedDate.toLocaleDateString('en-US')}, ${generatedDate.toLocaleTimeString('en-US')}`
+    `Generated: ${dateTimeFormat.format(generatedDate)} (${timezoneLabel})`
   ]
   
   sessionDetails.forEach(detail => {
@@ -340,6 +380,7 @@ async function generatePDF(session: any, profile: any): Promise<Uint8Array> {
     try {
       const messageTime = new Date(message.created_at)
       const timeString = messageTime.toLocaleTimeString('en-US', {
+        timeZone: timezone,
         hour: 'numeric',
         minute: '2-digit',
         hour12: true

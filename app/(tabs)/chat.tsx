@@ -405,6 +405,9 @@ export default function Chat() {
         }
 
         // Create new session with new version
+        // Capture user's timezone
+        const userTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone
+
         const { data: newSession, error: createError } = await supabase
           .from('reflection_sessions')
           .insert({
@@ -417,7 +420,8 @@ export default function Chat() {
             version_config: config,
             current_step: 1,
             step_data: {},
-            status: 'in_progress'
+            status: 'in_progress',
+            timezone: userTimezone
           })
           .select()
           .single()
