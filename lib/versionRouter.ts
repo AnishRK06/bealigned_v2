@@ -46,7 +46,10 @@ export async function getChatEndpoint(version: number): Promise<string> {
     const endpointMap: Record<string, string> = {
       'chat': '/functions/v1/chat',
       'chat-v2': '/functions/v1/chat-v2',
-      'chat-v3': '/functions/v1/chat-v3'
+      'chat-v3': '/functions/v1/chat-v3',
+      'chat-openai-assistant': '/functions/v1/chat-openai-assistant',
+      'chat-v6': '/functions/v1/chat-v6',
+      'chat-v7': '/functions/v1/chat-v7'
     }
 
     const endpoint = endpointMap[data.edge_function_name]
@@ -134,6 +137,8 @@ export async function getDefaultChatVersion(): Promise<number> {
       return 2
     }
 
+    console.log('🔍 getDefaultChatVersion: user.id =', user.id, 'email =', user.email)
+
     // Get user's default_chat_version from profile
     const { data, error } = await supabase
       .from('profiles')
@@ -141,12 +146,28 @@ export async function getDefaultChatVersion(): Promise<number> {
       .eq('id', user.id)
       .single()
 
-    if (error || !data) {
-      console.warn('⚠️ No user profile found, using v2 default')
-      return 2
+    console.log('🔍 Profile query result:', { data, error })
+
+    // If user has a specific version preference, use it
+    if (data && data.default_chat_version) {
+      console.log('✅ Using user profile version:', data.default_chat_version)
+      return data.default_chat_version
     }
 
-    return data.default_chat_version ?? 2
+    // Otherwise, get the system default from chat_versions table
+    const { data: defaultVersion, error: defaultError } = await supabase
+      .from('chat_versions')
+      .select('version')
+      .eq('is_default', true)
+      .single()
+
+    if (defaultError || !defaultVersion) {
+      console.warn('⚠️ No default version found in database, falling back to v7')
+      return 7
+    }
+
+    console.log('✅ Using system default version:', defaultVersion.version)
+    return defaultVersion.version
   } catch (err) {
     console.error('❌ Error fetching user default version:', err)
     return 2 // Safe fallback to v2

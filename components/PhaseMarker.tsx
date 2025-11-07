@@ -72,6 +72,7 @@ export function PhaseMarker({ label, emoji, phase, style }: PhaseMarkerProps) {
           }
         ]}
       >
+        {emoji && <Text style={styles.emoji}>{emoji}</Text>}
         <Text
           style={[
             styles.headerText,
@@ -91,12 +92,18 @@ const styles = StyleSheet.create({
     marginVertical: 16
   },
   headerBox: {
+    flexDirection: 'row',
+    alignItems: 'center',
     padding: 16,
     borderRadius: 12,
     backgroundColor: '#F5F5F5',
     borderWidth: 1,
     borderColor: '#E0E0E0',
     alignSelf: 'flex-start'
+  },
+  emoji: {
+    fontSize: 24,
+    marginRight: 8
   },
   headerText: {
     fontSize: 16,

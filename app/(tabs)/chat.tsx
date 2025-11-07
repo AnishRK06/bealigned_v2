@@ -24,6 +24,8 @@ import { PhaseResetDropdown } from '../../components/PhaseResetDropdown'
 import ds from '../../styles/design-system'
 import debug from '../../lib/debugLogger'
 import { exportChatPDF } from '../../lib/exportChatPDF'
+import { getRandomPreambleGreeting } from '../../lib/welcomePrompts'
+import { copyReflectionToClipboard } from '../../lib/copyReflection'
 
 export default function Chat() {
   const router = useRouter()
@@ -41,19 +43,25 @@ export default function Chat() {
   const [loadingHistory, setLoadingHistory] = useState(true)
   const [deleteModalVisible, setDeleteModalVisible] = useState(false)
   const [sessionToDelete, setSessionToDelete] = useState<string | null>(null)
+  const [softDeleteModalVisible, setSoftDeleteModalVisible] = useState(false)
+  const [sessionToSoftDelete, setSessionToSoftDelete] = useState<string | null>(null)
+  const [copiedSessionId, setCopiedSessionId] = useState<string | null>(null)
   const [isTyping, setIsTyping] = useState(false)
   const [showMobileHistory, setShowMobileHistory] = useState(false)
   const [showAdminFeedback, setShowAdminFeedback] = useState(false)
+  const [preambleGreeting, setPreambleGreeting] = useState<string | null>(null)
   const [adminFeedbackText, setAdminFeedbackText] = useState('')
   const [showAdminInput, setShowAdminInput] = useState(false)
   const [isSubmittingAdminFeedback, setIsSubmittingAdminFeedback] = useState(false)
   const [hoveredSessionId, setHoveredSessionId] = useState<string | null>(null)
-  const [selectedChatVersion, setSelectedChatVersion] = useState<number | null>(2) // Default to v2
+  const [selectedChatVersion, setSelectedChatVersion] = useState<number | null>(null) // Default to user's profile preference
   const [showCoachingFeedbackModal, setShowCoachingFeedbackModal] = useState(false)
   const [coachingFeedbackContext, setCoachingFeedbackContext] = useState<any>(null)
   const [isSuperAdmin, setIsSuperAdmin] = useState(false)
   const [showSlashCommands, setShowSlashCommands] = useState(false)
   const [slashCommandFilter, setSlashCommandFilter] = useState('')
+  const [copyState, setCopyState] = useState<'idle' | 'copying' | 'success' | 'error'>('idle')
+  const [clearMessageCopyStates, setClearMessageCopyStates] = useState<Record<string, 'idle' | 'copying' | 'success' | 'error'>>({})
   const scrollViewRef = useRef<ScrollView>(null)
   const progressScrollViewRef = useRef<ScrollView>(null)
 
@@ -129,6 +137,15 @@ export default function Chat() {
       }, 300) // Delay to ensure the step has been rendered
     }
   }, [session.currentStep])
+
+  // Generate preamble greeting for v6 sessions
+  useEffect(() => {
+    if (session && session.chatVersion === 6) {
+      setPreambleGreeting(getRandomPreambleGreeting())
+    } else {
+      setPreambleGreeting(null)
+    }
+  }, [session])
 
   const checkAdminStatus = async () => {
     const { data: { user } } = await supabase.auth.getUser()
@@ -213,16 +230,47 @@ export default function Chat() {
   }
 
   const handleArchiveSession = async (sessionId: string) => {
+    setSessionToSoftDelete(sessionId)
+    setSoftDeleteModalVisible(true)
+  }
+
+  const confirmSoftDelete = async () => {
+    if (!sessionToSoftDelete) return
+
+    const wasActiveSession = sessionToSoftDelete === session.id
+
     try {
-      await supabase
+      // Soft delete: set status to 'archived' (hidden from main view but recoverable)
+      const { error } = await supabase
         .from('reflection_sessions')
         .update({ status: 'archived' })
-        .eq('id', sessionId)
-      
+        .eq('id', sessionToSoftDelete)
+
+      if (error) throw error
+
       await loadSessionHistory()
-      Alert.alert('Success', 'Session archived')
+
+      // If the deleted session was active, clear or switch
+      if (wasActiveSession) {
+        // Check if there are any remaining sessions
+        const remainingSessions = sessionHistory.filter(s => s.id !== sessionToSoftDelete)
+
+        if (remainingSessions.length > 0) {
+          // Load the most recent remaining session
+          setSelectedSessionId(remainingSessions[0].id)
+        } else {
+          // No sessions left - start fresh
+          await startNewSession(selectedChatVersion ?? undefined)
+        }
+      }
+
+      console.log('✅ Reflection archived/deleted from view')
     } catch (error) {
-      Alert.alert('Error', 'Failed to archive session')
+      console.error('Failed to delete reflection:', error)
+      Alert.alert('Error', 'Failed to delete reflection. Please try again.')
+    } finally {
+      setSoftDeleteModalVisible(false)
+      setSessionToSoftDelete(null)
     }
   }
 
@@ -365,6 +413,65 @@ export default function Chat() {
       sessionId: session.id,
       firstMessage: messages[0]?.content
     })
+  }
+
+  const handleCopyReflection = async () => {
+    if (messages.length === 0) {
+      return
+    }
+
+    setCopyState('copying')
+
+    try {
+      const result = await copyReflectionToClipboard(
+        messages,
+        session.chatVersion || 2,
+        session.id,
+        session.created_at
+      )
+
+      if (result.success) {
+        setCopyState('success')
+        // Reset to idle after 2 seconds
+        setTimeout(() => {
+          setCopyState('idle')
+        }, 2000)
+      } else {
+        setCopyState('error')
+        console.error('Copy failed:', result.error)
+        // Reset to idle after 2 seconds
+        setTimeout(() => {
+          setCopyState('idle')
+        }, 2000)
+      }
+    } catch (error) {
+      setCopyState('error')
+      console.error('Copy error:', error)
+      // Reset to idle after 2 seconds
+      setTimeout(() => {
+        setCopyState('idle')
+      }, 2000)
+    }
+  }
+
+  const handleCopyClearMessage = async (messageId: string, draftMessage: string) => {
+    setClearMessageCopyStates(prev => ({ ...prev, [messageId]: 'copying' }))
+
+    try {
+      await Clipboard.setStringAsync(draftMessage)
+      setClearMessageCopyStates(prev => ({ ...prev, [messageId]: 'success' }))
+      // Reset to idle after 2 seconds
+      setTimeout(() => {
+        setClearMessageCopyStates(prev => ({ ...prev, [messageId]: 'idle' }))
+      }, 2000)
+    } catch (error) {
+      console.error('Failed to copy CLEAR message:', error)
+      setClearMessageCopyStates(prev => ({ ...prev, [messageId]: 'error' }))
+      // Reset to idle after 2 seconds
+      setTimeout(() => {
+        setClearMessageCopyStates(prev => ({ ...prev, [messageId]: 'idle' }))
+      }, 2000)
+    }
   }
 
   const handleVersionChange = async (version: number, config: any) => {
@@ -744,6 +851,37 @@ export default function Chat() {
                         <Text style={styles.assistantMessageText}>
                           {message.content.draft_message}
                         </Text>
+
+                        {/* Copy CLEAR Message Button */}
+                        <Pressable
+                          style={styles.subtleCopyButton}
+                          onPress={() => handleCopyClearMessage(message.id, message.content.draft_message)}
+                          disabled={clearMessageCopyStates[message.id] === 'copying'}
+                        >
+                          <Ionicons
+                            name={
+                              clearMessageCopyStates[message.id] === 'success' ? 'checkmark-circle' :
+                              clearMessageCopyStates[message.id] === 'error' ? 'alert-circle' :
+                              'copy-outline'
+                            }
+                            size={16}
+                            color={
+                              clearMessageCopyStates[message.id] === 'success' ? '#10B981' :
+                              clearMessageCopyStates[message.id] === 'error' ? '#EF4444' :
+                              '#3B82F6'
+                            }
+                          />
+                          <Text style={[
+                            styles.subtleCopyButtonText,
+                            clearMessageCopyStates[message.id] === 'success' && { color: '#10B981' },
+                            clearMessageCopyStates[message.id] === 'error' && { color: '#EF4444' }
+                          ]}>
+                            {clearMessageCopyStates[message.id] === 'copying' ? 'Copying...' :
+                             clearMessageCopyStates[message.id] === 'success' ? 'Copied!' :
+                             clearMessageCopyStates[message.id] === 'error' ? 'Failed' :
+                             'Copy Message'}
+                          </Text>
+                        </Pressable>
                       </View>
                     )}
 
@@ -854,7 +992,11 @@ export default function Chat() {
                     {/* Response Type Indicator */}
                     <View style={[
                       styles.responseTypeIndicator,
-                      (message.metadata?.responseType === 'ai_vector' || message.metadata?.responseType === 'ai_json') ? styles.aiIndicator : styles.fallbackIndicator
+                      message.metadata?.source === 'openai_assistant'
+                        ? styles.openaiIndicator
+                        : (message.metadata?.responseType === 'ai_vector' || message.metadata?.responseType === 'ai_json')
+                          ? styles.aiIndicator
+                          : styles.fallbackIndicator
                     ]} />
                   </>
                 )}
@@ -931,36 +1073,59 @@ export default function Chat() {
                       {sessionItem.owner_name && (
                         <Text style={styles.sessionOwner}>{sessionItem.owner_name}</Text>
                       )}
-                      {adminViewEnabled && isActualAdmin && (
-                        <Text style={styles.sessionId}>ID: {sessionItem.id}</Text>
-                      )}
-                    </View>
-
-                    {!isArchived && (
-                      <View style={styles.sessionControls}>
+                      {/* Copyable Session ID - always shown */}
+                      <View style={styles.sessionIdContainer}>
+                        {copiedSessionId === sessionItem.id && (
+                          <View style={styles.copiedOverlay}>
+                            <Text style={styles.copiedText}>Copied</Text>
+                          </View>
+                        )}
                         <Pressable
                           onPress={(e) => {
                             e?.stopPropagation?.()
-                            handleArchiveSession(sessionItem.id)
+                            if (typeof navigator !== 'undefined' && navigator.clipboard) {
+                              navigator.clipboard.writeText(sessionItem.id)
+                              setCopiedSessionId(sessionItem.id)
+                              setTimeout(() => setCopiedSessionId(null), 2000)
+                            }
                           }}
-                          style={styles.archiveButton}
+                          style={styles.sessionIdButton}
                         >
-                          <Ionicons name="archive-outline" size={18} color={ds.colors.primary.main} />
+                          <Text style={styles.sessionIdText} numberOfLines={1}>Reflection ID: {sessionItem.id.substring(0, 16)}...</Text>
                         </Pressable>
-                        {isActualAdmin && adminViewEnabled && (
-                          <Pressable
-                            onPress={(e) => {
-                              e?.stopPropagation?.()
-                              handleDeleteSession(sessionItem.id)
-                            }}
-                            style={styles.adminButton}
-                          >
-                            <Ionicons name="trash-outline" size={18} color={ds.colors.danger} />
-                          </Pressable>
-                        )}
                       </View>
+                    </View>
+
+                    {/* Admin hard delete button (only for admins) */}
+                    {!isArchived && isActualAdmin && adminViewEnabled && (
+                      <Pressable
+                        onPress={(e) => {
+                          e?.stopPropagation?.()
+                          handleDeleteSession(sessionItem.id)
+                        }}
+                        style={styles.adminButton}
+                      >
+                        <Ionicons name="trash-outline" size={18} color={ds.colors.error} />
+                      </Pressable>
                     )}
                   </View>
+
+                  {/* Delete button - absolutely positioned in top right corner */}
+                  {!isArchived && (
+                    <View style={styles.deleteButtonContainer} pointerEvents="box-none">
+                      <Pressable
+                        onPress={(e) => {
+                          e?.stopPropagation?.()
+                          console.log('Delete button clicked for session:', sessionItem.id)
+                          handleArchiveSession(sessionItem.id)
+                        }}
+                        style={styles.deleteButton}
+                        hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
+                      >
+                        <Ionicons name="close" size={16} color={ds.colors.neutral[400]} />
+                      </Pressable>
+                    </View>
+                  )}
                 </Pressable>
               )
             })}
@@ -1090,59 +1255,64 @@ export default function Chat() {
           {/* Phase headers now exclusively database-driven via conversation messages */}
         </View>
         <View style={styles.headerButtons}>
-          {session && messages.length > 0 && (
+          {/* Admin-only version selector and phase reset */}
+          {session && messages.length > 0 && isActualAdmin && adminViewEnabled && (
             <>
-              {/* Admin-only version selector */}
-              {isActualAdmin && adminViewEnabled && (
-                <>
-                  <CompactVersionSelector
-                    currentVersion={session.chatVersion || 2}
-                    onVersionChange={handleVersionChange}
-                  />
-                  <PhaseResetDropdown
-                    sessionId={session.id}
-                    currentPhase={session.currentStep}
-                    onResetComplete={async () => {
-                      // Save the current session ID before refresh
-                      const currentSessionId = session.id
+              <CompactVersionSelector
+                currentVersion={session.chatVersion || 2}
+                onVersionChange={handleVersionChange}
+              />
+              <PhaseResetDropdown
+                sessionId={session.id}
+                currentPhase={session.currentStep}
+                onResetComplete={async () => {
+                  // Save the current session ID before refresh
+                  const currentSessionId = session.id
 
-                      // Refresh session history to get updated data
-                      await loadSessionHistory()
+                  // Refresh session history to get updated data
+                  await loadSessionHistory()
 
-                      // Force reload by temporarily switching to empty, then back to current session
-                      // Use a unique temporary value to ensure useEffect detects the change
-                      setSelectedSessionId('__RELOADING__')
+                  // Force reload by temporarily switching to empty, then back to current session
+                  // Use a unique temporary value to ensure useEffect detects the change
+                  setSelectedSessionId('__RELOADING__')
 
-                      // Small delay to ensure the state update completes
-                      await new Promise(resolve => setTimeout(resolve, 50))
+                  // Small delay to ensure the state update completes
+                  await new Promise(resolve => setTimeout(resolve, 50))
 
-                      // Now switch back to the actual session ID
-                      setSelectedSessionId(currentSessionId)
-                    }}
-                  />
-                </>
-              )}
-
-              <Pressable
-                onPress={handleExportPDF}
-                style={styles.exportButton}
-              >
-                <Ionicons name="download-outline" size={24} color={ds.colors.primary.main} />
-                <Text style={styles.exportButtonText}>Export PDF</Text>
-              </Pressable>
-              <Pressable
-                onPress={async () => {
-                  setInputText('')
-                  // Pass selected version to preserve user's choice
-                  await startNewSession(selectedChatVersion ?? undefined)
+                  // Now switch back to the actual session ID
+                  setSelectedSessionId(currentSessionId)
                 }}
-                style={styles.newSessionButton}
-              >
-                <Ionicons name="add-circle-outline" size={24} color={ds.colors.primary.main} />
-                <Text style={styles.newSessionText}>New</Text>
-              </Pressable>
+              />
             </>
           )}
+
+          {/* Export PDF - only show for completed sessions */}
+          {session?.isComplete && (
+            <Pressable
+              onPress={handleExportPDF}
+              style={styles.exportButton}
+            >
+              <Ionicons name="download-outline" size={24} color={ds.colors.primary.main} />
+              <Text style={styles.exportButtonText}>Export PDF</Text>
+            </Pressable>
+          )}
+
+          {/* New - always visible */}
+          <Pressable
+            onPress={async () => {
+              setInputText('')
+              // Pass selected version to preserve user's choice
+              const newSessionId = await startNewSession(selectedChatVersion ?? undefined)
+              // Switch to the new session automatically
+              if (newSessionId) {
+                setSelectedSessionId(newSessionId)
+              }
+            }}
+            style={styles.newSessionButton}
+          >
+            <Ionicons name="add-circle-outline" size={24} color={ds.colors.primary.main} />
+            <Text style={styles.newSessionText}>New</Text>
+          </Pressable>
           
           
           {!isTablet && (
@@ -1214,8 +1384,49 @@ export default function Chat() {
               </View>
             ) : (
               <>
+                {/* v6 Preamble Greeting */}
+                {preambleGreeting && session?.chatVersion === 6 && (
+                  <View style={styles.preambleCard}>
+                    <Text style={styles.preambleTextCard}>✨ {preambleGreeting} ✨</Text>
+                  </View>
+                )}
                 {messages.map((message, index) => renderMessage(message, index))}
                 {(aiTyping || isPhaseTransitioning) && <TypingIndicator visible={aiTyping || isPhaseTransitioning} />}
+
+                {/* Copy Reflection Button - appears after last message */}
+                {messages.length > 0 && !aiTyping && (
+                  <View style={{ alignItems: 'center', paddingVertical: 16 }}>
+                    <Pressable
+                      style={styles.subtleCopyButton}
+                      onPress={handleCopyReflection}
+                      disabled={copyState === 'copying'}
+                    >
+                      <Ionicons
+                        name={
+                          copyState === 'success' ? 'checkmark-circle' :
+                          copyState === 'error' ? 'alert-circle' :
+                          'copy-outline'
+                        }
+                        size={16}
+                        color={
+                          copyState === 'success' ? '#10B981' :
+                          copyState === 'error' ? '#EF4444' :
+                          '#93C5FD'
+                        }
+                      />
+                      <Text style={[
+                        styles.subtleCopyButtonText,
+                        copyState === 'success' && { color: '#10B981' },
+                        copyState === 'error' && { color: '#EF4444' }
+                      ]}>
+                        {copyState === 'copying' ? 'Copying...' :
+                         copyState === 'success' ? 'Copied!' :
+                         copyState === 'error' ? 'Failed' :
+                         'Copy Reflection'}
+                      </Text>
+                    </Pressable>
+                  </View>
+                )}
               </>
             )}
           </ScrollView>
@@ -1437,7 +1648,7 @@ export default function Chat() {
         <View style={styles.modalOverlay}>
           <View style={styles.deleteModal}>
             <View style={styles.deleteModalHeader}>
-              <Ionicons name="warning-outline" size={48} color={ds.colors.danger} />
+              <Ionicons name="warning-outline" size={48} color={ds.colors.error} />
               <Text style={styles.deleteModalTitle}>Delete Session</Text>
             </View>
             
@@ -1461,6 +1672,47 @@ export default function Chat() {
                 onPress={confirmDelete}
               >
                 <Ionicons name="trash-outline" size={20} color="#FFFFFF" />
+                <Text style={styles.deleteButtonText}>Delete</Text>
+              </Pressable>
+            </View>
+          </View>
+        </View>
+      </Modal>
+
+      {/* Soft Delete Confirmation Modal */}
+      <Modal
+        transparent
+        visible={softDeleteModalVisible}
+        animationType="fade"
+        onRequestClose={() => setSoftDeleteModalVisible(false)}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.deleteModal}>
+            <View style={styles.deleteModalHeader}>
+              <Ionicons name="alert-circle-outline" size={48} color={ds.colors.warning.main} />
+              <Text style={styles.deleteModalTitle}>Delete Reflection</Text>
+            </View>
+
+            <Text style={styles.deleteModalMessage}>
+              Are you sure you want to delete this reflection? This cannot be undone.
+            </Text>
+
+            <View style={styles.deleteModalButtons}>
+              <Pressable
+                style={styles.cancelButton}
+                onPress={() => {
+                  setSoftDeleteModalVisible(false)
+                  setSessionToSoftDelete(null)
+                }}
+              >
+                <Text style={styles.cancelButtonText}>Cancel</Text>
+              </Pressable>
+
+              <Pressable
+                style={styles.confirmDeleteButton}
+                onPress={confirmSoftDelete}
+              >
+                <Ionicons name="close-circle-outline" size={20} color="#FFFFFF" style={{ marginRight: ds.spacing[2] }} />
                 <Text style={styles.deleteButtonText}>Delete</Text>
               </Pressable>
             </View>
@@ -1515,6 +1767,7 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'flex-start',
     flex: 1,
+    gap: ds.spacing[3],
   },
   reflectionTitle: {
     fontSize: ds.typography.fontSize.xl.size,
@@ -1692,11 +1945,11 @@ const styles = StyleSheet.create({
     paddingHorizontal: ds.spacing[3],
     paddingVertical: ds.spacing[2],
     borderRadius: ds.borderRadius.sm,
-    backgroundColor: ds.colors.danger + '10',
+    backgroundColor: ds.colors.error + '10',
   },
   clearAllText: {
     fontSize: ds.typography.fontSize.xs.size,
-    color: ds.colors.danger,
+    color: ds.colors.error,
     fontWeight: ds.typography.fontWeight.medium,
     fontFamily: ds.typography.fontFamily.base,
   },
@@ -1715,6 +1968,22 @@ const styles = StyleSheet.create({
     shadowOpacity: 0.05,
     shadowRadius: 2,
     elevation: 1,
+    position: 'relative',
+    overflow: 'visible',
+  },
+  deleteButtonContainer: {
+    position: 'absolute',
+    top: ds.spacing[2],
+    right: ds.spacing[2],
+    zIndex: 10,
+  },
+  deleteButton: {
+    padding: ds.spacing[1],
+    opacity: 0.5,
+    width: 24,
+    height: 24,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   activeSessionItem: {
     backgroundColor: ds.colors.primary.lightest,
@@ -1739,6 +2008,7 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     alignItems: 'center',
     width: '100%',
+    paddingRight: ds.spacing[6], // Make room for delete button in top right
   },
   sessionInfo: {
     flex: 1,
@@ -1770,6 +2040,40 @@ const styles = StyleSheet.create({
     color: ds.colors.text.tertiary,
     fontFamily: ds.typography.fontFamily.base,
     marginTop: ds.spacing[1],
+  },
+  sessionIdContainer: {
+    marginTop: ds.spacing[1],
+    position: 'relative',
+  },
+  sessionIdButton: {
+    paddingVertical: ds.spacing[0.5],
+  },
+  sessionIdText: {
+    fontSize: ds.typography.fontSize.xs.size,
+    color: ds.colors.neutral[500],
+    fontFamily: ds.typography.fontFamily.mono || 'monospace',
+    opacity: 0.7,
+  },
+  copiedOverlay: {
+    position: 'absolute',
+    top: -22,
+    right: 0,
+    backgroundColor: ds.colors.success.lightest || '#e8f5e9',
+    paddingHorizontal: ds.spacing[2],
+    paddingVertical: ds.spacing[1],
+    borderRadius: ds.borderRadius.md,
+    zIndex: 100,
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 1 },
+    shadowOpacity: 0.1,
+    shadowRadius: 2,
+    elevation: 2,
+  },
+  copiedText: {
+    fontSize: ds.typography.fontSize.xs.size,
+    color: ds.colors.success.dark || '#2e7d32',
+    fontFamily: ds.typography.fontFamily.base,
+    fontWeight: ds.typography.fontWeight.medium,
   },
   sessionId: {
     fontSize: ds.typography.fontSize.xs.size,
@@ -1930,6 +2234,53 @@ const styles = StyleSheet.create({
   messagesContent: {
     padding: 20,
     paddingTop: 30,
+  },
+  // Preamble greeting card - elegant and significant
+  preambleCard: {
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: ds.spacing[8], // Increased from 6
+    paddingHorizontal: ds.spacing[10], // Increased from 8
+    marginTop: ds.spacing[4], // Added top margin
+    marginBottom: ds.spacing[6], // Increased from 4
+    marginHorizontal: ds.spacing[4],
+    backgroundColor: '#FFFFFF',
+    borderRadius: ds.borderRadius['2xl'], // Increased from xl
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 6 }, // Increased from 4
+    shadowOpacity: 0.15, // Increased from 0.12
+    shadowRadius: 16, // Increased from 12
+    elevation: 8, // Increased from 5
+    borderWidth: 1,
+    borderColor: '#F0F0F0',
+  },
+  preambleTextCard: {
+    fontSize: ds.typography.fontSize.xl.size, // Increased from lg
+    fontWeight: ds.typography.fontWeight.semibold, // Increased from medium
+    color: '#1A1A1A', // Darker for more presence
+    textAlign: 'center',
+    lineHeight: 32, // Increased from 26
+    fontFamily: ds.typography.fontFamily.base,
+    letterSpacing: 0.5, // Increased from 0.3
+  },
+  // Subtle Copy Button Styles (used for both Copy Reflection and Copy CLEAR Message)
+  subtleCopyButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    paddingVertical: ds.spacing[2],
+    paddingHorizontal: ds.spacing[3],
+    backgroundColor: 'transparent',
+    borderRadius: 6,
+    borderWidth: 1,
+    borderColor: '#93C5FD',
+    alignSelf: 'flex-start',
+    marginTop: 8,
+  },
+  subtleCopyButtonText: {
+    fontSize: 13,
+    color: '#93C5FD',
+    fontFamily: ds.typography.fontFamily.base,
+    marginLeft: 4,
   },
   messageContainer: {
     maxWidth: '85%',
@@ -2107,7 +2458,8 @@ const styles = StyleSheet.create({
   modalOverlay: {
     flex: 1,
     backgroundColor: 'rgba(0, 0, 0, 0.5)',
-    justifyContent: 'flex-end',
+    justifyContent: 'center',
+    alignItems: 'center',
   },
   modalContent: {
     backgroundColor: '#fff',
@@ -2179,6 +2531,11 @@ const styles = StyleSheet.create({
   cancelButton: {
     flex: 1,
     backgroundColor: ds.colors.neutral[200],
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   cancelButtonText: {
     color: ds.colors.text.primary,
@@ -2186,10 +2543,15 @@ const styles = StyleSheet.create({
     fontWeight: ds.typography.fontWeight.medium,
     fontFamily: ds.typography.fontFamily.base,
   },
-  deleteButton: {
+  confirmDeleteButton: {
     flex: 1,
-    backgroundColor: ds.colors.danger,
+    backgroundColor: '#FF6B6B', // Coral red
     flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: 14,
+    paddingHorizontal: 16,
+    borderRadius: 8,
     gap: ds.spacing[2],
   },
   deleteButtonText: {
@@ -2358,13 +2720,16 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 8,
     right: 8,
-    width: 8,
-    height: 8,
-    borderRadius: 4,
+    width: 10,
+    height: 10,
+    borderRadius: 5,
     zIndex: 2,
   },
   aiIndicator: {
     backgroundColor: '#10B981', // 🟢 Green for AI/Vector
+  },
+  openaiIndicator: {
+    backgroundColor: '#8B5CF6', // 🟣 Purple for OpenAI Assistant
   },
   fallbackIndicator: {
     backgroundColor: '#EF4444', // 🔴 Red for Fallback

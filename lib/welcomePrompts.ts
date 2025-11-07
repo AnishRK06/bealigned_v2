@@ -1,6 +1,25 @@
 // Chat welcome prompts organized by tone and approach
 import debug from './debugLogger'
 
+// Short preamble greetings for v6 (displayed above chat, not in conversation)
+export const PREAMBLE_GREETINGS = [
+  "Hey there. Ready when you are.",
+  "Let's figure this out together.",
+  "I'm here. Take your time.",
+  "You've got this. Let's start.",
+  "Here when you need me.",
+  "Let's work through this.",
+  "Take a breath. We'll do this together.",
+  "Ready to sort through it?",
+  "I'm listening.",
+  "Let's make sense of this."
+]
+
+export function getRandomPreambleGreeting(): string {
+  const randomIndex = Math.floor(Math.random() * PREAMBLE_GREETINGS.length)
+  return PREAMBLE_GREETINGS[randomIndex]
+}
+
 export const WELCOME_PROMPTS = {
   reflective: [
     "Being here isn't about having all the answers. It's about quieting the noise long enough to see what's really underneath. What's on your mind today?",
