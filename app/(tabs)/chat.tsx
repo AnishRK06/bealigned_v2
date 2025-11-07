@@ -33,6 +33,7 @@ export default function Chat() {
   const isTablet = width >= 768
   const { adminViewEnabled, isActualAdmin, setIsActualAdmin } = useAdmin()
   const [inputText, setInputText] = useState('')
+  const [isSending, setIsSending] = useState(false) // Prevent double message sending
   const [showSteps, setShowSteps] = useState(false)
   const [showFeelingSelector, setShowFeelingSelector] = useState(false)
   const [showNeedSelector, setShowNeedSelector] = useState(false)
@@ -349,7 +350,7 @@ export default function Chat() {
   }
 
   const handleSendMessage = async () => {
-    if (!inputText.trim()) return
+    if (!inputText.trim() || isSending) return // Guard against double sending
 
     // Check if this is a slash command (only when admin view is enabled)
     if (adminViewEnabled && inputText.startsWith('/')) {
@@ -362,10 +363,15 @@ export default function Chat() {
       }
     }
 
-    const message = inputText
-    setInputText('') // Clear immediately for better UX
-    setShowSlashCommands(false) // Hide menu if it was showing
-    await sendMessage(message)
+    setIsSending(true) // Set guard flag
+    try {
+      const message = inputText
+      setInputText('') // Clear immediately for better UX
+      setShowSlashCommands(false) // Hide menu if it was showing
+      await sendMessage(message)
+    } finally {
+      setIsSending(false) // Always clear guard flag
+    }
   }
 
   // Handle input text changes for slash command detection
@@ -1529,8 +1535,7 @@ export default function Chat() {
               }
               multiline
               maxLength={1000}
-              onSubmitEditing={handleSendMessage}
-              blurOnSubmit={true}
+              blurOnSubmit={false}
               editable={sessionHistory.find(s => s.id === session.id)?.status !== 'deep_think_pending'}
             />
             {session.currentStep === 3 && (

@@ -44,3 +44,9 @@ vercel-*.json
 *.tsbuildinfo
 .vercel
 .env.local
+
+# Supabase local development
+supabase/.temp/
+supabase/.branches/
+supabase/functions/.env
+!supabase/functions/.env.example

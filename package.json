@@ -16,7 +16,19 @@
     "build:production": "eas build --platform all --profile production",
     "submit:ios": "eas submit --platform ios",
     "submit:android": "eas submit --platform android",
-    "update": "eas update --auto"
+    "update": "eas update --auto",
+    "supabase:start": "npx supabase start",
+    "supabase:stop": "npx supabase stop",
+    "supabase:reset": "npx supabase db reset",
+    "supabase:status": "npx supabase status",
+    "supabase:studio": "open http://localhost:54323",
+    "functions:serve": "npx supabase functions serve --env-file ./supabase/functions/.env --no-verify-jwt",
+    "functions:serve:chat-v7": "npx supabase functions serve chat-v7 --env-file ./supabase/functions/.env --no-verify-jwt",
+    "functions:deploy": "npx supabase functions deploy",
+    "functions:deploy:chat-v7": "npx supabase functions deploy chat-v7",
+    "db:push": "npx supabase db push",
+    "db:diff": "npx supabase db diff",
+    "migration:new": "npx supabase migration new"
   },
   "dependencies": {
     "@react-native-async-storage/async-storage": "2.2.0",
