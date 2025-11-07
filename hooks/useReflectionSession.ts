@@ -188,13 +188,12 @@ export function useReflectionSession(
       // Use the current user's ID
       const effectiveUserId = user.id
 
-      // Check for existing incomplete session (v2+ only - ignore legacy v3 sessions)
+      // Check for existing incomplete session
       const { data: existingSessions, error: sessionError } = await supabase
         .from('reflection_sessions')
         .select('*')
         .eq('owner_id', effectiveUserId)
         .eq('status', 'in_progress')
-        .eq('chat_version', 2)  // Only load v2 sessions
         .order('created_at', { ascending: false })
         .limit(1)
 
@@ -271,6 +270,10 @@ export function useReflectionSession(
         return
       }
 
+      // Clear messages immediately when switching sessions
+      // This prevents old messages from persisting during the load
+      setMessages([])
+
       const { data: { user } } = await supabase.auth.getUser()
       if (!user) return
 
@@ -310,20 +313,21 @@ export function useReflectionSession(
           // Error loading messages
         }
 
-        if (messages) {
-          setMessages(messages.map(m => ({
-            id: m.id,
-            role: m.role as 'user' | 'assistant',
-            content: m.content,
-            timestamp: new Date(m.created_at),
-            metadata: m.metadata
-          })))
-        } else {
-          setMessages([])
-        }
+        // Always explicitly set messages - even if empty array
+        setMessages(messages?.map(m => ({
+          id: m.id,
+          role: m.role as 'user' | 'assistant',
+          content: m.content,
+          timestamp: new Date(m.created_at),
+          metadata: m.metadata
+        })) || [])
+      } else {
+        // If session doesn't exist, clear messages
+        setMessages([])
       }
     } catch (error) {
-      // Error loading specific session
+      // Error loading specific session - clear messages to prevent stale data
+      setMessages([])
     }
   }
 
@@ -359,11 +363,11 @@ export function useReflectionSession(
     setError(null)
   }, [])
 
-  const startSession = async (preferredVersion?: number) => {
+  const startSession = async (preferredVersion?: number): Promise<string | null> => {
     // Prevent duplicate session creation
     if (isCreatingSession) {
       debug.session('🚫 Session creation already in progress, skipping...')
-      return
+      return null
     }
 
     try {
@@ -379,10 +383,12 @@ export function useReflectionSession(
       // Use the current user's ID
       const effectiveUserId = user.id
 
-      // CENTRALIZED VERSION DEFAULT: Always use v2 unless explicitly specified
-      // This ensures all new sessions use chat-v2 regardless of legacy data
-      const defaultVersion = preferredVersion ?? 2
-      debug.session(`📌 Creating new session with version ${defaultVersion}${preferredVersion ? ' (user selected)' : ' (hardcoded default: v2)'}`)
+      // CENTRALIZED VERSION DEFAULT: Use user's profile preference, or explicit selection
+      // This allows users to test different versions via their profile settings
+      const userDefaultVersion = await getDefaultChatVersion()
+      const defaultVersion = preferredVersion ?? userDefaultVersion
+      console.log('🔍 BEFORE SESSION CREATE: defaultVersion =', defaultVersion, 'userDefaultVersion =', userDefaultVersion, 'preferredVersion =', preferredVersion)
+      debug.session(`📌 Creating new session with version ${defaultVersion}${preferredVersion ? ' (user selected)' : ` (from user profile: v${userDefaultVersion})`}`)
 
       // Create new session in database
       const { data, error: sessionError } = await supabase
@@ -399,6 +405,8 @@ export function useReflectionSession(
 
       if (sessionError) throw sessionError
 
+      console.log('🔍 AFTER SESSION CREATE: data.chat_version =', data.chat_version)
+
       setSession({
         id: data.id,
         currentStep: 1,
@@ -408,74 +416,105 @@ export function useReflectionSession(
         threadId: null
       })
 
-      // Generate natural Phase 1 greeting using enhanced BeH2O-powered welcome system
-      debug.session('🎯 Using enhanced BeH2O welcome system...')
+      console.log('🔍 CHECKING VERSION FOR AUTO-INIT: defaultVersion =', defaultVersion, 'checking if === 5 or 6:', defaultVersion === 5 || defaultVersion === 6)
 
-      // Try AI-generated welcome with BeH2O methodology first
-      let greetingContent
-      try {
-        greetingContent = await getAIGeneratedWelcome()
-        debug.ai('✅ AI welcome generation succeeded:', greetingContent?.substring(0, 100))
-      } catch (welcomeError) {
-        greetingContent = getRandomWelcomePrompt()
-        debug.ai('✅ Using fallback welcome:', greetingContent?.substring(0, 100))
-      }
+      // v5/v6 (OpenAI APIs): Different handling per version
+      // v2/v3: Generate static Phase 1 greeting
+      if (defaultVersion === 5) {
+        console.log('✅ ENTERING V5 AUTO-INIT BLOCK')
+        debug.session(`🤖 v5: User will start the conversation naturally...`)
 
-      debug.log('🔍 DEBUG: Enhanced welcome content =', greetingContent)
-      const phase1 = phases?.[0] || { title: "PHASE 1: LET'S NAME IT" } // Database-driven fallback
-      debug.phase('🔍 DEBUG: Phase 1 title =', phase1.title)
+        // Don't create static welcome - let AI generate natural first message
+        // Initialize with empty messages
+        setMessages([])
 
-      // Check if this is actually AI-generated or a static fallback
-      // Static welcome patterns from the welcome prompts file
-      const staticWelcomePatterns = [
-        "You made it here—that's something",
-        "You showed up—that's already progress",
-        "Some days feel like too much",
-        "Being here isn't about having all the answers",
-        "Sometimes the hardest part is slowing down",
-        "This is your pause button",
-        "You don't need to fix everything at once",
-        "Have at me. Bring the mess",
-        "Lay it on me",
-        "Hit me with it",
-        "This space isn't about judgment",
-        "Carrying a heavy load today",
-        "I'm not here to hand you answers",
-        "Let's take a moment to explore what's on your mind" // Emergency fallback
-      ]
+        // No auto-init for v5 - user will start the conversation naturally
+        // v5: First user message will initialize the OpenAI thread
+        console.log(`✅ V5 session ready - waiting for user input`)
+      } else if (defaultVersion === 6) {
+        console.log('✅ ENTERING V6 AUTO-INIT BLOCK')
+        debug.session(`🤖 v6: Auto-triggering Phase 1 prompt...`)
 
-      const isStaticFallback = greetingContent ? (staticWelcomePatterns.some(pattern =>
-        greetingContent.includes(pattern)
-      ) || greetingContent.length < 30) : true
+        // Initialize with empty messages
+        setMessages([])
 
-      const responseType = isStaticFallback ? 'fallback' : 'ai_vector'
+        // Auto-send visible message to trigger AI Phase 1 response
+        setTimeout(async () => {
+          console.log('🚀 V6: Auto-sending visible trigger message')
+          await sendMessage("I'm ready to start reflecting...")
+        }, 500) // Small delay to ensure session is fully initialized
 
-      debug.ai('🔍 Welcome message analysis:', {
-        greetingContent: greetingContent ? greetingContent.substring(0, 50) + '...' : 'undefined',
-        isStaticFallback,
-        responseType,
-        matchedPattern: greetingContent ? staticWelcomePatterns.find(pattern => greetingContent.includes(pattern)) : 'none'
-      })
+        console.log(`✅ V6 session ready - auto-loading Phase 1`)
+      } else {
+        // v2/v3: Generate natural Phase 1 greeting using enhanced BeH2O-powered welcome system
+        debug.session('🎯 Using enhanced BeH2O welcome system...')
 
-      const phase1Message: Message = {
-        id: Date.now().toString(),
-        role: 'assistant',
-        content: `**${phase1.title}**\n\n${greetingContent || "It's great that you're here. What's the situation on your mind that you'd like to delve into today?"}`,
-        timestamp: new Date(),
-        metadata: {
-          isPhaseHeader: true,
-          phase: 1,
-          functionUsed: 'chat',
-          isInitialGreeting: true,
-          responseType // 🟢 AI-generated or 🔴 fallback
+        // Try AI-generated welcome with BeH2O methodology first
+        let greetingContent
+        try {
+          greetingContent = await getAIGeneratedWelcome()
+          debug.ai('✅ AI welcome generation succeeded:', greetingContent?.substring(0, 100))
+        } catch (welcomeError) {
+          greetingContent = getRandomWelcomePrompt()
+          debug.ai('✅ Using fallback welcome:', greetingContent?.substring(0, 100))
         }
+
+        debug.log('🔍 DEBUG: Enhanced welcome content =', greetingContent)
+        const phase1 = phases?.[0] || { title: "PHASE 1: LET'S NAME IT" } // Database-driven fallback
+        debug.phase('🔍 DEBUG: Phase 1 title =', phase1.title)
+
+        // Check if this is actually AI-generated or a static fallback
+        // Static welcome patterns from the welcome prompts file
+        const staticWelcomePatterns = [
+          "You made it here—that's something",
+          "You showed up—that's already progress",
+          "Some days feel like too much",
+          "Being here isn't about having all the answers",
+          "Sometimes the hardest part is slowing down",
+          "This is your pause button",
+          "You don't need to fix everything at once",
+          "Have at me. Bring the mess",
+          "Lay it on me",
+          "Hit me with it",
+          "This space isn't about judgment",
+          "Carrying a heavy load today",
+          "I'm not here to hand you answers",
+          "Let's take a moment to explore what's on your mind" // Emergency fallback
+        ]
+
+        const isStaticFallback = greetingContent ? (staticWelcomePatterns.some(pattern =>
+          greetingContent.includes(pattern)
+        ) || greetingContent.length < 30) : true
+
+        const responseType = isStaticFallback ? 'fallback' : 'ai_vector'
+
+        debug.ai('🔍 Welcome message analysis:', {
+          greetingContent: greetingContent ? greetingContent.substring(0, 50) + '...' : 'undefined',
+          isStaticFallback,
+          responseType,
+          matchedPattern: greetingContent ? staticWelcomePatterns.find(pattern => greetingContent.includes(pattern)) : 'none'
+        })
+
+        const phase1Message: Message = {
+          id: Date.now().toString(),
+          role: 'assistant',
+          content: `**${phase1.title}**\n\n${greetingContent || "It's great that you're here. What's the situation on your mind that you'd like to delve into today?"}`,
+          timestamp: new Date(),
+          metadata: {
+            isPhaseHeader: true,
+            phase: 1,
+            functionUsed: 'chat',
+            isInitialGreeting: true,
+            responseType // 🟢 AI-generated or 🔴 fallback
+          }
+        }
+        debug.ai('🔍 DEBUG: Final greeting message with response type:', responseType)
+        debug.chat('🔍 DEBUG: Final greeting content =', phase1Message.content)
+
+        setMessages([phase1Message])
+
+        await saveMessage(data.id, phase1Message)
       }
-      debug.ai('🔍 DEBUG: Final greeting message with response type:', responseType)
-      debug.chat('🔍 DEBUG: Final greeting content =', phase1Message.content)
-
-      setMessages([phase1Message])
-
-      await saveMessage(data.id, phase1Message)
       
       // Notify parent component to add new session to local history immediately
       if (options?.onSessionUpdated) {
@@ -487,8 +526,12 @@ export function useReflectionSession(
           current_step: 1
         })
       }
+
+      // Return the new session ID so caller can switch to it
+      return data.id
     } catch (err) {
       setError(err.message)
+      return null
     } finally {
       setLoading(false)
       setIsCreatingSession(false)
@@ -616,9 +659,9 @@ export function useReflectionSession(
         .from('reflection_sessions')
         .update({ title })
         .eq('id', sessionId)
-      
+
       debug.session(`Session title updated to: "${title}"`)
-      
+
       // Update local session history to avoid flashing
       if (options?.onSessionUpdated) {
         options.onSessionUpdated(sessionId, { title })
@@ -628,7 +671,46 @@ export function useReflectionSession(
     }
   }
 
-  const sendMessage = useCallback(async (content: string) => {
+  // Generate AI-based session title for v5 sessions
+  const generateAISessionTitle = async (sessionId: string, conversationMessages: Message[]): Promise<string> => {
+    try {
+      // Prepare messages for edge function
+      const messages = conversationMessages
+        .filter(msg => !msg.metadata?.isPhaseHeader)
+        .map(msg => ({
+          role: msg.role,
+          content: msg.content
+        }))
+
+      const { data: { session: authSession } } = await supabase.auth.getSession()
+      if (!authSession) {
+        throw new Error('No auth session')
+      }
+
+      // Call edge function to generate title
+      const { data, error } = await supabase.functions.invoke('generate-session-title', {
+        body: {
+          sessionId,
+          messages
+        }
+      })
+
+      if (error) {
+        throw error
+      }
+
+      const title = data?.title || 'New Reflection'
+      debug.session(`AI-generated title: "${title}"`)
+      return title
+
+    } catch (error) {
+      console.error('Error generating AI title:', error)
+      debug.error('Error generating AI title:', error)
+      return 'New Reflection'
+    }
+  }
+
+  const sendMessage = useCallback(async (content: string, options?: { hidden?: boolean }) => {
     if (!session.id) return
 
     // Add user message
@@ -636,7 +718,8 @@ export function useReflectionSession(
       id: Date.now().toString(),
       role: 'user',
       content,
-      timestamp: new Date()
+      timestamp: new Date(),
+      metadata: options?.hidden ? { hidden: true } : undefined
     }
     const updatedMessages = [...messages, userMessage]
     setMessages(updatedMessages)
@@ -668,14 +751,28 @@ export function useReflectionSession(
     
     updatedResponses[stepKey].userInput = input
 
-    // Update session title based on user input (especially for Phase 1)
-    if (session.currentStep === 1 && input.trim().length > 10) {
-      const sessionTitle = generateSessionTitle(input, session.currentStep)
-      await updateSessionTitle(session.id!, sessionTitle)
+    // Update session title based on conversation content
+    const isV5OrAboveSession = session.chatVersion >= 5
+    const isAutoInitMessage = input === 'Let\'s start a reflection together.'
+    const messagesToUse = currentMessages || messages
+
+    if (session.currentStep === 1 && input.trim().length > 10 && !isAutoInitMessage) {
+      if (isV5OrAboveSession) {
+        // For v5/v6/v7: Generate AI-based title after meaningful conversation (4+ messages)
+        // This means at least 2 exchanges (user -> assistant -> user -> assistant)
+        const messageCount = messagesToUse.length
+        if (messageCount >= 4) {
+          const aiTitle = await generateAISessionTitle(session.id!, messagesToUse)
+          await updateSessionTitle(session.id!, aiTitle)
+        }
+      } else {
+        // For v2/v3: Use keyword-based title generation
+        const sessionTitle = generateSessionTitle(input, session.currentStep)
+        await updateSessionTitle(session.id!, sessionTitle)
+      }
     }
 
     // Build conversation history EXCLUDING the current user input (which is sent separately)
-    const messagesToUse = currentMessages || messages
     const conversationHistory = messagesToUse
       .filter(msg => !msg.metadata?.isPhaseHeader) // Don't include phase headers
       .filter(msg => !msg.metadata?.isGreeting) // Don't include greeting messages
@@ -857,18 +954,26 @@ export function useReflectionSession(
         return
       }
 
-      // Handle structured JSON response from new chat function (single message)
-      const aiContent = data.content || data.response
-      const phaseAdvanced = data.phase_advanced || false
+      // Handle response format based on version
+      // v5 (OpenAI Assistant): Uses 'response' field, handles own phase tracking
+      // v2/v3: Uses 'content' field, server-driven phase advancement
+      const isV5 = session.chatVersion === 5
+      const aiContent = isV5 ? data.response : (data.content || data.response)
+      const phaseAdvanced = isV5 ? false : (data.phase_advanced || false) // v5 handles phases internally
 
       // Convert phase names to numbers for UI (chat-v2 uses names like 'feelings', UI uses numbers like 2)
-      const currentPhaseFromResponse = typeof data.current_phase === 'string'
-        ? getPhaseNumberFromName(data.current_phase)
-        : (data.current_phase || data.currentPhase || session.currentStep)
+      // v5 returns numeric phase directly
+      const currentPhaseFromResponse = isV5
+        ? (typeof data.currentPhase === 'string' ? parseInt(data.currentPhase) : data.currentPhase)
+        : (typeof data.current_phase === 'string'
+          ? getPhaseNumberFromName(data.current_phase)
+          : (data.current_phase || data.currentPhase || session.currentStep))
 
-      const nextPhase = typeof data.current_phase === 'string'
-        ? getPhaseNumberFromName(data.current_phase)
-        : (data.next_phase || data.current_phase || session.currentStep)
+      const nextPhase = isV5
+        ? currentPhaseFromResponse // v5 doesn't pre-calculate next phase
+        : (typeof data.current_phase === 'string'
+          ? getPhaseNumberFromName(data.current_phase)
+          : (data.next_phase || data.current_phase || session.currentStep))
 
       const aiResponse = {
         content: aiContent,
@@ -885,7 +990,12 @@ export function useReflectionSession(
           phase_label: data.phase_label,
           phase_emoji: data.phase_emoji,
           phase_changed: data.phase_changed,
-          next_phase_hint: data.next_phase_hint
+          next_phase_hint: data.next_phase_hint,
+          // v5-specific metadata
+          ...(isV5 && {
+            readiness: data.readiness,
+            json_mode: data.metadata?.json_mode
+          })
         }
       }
 
@@ -970,27 +1080,36 @@ export function useReflectionSession(
         fullMetadata: aiResponse.metadata
       })
 
-      // Update session state for phase advancement (handled by structured chat function)
-      if (phaseAdvanced && nextPhase < 8) {
+      // Update session state for phase advancement
+      // v5: Assistant controls phase progression, update if phase changed
+      // v2/v3: Server-driven phase advancement via phase_advanced flag
+      const shouldUpdatePhase = isV5
+        ? (currentPhaseFromResponse !== session.currentStep && currentPhaseFromResponse < 8)
+        : (phaseAdvanced && nextPhase < 8)
+
+      if (shouldUpdatePhase) {
+        const targetPhase = isV5 ? currentPhaseFromResponse : nextPhase
+
         debug.phase('🔄 UPDATING SESSION STATE for phase advancement:', {
+          version: isV5 ? 'v5 (Assistant-driven)' : 'v2/v3 (Server-driven)',
           from: session.currentStep,
-          to: nextPhase,
+          to: targetPhase,
           sessionId: session.id
         })
         debug.phase('🚀 PHASE ADVANCEMENT TRIGGERED:', {
           from: session.currentStep,
-          to: nextPhase,
+          to: targetPhase,
           sessionId: session.id
         })
 
-        debug.phase('📈 Phase advanced from', session.currentStep, 'to', nextPhase)
+        debug.phase('📈 Phase advanced from', session.currentStep, 'to', targetPhase)
 
         // Update session in database (gracefully handle if table doesn't exist)
         try {
           await supabase
             .from('reflection_sessions')
             .update({
-              current_step: nextPhase,
+              current_step: targetPhase,
               step_data: updatedResponses
             })
             .eq('id', session.id)
@@ -1008,7 +1127,7 @@ export function useReflectionSession(
 
           setSession(prev => ({
             ...prev,
-            currentStep: nextPhase,
+            currentStep: targetPhase,
             responses: updatedResponses,
             isComplete: updatedSession?.status === 'completed'
           }))
@@ -1020,9 +1139,25 @@ export function useReflectionSession(
           // Fallback if fetch fails - just update without completion status
           setSession(prev => ({
             ...prev,
-            currentStep: nextPhase,
+            currentStep: targetPhase,
             responses: updatedResponses
           }))
+        }
+
+        // Progressive title update at key narrative milestones
+        // Update title when reaching phases 3, 5, or 7 for v5+ sessions
+        if (isV5OrAboveSession && [3, 5, 7].includes(targetPhase)) {
+          try {
+            debug.session('📝 Regenerating title for phase', targetPhase)
+            // Get current messages including the new assistant response
+            const updatedMessages = [...messages, aiResponse]
+            const aiTitle = await generateAISessionTitle(session.id!, updatedMessages)
+            await updateSessionTitle(session.id!, aiTitle)
+            debug.session('✅ Title updated:', aiTitle)
+          } catch (titleError) {
+            debug.session('⚠️ Failed to update title:', titleError)
+            // Non-critical error, continue with session
+          }
         }
 
         // Generate combined phase header + opening content (like Phase 1 pattern)
@@ -1082,9 +1217,9 @@ export function useReflectionSession(
             setIsPhaseTransitioning(false)
           }
         }
-      } else if (session.currentStep === 7 && nextPhase >= 7 && session.chatVersion !== 2) {
+      } else if (session.currentStep === 7 && nextPhase >= 7 && session.chatVersion === 3) {
         // Session complete - add comprehensive Phase 7 completion sequence
-        // NOTE: This is ONLY for chat-v3. chat-v2 provides its own complete drafts in the Edge Function.
+        // NOTE: This is ONLY for chat-v3. chat-v2 and v5 provide their own complete drafts.
 
         // Extract context from session responses for personalized completion
         const context: SimplePhase7Context = {
@@ -1161,7 +1296,7 @@ export function useReflectionSession(
 
 
   // Function to start a completely new session (clears everything first)
-  const startNewSession = async (preferredVersion?: number) => {
+  const startNewSession = async (preferredVersion?: number): Promise<string | null> => {
     try {
       // First, mark any existing session as completed
       if (session.id) {
@@ -1175,9 +1310,11 @@ export function useReflectionSession(
       resetSession()
 
       // Start a fresh session with preferred version
-      await startSession(preferredVersion)
+      const newSessionId = await startSession(preferredVersion)
+      return newSessionId
     } catch (error) {
       setError('Failed to start new session')
+      return null
     }
   }
 
