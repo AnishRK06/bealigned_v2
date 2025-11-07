@@ -241,7 +241,23 @@ async function getConversationHistory(
 function getPhaseNumber(phaseName: string): number {
   const normalizedName = phaseName.trim().toUpperCase()
 
-  // Split PROMPTS into sections and find matching phase
+  // Direct mapping - most reliable method
+  const phaseMap: Record<string, number> = {
+    "LET'S NAME IT": 1,
+    "WHAT'S BENEATH THAT": 2,
+    "YOUR WHY": 3,
+    "STEP INTO YOUR CO-PARENT'S SHOES": 4,
+    "SEE THROUGH YOUR CHILD'S EYES": 5,
+    "EXPLORE ALIGNED OPTIONS": 6,
+    "CHOOSE + COMMUNICATE": 7
+  }
+
+  if (phaseMap[normalizedName]) {
+    console.log(`✅ Mapped phase: "${phaseName}" → ${phaseMap[normalizedName]}`)
+    return phaseMap[normalizedName]
+  }
+
+  // Fallback: pattern matching in PROMPTS
   const phaseHeaders = PROMPTS.match(/# \*\*Phase (\d+):[^*]+\*\*/g)
 
   if (phaseHeaders) {
@@ -260,7 +276,7 @@ function getPhaseNumber(phaseName: string): number {
     }
   }
 
-  console.log(`⚠️ Could not find phase number for "${phaseName}", defaulting to 1`)
+  console.error(`❌ Could not find phase number for "${phaseName}", defaulting to 1`)
   return 1
 }
 
@@ -391,6 +407,12 @@ serve(async (req) => {
 
     // Update session current_step if phase has progressed
     const phaseNumber = getPhaseNumber(finalPhase)
+
+    // Validate phase mapping
+    if (phaseNumber === 1 && finalPhase.toUpperCase() !== "LET'S NAME IT") {
+      console.error(`❌ PHASE MAPPING ERROR: "${finalPhase}" incorrectly mapped to 1`)
+    }
+
     let phaseAdvanced = false
 
     try {
