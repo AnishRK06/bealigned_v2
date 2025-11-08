@@ -1,4 +1,4 @@
-import { useState, useCallback, useEffect } from 'react'
+import { useState, useCallback, useEffect, useRef } from 'react'
 import { supabase } from '../lib/supabase'
 import { checkPhaseCompletion, generateAIResponse } from '../lib/aiServiceKnowledgeBased'
 import { getRandomWelcomePrompt, getAIGeneratedWelcome } from '../lib/welcomePrompts'
@@ -118,6 +118,10 @@ export function useReflectionSession(
   const [isAdmin, setIsAdmin] = useState(false)
   const [isCreatingSession, setIsCreatingSession] = useState(false)
 
+  // In-memory deduplication guard to prevent race conditions
+  // Maps message content hash to timestamp of last save attempt
+  const savingMessagesRef = useRef<Map<string, number>>(new Map())
+
   // Check if user is admin on mount
   useEffect(() => {
     checkAdminStatus()
@@ -228,6 +232,20 @@ export function useReflectionSession(
           // Start a new session
           await startSession()
           return
+        }
+
+        // Auto-fix inconsistent completion state (Phase 7 but not marked complete)
+        if (existingSession.current_step === 7 && existingSession.status !== 'completed') {
+          debug.session('⚠️ Auto-fixing inconsistent state: Phase 7 but not completed')
+          await supabase
+            .from('reflection_sessions')
+            .update({
+              status: 'completed',
+              completed_at: new Date().toISOString()
+            })
+            .eq('id', existingSession.id)
+
+          existingSession.status = 'completed'
         }
 
         // Session has messages, load it normally
@@ -555,8 +573,30 @@ export function useReflectionSession(
     // Use the current user's ID
     const effectiveUserId = user.id
 
+    // Create a unique key for this message (sessionId + role + content)
+    const messageKey = `${sessionId}:${message.role}:${message.content}`
+    const now = Date.now()
+
+    // IN-MEMORY CHECK: Prevent race condition by checking if we're already saving this exact message
+    const lastSaveTime = savingMessagesRef.current.get(messageKey)
+    if (lastSaveTime && now - lastSaveTime < 3000) {
+      debug.db('⚠️ Duplicate message blocked by in-memory guard (race condition prevented)')
+      return
+    }
+
+    // Mark this message as being saved
+    savingMessagesRef.current.set(messageKey, now)
+
+    // Clean up old entries (older than 5 seconds) to prevent memory leak
+    const fiveSecondsAgo = now - 5000
+    for (const [key, timestamp] of savingMessagesRef.current.entries()) {
+      if (timestamp < fiveSecondsAgo) {
+        savingMessagesRef.current.delete(key)
+      }
+    }
+
     try {
-      // Check for recent duplicate (within last 2 seconds)
+      // DATABASE CHECK: Belt-and-suspenders - also check database for recent duplicates
       const twoSecondsAgo = new Date(Date.now() - 2000).toISOString()
       const { data: recentMessages } = await supabase
         .from('reflection_messages')
@@ -568,7 +608,7 @@ export function useReflectionSession(
         .limit(1)
 
       if (recentMessages && recentMessages.length > 0) {
-        debug.db('⚠️ Duplicate message detected, skipping save')
+        debug.db('⚠️ Duplicate message detected by database check, skipping save')
         return
       }
 
@@ -1057,6 +1097,36 @@ export function useReflectionSession(
       if (!shouldCombineWithHeader) {
         setMessages(prev => [...prev, assistantMessage])
         await saveMessage(session.id!, assistantMessage)
+      }
+
+      // Check for Phase 7 completion (blue heart emoji indicates session complete)
+      if (session.currentStep === 7 && aiContent?.includes('💙')) {
+        debug.session('💙 Blue heart detected - session completing')
+
+        // Optimistically mark as complete immediately for instant UI update
+        setSession(prev => ({
+          ...prev,
+          isComplete: true
+        }))
+
+        // Verify backend updated (async, but don't block on it)
+        supabase
+          .from('reflection_sessions')
+          .select('status, completed_at')
+          .eq('id', session.id)
+          .single()
+          .then(({ data: updatedSession, error }) => {
+            if (error || updatedSession?.status !== 'completed') {
+              debug.session('⚠️ Backend completion not confirmed, checking again...')
+              // If backend hasn't updated yet, revert optimistic update
+              setSession(prev => ({ ...prev, isComplete: false }))
+            } else {
+              debug.session('✅ Session completion confirmed by backend')
+            }
+          })
+          .catch(err => {
+            debug.session('❌ Error verifying completion:', err)
+          })
       }
 
       // Check if phase is complete - pass full messages with metadata including current response
