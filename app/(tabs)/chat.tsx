@@ -18,8 +18,6 @@ import { PhaseMarker } from '../../components/PhaseMarker'
 import { supabase } from '../../lib/supabase'
 import { useAdmin } from '../../contexts/AdminContext'
 import InAppNavigationHeader from '../../components/InAppNavigationHeader'
-import { ChatVersionSelector } from '../../components/ChatVersionSelector'
-import { CompactVersionSelector } from '../../components/CompactVersionSelector'
 import { PhaseResetDropdown } from '../../components/PhaseResetDropdown'
 import ds from '../../styles/design-system'
 import debug from '../../lib/debugLogger'
@@ -55,7 +53,6 @@ export default function Chat() {
   const [showAdminInput, setShowAdminInput] = useState(false)
   const [isSubmittingAdminFeedback, setIsSubmittingAdminFeedback] = useState(false)
   const [hoveredSessionId, setHoveredSessionId] = useState<string | null>(null)
-  const [selectedChatVersion, setSelectedChatVersion] = useState<number | null>(null) // Default to user's profile preference
   const [showCoachingFeedbackModal, setShowCoachingFeedbackModal] = useState(false)
   const [coachingFeedbackContext, setCoachingFeedbackContext] = useState<any>(null)
   const [isSuperAdmin, setIsSuperAdmin] = useState(false)
@@ -95,9 +92,6 @@ export default function Chat() {
 
   // Removed DEBUG logging
 
-  // REMOVED: Auto-sync with loaded session version
-  // This was causing old v3 sessions to propagate forward to new sessions
-  // Now selectedChatVersion stays at its default (v2) unless user explicitly changes it
 
   const copyToClipboard = async (text: string) => {
     try {
@@ -261,7 +255,7 @@ export default function Chat() {
           setSelectedSessionId(remainingSessions[0].id)
         } else {
           // No sessions left - start fresh
-          await startNewSession(selectedChatVersion ?? undefined)
+          await startNewSession()
         }
       }
 
@@ -480,108 +474,6 @@ export default function Chat() {
     }
   }
 
-  const handleVersionChange = async (version: number, config: any) => {
-    debug.log('🔵 handleVersionChange called', { version, config, currentSessionId: session.id })
-
-    // Store selected version for future session creation
-    setSelectedChatVersion(version)
-
-    if (!session.id) {
-      debug.log('⚠️ No active session, storing version preference for next session creation')
-      return
-    }
-
-    try {
-      // Get current session data to check if it has any conversation turns
-      const { data: currentSessionData, error: fetchError } = await supabase
-        .from('reflection_sessions')
-        .select('chat_version, current_step')
-        .eq('id', session.id)
-        .single()
-
-      if (fetchError) {
-        Alert.alert('Error', 'Failed to fetch session data')
-        return
-      }
-
-      const currentVersion = currentSessionData?.chat_version || 2
-      const hasTurns = messages.length > 1 // More than just initial greeting
-
-      // If version differs AND session has turns, fork to new session
-      if (currentVersion !== version && hasTurns) {
-        debug.log('🔀 Version changed with existing turns - forking to new session')
-
-        const { data: { user } } = await supabase.auth.getUser()
-        if (!user) {
-          Alert.alert('Error', 'User not authenticated')
-          return
-        }
-
-        // Create new session with new version
-        // Capture user's timezone
-        const userTimezone = Intl.DateTimeFormat().resolvedOptions().timeZone
-
-        const { data: newSession, error: createError } = await supabase
-          .from('reflection_sessions')
-          .insert({
-            owner_id: user.id,
-            parent_session_id: session.id, // Link to original session
-            chat_version: version,
-            ai_model: config.model,
-            temperature: config.temperature,
-            max_tokens: config.max_tokens,
-            version_config: config,
-            current_step: 1,
-            step_data: {},
-            status: 'in_progress',
-            timezone: userTimezone
-          })
-          .select()
-          .single()
-
-        if (createError || !newSession) {
-          Alert.alert('Error', 'Failed to create new session')
-          return
-        }
-
-        debug.log('✅ New session created:', newSession.id)
-
-        // Switch UI to new session by setting selectedSessionId
-        setSelectedSessionId(newSession.id)
-
-        // Reload session history
-        await loadSessionHistory()
-
-        Alert.alert(
-          'New Session Created',
-          `Switched to version ${version}. Your previous session has been preserved.`,
-          [{ text: 'OK' }]
-        )
-      } else {
-        // No turns yet or same version - just update config
-        debug.log('📝 Updating session config (no fork needed)')
-
-        const { error: updateError } = await supabase
-          .from('reflection_sessions')
-          .update({
-            chat_version: version,
-            ai_model: config.model,
-            temperature: config.temperature,
-            max_tokens: config.max_tokens,
-            version_config: config
-          })
-          .eq('id', session.id)
-
-        if (updateError) {
-          Alert.alert('Error', 'Failed to update version settings')
-        } else {
-          debug.log('✅ Session config updated successfully')
-        }
-      }
-    } catch (error) {
-      Alert.alert('Error', 'Failed to update version settings')
-    }
-  }
 
   const handleAdminFeedback = async () => {
     debug.log('🔵 handleAdminFeedback called')
@@ -1232,15 +1124,6 @@ export default function Chat() {
     <SafeAreaView style={styles.container}>
       <InAppNavigationHeader onLogoPress={() => router.push('/dashboard')} />
 
-      {isSuperAdmin && adminViewEnabled && (
-        <View style={{ flexDirection: 'row', gap: ds.spacing[2], padding: ds.spacing[2], backgroundColor: ds.colors.background.primary, borderBottomWidth: 1, borderBottomColor: ds.colors.neutral[200], zIndex: 10001, position: 'relative', overflow: 'visible' }}>
-          <ChatVersionSelector
-            sessionId={session.id}
-            currentVersion={session.chatVersion || 2}
-            onVersionChange={handleVersionChange}
-          />
-        </View>
-      )}
 
       <View style={[styles.reflectionHeader, !isTablet && styles.mobileReflectionHeader]}>
         <View style={styles.reflectionHeaderContent}>
@@ -1261,13 +1144,9 @@ export default function Chat() {
           {/* Phase headers now exclusively database-driven via conversation messages */}
         </View>
         <View style={styles.headerButtons}>
-          {/* Admin-only version selector and phase reset */}
+          {/* Admin-only phase reset */}
           {session && messages.length > 0 && isActualAdmin && adminViewEnabled && (
             <>
-              <CompactVersionSelector
-                currentVersion={session.chatVersion || 2}
-                onVersionChange={handleVersionChange}
-              />
               <PhaseResetDropdown
                 sessionId={session.id}
                 currentPhase={session.currentStep}
@@ -1308,7 +1187,7 @@ export default function Chat() {
             onPress={async () => {
               setInputText('')
               // Pass selected version to preserve user's choice
-              const newSessionId = await startNewSession(selectedChatVersion ?? undefined)
+              const newSessionId = await startNewSession()
               // Switch to the new session automatically
               if (newSessionId) {
                 setSelectedSessionId(newSessionId)
@@ -1390,12 +1269,6 @@ export default function Chat() {
               </View>
             ) : (
               <>
-                {/* v6 Preamble Greeting */}
-                {preambleGreeting && session?.chatVersion === 6 && (
-                  <View style={styles.preambleCard}>
-                    <Text style={styles.preambleTextCard}>✨ {preambleGreeting} ✨</Text>
-                  </View>
-                )}
                 {messages.map((message, index) => renderMessage(message, index))}
                 {(aiTyping || isPhaseTransitioning) && <TypingIndicator visible={aiTyping || isPhaseTransitioning} />}
 
@@ -1536,6 +1409,12 @@ export default function Chat() {
               multiline
               maxLength={1000}
               blurOnSubmit={false}
+              onKeyPress={(e) => {
+                if (e.nativeEvent.key === 'Enter' && !e.nativeEvent.shiftKey) {
+                  e.preventDefault()
+                  handleSendMessage()
+                }
+              }}
               editable={sessionHistory.find(s => s.id === session.id)?.status !== 'deep_think_pending'}
             />
             {session.currentStep === 3 && (

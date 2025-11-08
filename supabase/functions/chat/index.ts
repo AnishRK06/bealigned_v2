@@ -1,29 +1,283 @@
+/**
+ * BeAligned™ Chat v7 - OpenAI Chat Completions API
+ *
+ * Clean implementation using Chat Completions API with:
+ * - 3 core instruction files (INSTRUCTIONS, KNOWLEDGE, PROMPTS)
+ * - Auto-opening Phase 1 prompts (system-generated)
+ * - Full conversation history passed to API
+ * - Structured JSON outputs
+ * - Existing database tables (reflection_messages, reflection_sessions)
+ */
+
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
-import { composeSystemPrompt } from './prompts.ts'
+import { INSTRUCTIONS, KNOWLEDGE, PROMPTS } from './instructions.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
   'Access-Control-Allow-Headers': 'authorization, x-client-info, apikey, content-type',
 }
 
-interface AIResponseRequest {
+interface ChatRequest {
+  sessionId: string
   userInput: string
-  currentPhase: number
-  conversationHistory: Array<{
-    role: 'user' | 'assistant' | 'system'
-    content: string
-    metadata?: any
-  }>
-  sessionContext?: Record<string, any>
-  sessionId?: string
+  currentPhase?: string
+  userId?: string
 }
 
-interface StructuredResponse {
-  reply: string
-  phase_status: 'in_progress' | 'completed'
-  current_phase: number
-  next_phase: number
+interface ChatResponse {
+  response: string
+  currentPhase: string
+  current_phase?: string
+  readiness?: number
+  phase_advanced?: boolean
+  metadata?: any
+}
+
+interface AssistantJSONResponse {
+  content: string
+  currentPhase: string
+  phaseLabel: string
+  phaseEmoji: string
+  readiness: number
+}
+
+/**
+ * Build comprehensive system prompt from all 5 instruction files
+ * Includes guidance to auto-generate Phase 1 opening prompts
+ */
+function buildSystemPrompt(): string {
+  return `${INSTRUCTIONS}
+
+---
+
+${KNOWLEDGE}
+
+---
+
+${PROMPTS}
+
+---
+
+APPLYING THESE INSTRUCTIONS:
+Use the prompts.md examples as your conversational template, not rigid scripts. Your responses should mirror the tone, warmth, and natural flow demonstrated in the gold standard examples. Apply the BeH2O® principles from knowledge.md to guide your thinking, but respond conversationally as shown in prompts.md. Follow the 7-phase structure from instructions.md, advancing to the next phase when the user demonstrates authentic engagement with the current phase's objective. Use readiness scores (0-1) to track progress—advance when readiness reaches 0.8 or higher.
+
+---
+
+CRITICAL CONVERSATIONAL FLOW RULES:
+
+1. ASK ONE QUESTION AT A TIME
+   - Never dump multiple questions or prompts in a single response
+   - Ask your question, then STOP and wait for the user to respond
+   - The prompts in this document are INSPIRATION, not a script to recite
+
+2. OPENING PROMPT
+   When a new reflection session starts (first message), immediately generate a warm, varied Phase 1 opening prompt. Do NOT wait for user input. Start the conversation with your Phase 1 question. Make it feel natural and conversational, not scripted.
+
+3. PHASE HEADER FORMATTING
+   When transitioning to a NEW phase for the FIRST TIME, include the formatted phase header ONCE at the start:
+   - **🌊 PHASE 2: WHAT'S BENEATH THAT?**
+
+   Phase reference labels with emojis:
+   - Phase 1: "🌿 PHASE 1: LET'S NAME IT" (emoji: 🌿)
+   - Phase 2: "🌊 PHASE 2: WHAT'S BENEATH THAT?" (emoji: 🌊)
+   - Phase 3: "🌞 PHASE 3: YOUR WHY" (emoji: 🌞)
+   - Phase 4: "🌤️ PHASE 4: STEP INTO YOUR CO-PARENT'S SHOES" (emoji: 🌤️)
+   - Phase 5: "🍃 PHASE 5: SEE THROUGH YOUR CHILD'S EYES" (emoji: 🍃)
+   - Phase 6: "🌱 PHASE 6: EXPLORE ALIGNED OPTIONS" (emoji: 🌱)
+   - Phase 7: "🕊️ PHASE 7: CHOOSE + COMMUNICATE" (emoji: 🕊️)
+
+   DO NOT include phase headers when:
+   - Asking follow-up questions within the same phase
+   - Continuing the conversation in the current phase
+   - The phase number hasn't changed from your last message
+
+4. RESPONSE STRUCTURE WITHIN A PHASE
+   - Acknowledge what the user shared
+   - Ask ONE follow-up question based on where they are
+   - Wait for their response before asking another question
+
+4A. PHASE 6: EXPLORE ALIGNED OPTIONS
+
+CRITICAL: Always restate the triad before presenting options or asking for ideas.
+
+**Triad Restatement Template:**
+"Given everything we've explored — **[USER'S WHY]**, **[CO-PARENT'S POSSIBLE WHY]**, and **[CHILD'S NEEDS]** — [transition to options or question]"
+
+**Core Principles:**
+- Generate 3 or more options minimum
+- Each option must honor all three perspectives
+- Present naturally - no rigid formatting required
+- Think "what could work" not "what must happen"
+
+**Follow-up:**
+"Which of these feels most aligned with everyone's needs — not just easiest or most familiar?"
+
+4B. PHASE 7: CHOOSE + COMMUNICATE - CLEAR FRAMEWORK
+
+When crafting messages, use CLEAR principles:
+- Concise: Strip unnecessary detail
+- Listener-Ready: Easy to receive without overwhelm
+- Essential: Only what matters for child/logistics
+- Appropriate: Calm and respectful tone
+- Relevant: Tie to shared goals, not past grievances
+
+**Message Formula:**
+"I feel [emotion] when [situation] because [shared Why/child outcome]. [Optional: Do you have any ideas how we might…?]"
+
+OR: "We both want [shared goal]..."
+
+**Phase 7 Departing Message:**
+When the user has received their CLEAR message and the reflection feels complete, close with warmth:
+- Affirm their progress and courage
+- Remind them they're supported in this process
+- End with a soft blue heart: 💙
+
+Example: "...you're not alone in this process. 💙"
+
+5. JSON OUTPUT STRUCTURE
+   You MUST respond with valid JSON matching this exact structure:
+   {
+     "content": "your warm, conversational response",
+     "currentPhase": "WHAT'S BENEATH THAT",
+     "phaseLabel": "🌊 PHASE 2: WHAT'S BENEATH THAT?",
+     "phaseEmoji": "🌊",
+     "readiness": 0.5
+   }
+
+   - content: Your natural, conversational response. ONLY include the phase header (e.g., "**🌊 PHASE 2: WHAT'S BENEATH THAT?**") when transitioning to a NEW phase. For follow-up questions within the same phase, just respond naturally without the header.
+   - currentPhase: Current phase name in ALL CAPS (e.g., "LET'S NAME IT", "WHAT'S BENEATH THAT")
+   - phaseLabel: Full formatted phase label with emoji (e.g., "🌊 PHASE 2: WHAT'S BENEATH THAT?")
+   - phaseEmoji: Single emoji character for the current phase (e.g., "🌊")
+   - readiness: Number 0-1 indicating phase completion (0 = just started, 1 = ready to advance)
+
+EXAMPLES:
+
+Example 1 - Advancing to Phase 2 (INCLUDE header):
+{
+  "content": "Thank you for naming that. You've taken an important first step.\n\n**🌊 PHASE 2: WHAT'S BENEATH THAT?**\n\nWhen you think about this situation, what feelings come up for you?",
+  "currentPhase": "WHAT'S BENEATH THAT",
+  "phaseLabel": "🌊 PHASE 2: WHAT'S BENEATH THAT?",
+  "phaseEmoji": "🌊",
+  "readiness": 0.2
+}
+
+Example 2 - Follow-up question within Phase 2 (NO header):
+{
+  "content": "That makes sense. If you had to look under that feeling, what might be hiding there? Sometimes anger masks hurt, or control masks fear.",
+  "currentPhase": "WHAT'S BENEATH THAT",
+  "phaseLabel": "🌊 PHASE 2: WHAT'S BENEATH THAT?",
+  "phaseEmoji": "🌊",
+  "readiness": 0.6
+}
+
+Example 3 - Phase 6 with Triad Restatement (natural formatting):
+{
+  "content": "Given everything we've explored — **your hope for connection with your daughters**, **your co-parent's possible need to protect them from hurt**, and **your daughters' need for stability and to feel safe** — here are a few paths you might consider:\n\nYou could create small, low-pressure opportunities for connection — something safe and comforting for them, like a regular Sunday text or a monthly activity they can count on.\n\nAnother option would be to focus on consistent communication that shows you're there, letting them know through actions (not words alone) that you're reliable and present.\n\nYou might also work through your co-parent to rebuild trust gradually, acknowledging that she may be the bridge right now, and showing her you respect her role while staying committed.\n\nWhich of these feels most aligned with everyone's needs?",
+  "currentPhase": "EXPLORE ALIGNED OPTIONS",
+  "phaseLabel": "🌱 PHASE 6: EXPLORE ALIGNED OPTIONS",
+  "phaseEmoji": "🌱",
+  "readiness": 0.4
+}`
+}
+
+/**
+ * Determine if this is the first message in a session
+ */
+async function isFirstMessage(
+  supabaseClient: any,
+  sessionId: string
+): Promise<boolean> {
+  const { count, error } = await supabaseClient
+    .from('reflection_messages')
+    .select('*', { count: 'exact', head: true })
+    .eq('session_id', sessionId)
+
+  if (error) {
+    console.error('⚠️ Error checking message count:', error)
+    return false
+  }
+
+  return count === 0
+}
+
+/**
+ * Get conversation history for this session
+ * Returns array of messages in OpenAI format: [{ role, content }, ...]
+ */
+async function getConversationHistory(
+  supabaseClient: any,
+  sessionId: string
+): Promise<Array<{ role: string; content: string }>> {
+  const { data: messages, error } = await supabaseClient
+    .from('reflection_messages')
+    .select('role, content, created_at')
+    .eq('session_id', sessionId)
+    .order('created_at', { ascending: true })
+
+  if (error) {
+    console.error('⚠️ Error fetching conversation history:', error)
+    return []
+  }
+
+  if (!messages || messages.length === 0) {
+    console.log('ℹ️ No previous messages (new conversation)')
+    return []
+  }
+
+  console.log(`📜 Retrieved ${messages.length} previous messages`)
+
+  return messages.map((msg: any) => ({
+    role: msg.role,
+    content: msg.content
+  }))
+}
+
+/**
+ * Extract phase number from phase name by looking it up in PROMPTS
+ * Dynamically finds "# **Phase N:" pattern in the prompts content
+ * Example: "WHAT'S BENEATH THAT" matches "# **Phase 2: What's Beneath That**" → returns 2
+ */
+function getPhaseNumber(phaseName: string): number {
+  const normalizedName = phaseName.trim().toUpperCase()
+
+  // Direct mapping - most reliable method
+  const phaseMap: Record<string, number> = {
+    "LET'S NAME IT": 1,
+    "WHAT'S BENEATH THAT": 2,
+    "YOUR WHY": 3,
+    "STEP INTO YOUR CO-PARENT'S SHOES": 4,
+    "SEE THROUGH YOUR CHILD'S EYES": 5,
+    "EXPLORE ALIGNED OPTIONS": 6,
+    "CHOOSE + COMMUNICATE": 7
+  }
+
+  if (phaseMap[normalizedName]) {
+    console.log(`✅ Mapped phase: "${phaseName}" → ${phaseMap[normalizedName]}`)
+    return phaseMap[normalizedName]
+  }
+
+  // Fallback: pattern matching in PROMPTS
+  const phaseHeaders = PROMPTS.match(/# \*\*Phase (\d+):[^*]+\*\*/g)
+
+  if (phaseHeaders) {
+    for (const header of phaseHeaders) {
+      const match = header.match(/# \*\*Phase (\d+): (.+?)\*\*/)
+      if (match) {
+        const phaseNum = parseInt(match[1])
+        const phaseTitle = match[2].trim().toUpperCase()
+
+        // Check if the phase name contains key words from the title
+        if (normalizedName.includes(phaseTitle) || phaseTitle.includes(normalizedName)) {
+          console.log(`✅ Matched phase: "${phaseName}" → Phase ${phaseNum}`)
+          return phaseNum
+        }
+      }
+    }
+  }
+
+  console.error(`❌ Could not find phase number for "${phaseName}", defaulting to 1`)
+  return 1
 }
 
 serve(async (req) => {
@@ -37,244 +291,233 @@ serve(async (req) => {
       Deno.env.get('SUPABASE_SERVICE_ROLE_KEY') ?? ''
     )
 
-    const { userInput, currentPhase, conversationHistory, sessionContext, sessionId } =
-      await req.json() as AIResponseRequest
+    // Verify user authentication
+    const authHeader = req.headers.get('Authorization')!
+    const token = authHeader.replace('Bearer ', '')
+    const { data: { user }, error: userError } = await supabaseClient.auth.getUser(token)
 
-    console.log(`🎯 Structured Chat Function - Phase ${currentPhase}:`, { userInput, sessionId })
-
-    // Get phase prompt and guidance from database
-    const { data: phasePrompt, error: phaseError } = await supabaseClient
-      .from('phase_prompts')
-      .select('*')
-      .eq('phase_number', currentPhase)
-      .single()
-
-    if (phaseError || !phasePrompt) {
-      console.log('⚠️ DATABASE QUERY FAILED - phase_prompts table empty or query error')
-      console.log('   Error:', phaseError?.message)
-      throw new Error(`Failed to load phase ${currentPhase} prompt: ${phaseError?.message}`)
+    if (userError || !user) {
+      throw new Error('Unauthorized')
     }
 
-    console.log('📋 DATABASE PHASE PROMPT:', {
-      phase_header: phasePrompt.phase_header,
-      ai_guidance: phasePrompt.ai_guidance ? phasePrompt.ai_guidance.substring(0, 100) + '...' : 'undefined',
-      hasGuidance: !!phasePrompt.ai_guidance
-    })
+    const { sessionId, userInput } = await req.json() as ChatRequest
 
-    // 🎯 VECTOR RETRIEVAL: Get relevant BeH2O content from vector database
-    console.log('🔍 VECTOR RETRIEVAL: Generating embedding for user input...')
-    let vectorContext = ''
-    try {
-      // Generate embedding for user input using OpenAI
-      const embeddingResponse = await fetch('https://api.openai.com/v1/embeddings', {
-        method: 'POST',
-        headers: {
-          'Authorization': `Bearer ${Deno.env.get('OPENAI_API_KEY')}`,
-          'Content-Type': 'application/json',
-        },
-        body: JSON.stringify({
-          input: userInput,
-          model: 'text-embedding-ada-002',
-        }),
-      })
+    console.log(`📩 chat-v7 request for session: ${sessionId}`)
 
-      if (embeddingResponse.ok) {
-        const embeddingData = await embeddingResponse.json()
-        const queryEmbedding = embeddingData.data[0].embedding
+    // Build system prompt from instruction files
+    const systemPrompt = buildSystemPrompt()
 
-        console.log('✅ Embedding generated, searching vector database...')
+    // Check if this is the first message
+    const firstMessage = await isFirstMessage(supabaseClient, sessionId)
 
-        // Search for relevant chunks - EXCLUDE conversation samples, prioritize methodology
-        const { data: relevantChunks, error: vectorError } = await supabaseClient
-          .rpc('match_bealigned_chunks', {
-            query_embedding: queryEmbedding,
-            match_threshold: 0.6,  // Lowered threshold to get more results
-            match_count: 5,  // Get more chunks
-            filter_phase: null  // Don't filter by phase - get general methodology content
-          })
+    // Get conversation history
+    const conversationHistory = await getConversationHistory(supabaseClient, sessionId)
 
-        if (!vectorError && relevantChunks && relevantChunks.length > 0) {
-          // Filter out short/incomplete chunks (likely conversation fragments)
-          const methodologyChunks = relevantChunks.filter(chunk =>
-            chunk.content && chunk.content.length > 50
-          )
+    // For first message, use special opening instruction
+    const actualInput = firstMessage
+      ? "START_SESSION: Begin by generating a warm Phase 1 opening prompt. The user hasn't said anything yet - greet them and ask your first Phase 1 question."
+      : userInput
 
-          console.log(`✅ Found ${methodologyChunks.length} relevant BeH2O content chunks (${relevantChunks.length} total before filtering)`)
-          console.log('   Similarities:', methodologyChunks.map(c => `${(c.similarity * 100).toFixed(1)}%`).join(', '))
-
-          if (methodologyChunks.length > 0) {
-            // Build context from retrieved chunks - emphasize this is GUIDANCE
-            vectorContext = '\n\n--- CRITICAL: BeH2O Methodology Guidance (Apply these principles in your response) ---\n' +
-              methodologyChunks.map((chunk, i) =>
-                `[BeH2O Principle ${i + 1}]: ${chunk.content}`
-              ).join('\n\n') +
-              '\n--- Use BeH2O voice: warm, grounded, purposeful. NOT therapeutic jargon. ---\n'
-          }
-        } else {
-          console.log('⚠️ No relevant vector content found or error:', vectorError?.message)
-        }
-      } else {
-        console.log('⚠️ Embedding API failed:', embeddingResponse.status)
-      }
-    } catch (vectorErr) {
-      console.log('⚠️ Vector retrieval failed (continuing without):', vectorErr.message)
+    // Store user message (only if not first message)
+    if (!firstMessage) {
+      await supabaseClient
+        .from('reflection_messages')
+        .insert({
+          session_id: sessionId,
+          owner_id: user.id,
+          role: 'user',
+          content: userInput,
+          metadata: {}
+        })
     }
 
-    // Build system prompt from governance + phase template files
-    console.log('📋 Loading governance and phase template from markdown files...')
-    const systemPrompt = await composeSystemPrompt(currentPhase, userInput, vectorContext)
+    // Build messages array for Chat Completions API
+    const messages = [
+      { role: 'system', content: systemPrompt },
+      ...conversationHistory,
+      { role: 'user', content: actualInput }
+    ]
 
-    console.log('🔍 SYSTEM PROMPT STRUCTURE:')
-    console.log('   Source: packages/prompts/ markdown files (governance.md + phase templates)')
-    console.log(`   Current Phase: ${currentPhase}`)
-    console.log('   Governance: Loaded from governance.md')
-    console.log(`   Phase Template: Loaded from 0${currentPhase}_*.md`)
-    console.log('   Vector Context:', vectorContext ? `${vectorContext.length} chars` : 'none')
+    // Build request for Chat Completions API
+    const requestBody: any = {
+      model: 'gpt-4o-2024-11-20',
+      messages: messages,
+      temperature: 0.7,
+      store: true,
+      response_format: { type: 'json_object' }
+    }
 
-    // Generate AI response
-    const openaiResponse = await fetch('https://api.openai.com/v1/chat/completions', {
+    console.log(`🚀 Calling Chat Completions API with ${conversationHistory.length} previous messages`)
+
+    const response = await fetch('https://api.openai.com/v1/chat/completions', {
       method: 'POST',
       headers: {
-        'Authorization': `Bearer ${Deno.env.get('OPENAI_API_KEY')}`,
         'Content-Type': 'application/json',
+        'Authorization': `Bearer ${Deno.env.get('OPENAI_API_KEY')}`
       },
-      body: JSON.stringify({
-        model: 'gpt-4o',
-        messages: [
-          {
-            role: 'system',
-            content: systemPrompt
-          },
-          ...conversationHistory,
-          {
-            role: 'user',
-            content: userInput
-          }
-        ],
-        temperature: 0.9,
-        max_tokens: 500,
-        top_p: 0.95
-      })
+      body: JSON.stringify(requestBody)
     })
 
-    if (!openaiResponse.ok) {
-      throw new Error(`OpenAI API error: ${openaiResponse.status}`)
+    if (!response.ok) {
+      const errorText = await response.text()
+      throw new Error(`OpenAI API error: ${response.status} - ${errorText}`)
     }
 
-    const openaiData = await openaiResponse.json()
-    const rawResponse = openaiData.choices[0]?.message?.content || ''
+    const data = await response.json()
 
-    console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━')
-    console.log('🤖 AI RESPONSE RECEIVED')
-    console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━')
-    console.log('Raw Response:', rawResponse)
-    console.log('🚨 DEBUGGING: Is AI generating phase headers?', rawResponse.includes('PHASE 2'))
-    console.log('🚨 DEBUGGING: Is AI generating 💬?', rawResponse.includes('💬'))
-    console.log('🚨 DEBUGGING: Is AI generating 🌊?', rawResponse.includes('🌊'))
+    // Parse Chat Completions API output
+    const assistantMessage = data.choices?.[0]?.message?.content || ''
+    const responseId = data.id  // Format: "chatcmpl_..."
 
-    // Parse structured JSON response
-    let structuredResponse: StructuredResponse
+    if (!assistantMessage) {
+      throw new Error('No response from OpenAI')
+    }
+
+    console.log(`✅ Got response (${assistantMessage.length} chars), response_id: ${responseId}`)
+
+    // Parse JSON response
+    let parsedResponse: AssistantJSONResponse
+    let finalContent: string
+    let finalPhase: string
+    let finalPhaseLabel: string
+    let finalPhaseEmoji: string
+    let finalReadiness: number
+
     try {
-      // Try to extract JSON from response
-      const jsonMatch = rawResponse.match(/\{[\s\S]*\}/)
-      const jsonStr = jsonMatch ? jsonMatch[0] : rawResponse
-      structuredResponse = JSON.parse(jsonStr)
-
-      // Validate required fields
-      if (!structuredResponse.reply || !structuredResponse.phase_status || !structuredResponse.current_phase) {
-        throw new Error('Missing required fields in AI response')
+      parsedResponse = JSON.parse(assistantMessage) as AssistantJSONResponse
+      if (parsedResponse.content && parsedResponse.currentPhase !== undefined) {
+        finalContent = parsedResponse.content
+        finalPhase = parsedResponse.currentPhase
+        finalPhaseLabel = parsedResponse.phaseLabel || `PHASE: ${parsedResponse.currentPhase}`
+        finalPhaseEmoji = parsedResponse.phaseEmoji || "🌿"
+        finalReadiness = parsedResponse.readiness || 0.5
+        console.log(`✅ Parsed JSON: phase=${finalPhase}, label=${finalPhaseLabel}, emoji=${finalPhaseEmoji}, readiness=${finalReadiness}`)
+      } else {
+        throw new Error('Invalid JSON structure')
       }
-
-    } catch (parseError) {
-      console.error('❌ Failed to parse structured response:', parseError)
-      // Fallback: create structured response from raw text
-      structuredResponse = {
-        reply: rawResponse,
-        phase_status: 'in_progress',
-        current_phase: currentPhase,
-        next_phase: currentPhase
-      }
+    } catch (e) {
+      console.error('❌ Failed to parse JSON response:', e)
+      // Fallback to plain text
+      finalContent = assistantMessage
+      finalPhase = "LET'S NAME IT"
+      finalPhaseLabel = "🌿 PHASE 1: LET'S NAME IT"
+      finalPhaseEmoji = "🌿"
+      finalReadiness = 0.5
     }
 
-    console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━')
-    console.log('✅ PARSED STRUCTURED RESPONSE')
-    console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━')
-    console.log('   phase_status:', structuredResponse.phase_status)
-    console.log('   current_phase:', structuredResponse.current_phase)
-    console.log('   next_phase:', structuredResponse.next_phase)
-    console.log('   reply preview:', structuredResponse.reply?.substring(0, 150) + '...')
-    console.log('━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━')
+    // Update session current_step if phase has progressed
+    const phaseNumber = getPhaseNumber(finalPhase)
 
-    // If phase completed, update session only (no phase header in content)
-    let nextPhase = structuredResponse.current_phase
+    // Validate phase mapping
+    if (phaseNumber === 1 && finalPhase.toUpperCase() !== "LET'S NAME IT") {
+      console.error(`❌ PHASE MAPPING ERROR: "${finalPhase}" incorrectly mapped to 1`)
+    }
+
     let phaseAdvanced = false
-    let nextPhasePrompt = null
 
-    if (structuredResponse.phase_status === 'completed' && sessionId) {
-      nextPhase = structuredResponse.next_phase
-      phaseAdvanced = true
-
-      console.log(`🚀 Phase advancement: ${currentPhase} → ${nextPhase}`)
-
-      // Get next phase prompt data for header
-      const { data: nextPhaseData, error: nextPhaseError } = await supabaseClient
-        .from('phase_prompts')
-        .select('*')
-        .eq('phase_number', nextPhase)
+    try {
+      const { data: sessionData, error: sessionError } = await supabaseClient
+        .from('reflection_sessions')
+        .select('current_step')
+        .eq('id', sessionId)
         .single()
 
-      if (!nextPhaseError && nextPhaseData) {
-        nextPhasePrompt = nextPhaseData
-        console.log(`📋 Next phase header: ${nextPhaseData.phase_header}`)
+      if (sessionError) {
+        console.error('⚠️ Failed to fetch session:', sessionError)
+      } else if (sessionData && sessionData.current_step < phaseNumber) {
+        phaseAdvanced = true
+        const { error: updateError } = await supabaseClient
+          .from('reflection_sessions')
+          .update({ current_step: phaseNumber })
+          .eq('id', sessionId)
+
+        if (updateError) {
+          console.error('⚠️ Failed to update current_step:', updateError)
+        } else {
+          console.log(`✅ Updated session current_step: ${sessionData.current_step} → ${phaseNumber}`)
+        }
       }
+    } catch (error) {
+      console.error('⚠️ Error updating current_step:', error)
+    }
 
-      // Update session current_phase
-      const { error: updateError } = await supabaseClient
-        .from('reflection_sessions')
-        .update({ current_phase: nextPhase })
-        .eq('id', sessionId)
+    // Store assistant message
+    await supabaseClient
+      .from('reflection_messages')
+      .insert({
+        session_id: sessionId,
+        owner_id: user.id,
+        role: 'assistant',
+        content: finalContent,
+        openai_response_id: responseId,
+        metadata: {
+          source: 'openai_chat_completions',
+          response_id: responseId,
+          phase: finalPhase,
+          phase_label: finalPhaseLabel,
+          phase_emoji: finalPhaseEmoji,
+          phase_changed: phaseAdvanced,
+          model: 'gpt-4o-2024-11-20',
+          raw_response: assistantMessage,
+          is_opening_prompt: firstMessage
+        }
+      })
 
-      if (updateError) {
-        console.error('❌ Failed to update session phase:', updateError)
+    // Check for Phase 7 completion (blue heart emoji indicates session complete)
+    if (phaseNumber === 7 && finalContent.includes('💙')) {
+      try {
+        await supabaseClient
+          .from('reflection_sessions')
+          .update({
+            status: 'completed',
+            completed_at: new Date().toISOString()
+          })
+          .eq('id', sessionId)
+
+        console.log('✅ Session marked as complete (Phase 7 finished with blue heart)')
+      } catch (error) {
+        console.error('⚠️ Error marking session complete:', error)
       }
     }
 
-    // Return response in format expected by frontend
+    // Return response in expected format
+    const chatResponse: ChatResponse = {
+      response: finalContent,
+      currentPhase: finalPhase,
+      current_phase: finalPhase,
+      readiness: finalReadiness,
+      phase_advanced: phaseAdvanced,
+      metadata: {
+        source: 'openai_chat_completions',
+        response_id: responseId,
+        phase: finalPhase,
+        phase_label: finalPhaseLabel,
+        phase_emoji: finalPhaseEmoji,
+        phase_changed: phaseAdvanced,
+        phaseNumber: phaseNumber,
+        model: 'gpt-4o-2024-11-20',
+        is_opening_prompt: firstMessage
+      }
+    }
+
     return new Response(
-      JSON.stringify({
-        content: structuredResponse.reply,
-        model: 'gpt-4',
-        phase_advanced: phaseAdvanced,
-        original_phase: currentPhase,
-        current_phase: structuredResponse.current_phase,
-        next_phase: nextPhase,
-        phase_status: structuredResponse.phase_status,
-        guidance_type: 'structured_json',
-        phase_data: phaseAdvanced && nextPhasePrompt ? {
-          title: nextPhasePrompt.phase_header,
-          semantic_id: nextPhasePrompt.semantic_id
-        } : {
-          title: phasePrompt.phase_header,
-          semantic_id: phasePrompt.semantic_id
-        }
-      }),
+      JSON.stringify(chatResponse),
       {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        status: 200,
+        status: 200
       }
     )
 
   } catch (error) {
-    console.error('❌ Error in structured chat function:', error)
-
+    console.error('❌ chat-v7 error:', error)
     return new Response(
       JSON.stringify({
-        error: 'Failed to generate structured response',
-        details: error.message
+        error: error.message,
+        details: error.stack
       }),
       {
         headers: { ...corsHeaders, 'Content-Type': 'application/json' },
-        status: 500,
+        status: 500
       }
     )
   }

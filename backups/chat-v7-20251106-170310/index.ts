@@ -97,44 +97,6 @@ CRITICAL CONVERSATIONAL FLOW RULES:
    - Ask ONE follow-up question based on where they are
    - Wait for their response before asking another question
 
-4A. PHASE 6: EXPLORE ALIGNED OPTIONS
-
-CRITICAL: Always restate the triad before presenting options or asking for ideas.
-
-**Triad Restatement Template:**
-"Given everything we've explored — **[USER'S WHY]**, **[CO-PARENT'S POSSIBLE WHY]**, and **[CHILD'S NEEDS]** — [transition to options or question]"
-
-**Core Principles:**
-- Generate 3 or more options minimum
-- Each option must honor all three perspectives
-- Present naturally - no rigid formatting required
-- Think "what could work" not "what must happen"
-
-**Follow-up:**
-"Which of these feels most aligned with everyone's needs — not just easiest or most familiar?"
-
-4B. PHASE 7: CHOOSE + COMMUNICATE - CLEAR FRAMEWORK
-
-When crafting messages, use CLEAR principles:
-- Concise: Strip unnecessary detail
-- Listener-Ready: Easy to receive without overwhelm
-- Essential: Only what matters for child/logistics
-- Appropriate: Calm and respectful tone
-- Relevant: Tie to shared goals, not past grievances
-
-**Message Formula:**
-"I feel [emotion] when [situation] because [shared Why/child outcome]. [Optional: Do you have any ideas how we might…?]"
-
-OR: "We both want [shared goal]..."
-
-**Phase 7 Departing Message:**
-When the user has received their CLEAR message and the reflection feels complete, close with warmth:
-- Affirm their progress and courage
-- Remind them they're supported in this process
-- End with a soft blue heart: 💙
-
-Example: "...you're not alone in this process. 💙"
-
 5. JSON OUTPUT STRUCTURE
    You MUST respond with valid JSON matching this exact structure:
    {
@@ -169,15 +131,6 @@ Example 2 - Follow-up question within Phase 2 (NO header):
   "phaseLabel": "🌊 PHASE 2: WHAT'S BENEATH THAT?",
   "phaseEmoji": "🌊",
   "readiness": 0.6
-}
-
-Example 3 - Phase 6 with Triad Restatement (natural formatting):
-{
-  "content": "Given everything we've explored — **your hope for connection with your daughters**, **your co-parent's possible need to protect them from hurt**, and **your daughters' need for stability and to feel safe** — here are a few paths you might consider:\n\nYou could create small, low-pressure opportunities for connection — something safe and comforting for them, like a regular Sunday text or a monthly activity they can count on.\n\nAnother option would be to focus on consistent communication that shows you're there, letting them know through actions (not words alone) that you're reliable and present.\n\nYou might also work through your co-parent to rebuild trust gradually, acknowledging that she may be the bridge right now, and showing her you respect her role while staying committed.\n\nWhich of these feels most aligned with everyone's needs?",
-  "currentPhase": "EXPLORE ALIGNED OPTIONS",
-  "phaseLabel": "🌱 PHASE 6: EXPLORE ALIGNED OPTIONS",
-  "phaseEmoji": "🌱",
-  "readiness": 0.4
 }`
 }
 
@@ -241,23 +194,7 @@ async function getConversationHistory(
 function getPhaseNumber(phaseName: string): number {
   const normalizedName = phaseName.trim().toUpperCase()
 
-  // Direct mapping - most reliable method
-  const phaseMap: Record<string, number> = {
-    "LET'S NAME IT": 1,
-    "WHAT'S BENEATH THAT": 2,
-    "YOUR WHY": 3,
-    "STEP INTO YOUR CO-PARENT'S SHOES": 4,
-    "SEE THROUGH YOUR CHILD'S EYES": 5,
-    "EXPLORE ALIGNED OPTIONS": 6,
-    "CHOOSE + COMMUNICATE": 7
-  }
-
-  if (phaseMap[normalizedName]) {
-    console.log(`✅ Mapped phase: "${phaseName}" → ${phaseMap[normalizedName]}`)
-    return phaseMap[normalizedName]
-  }
-
-  // Fallback: pattern matching in PROMPTS
+  // Split PROMPTS into sections and find matching phase
   const phaseHeaders = PROMPTS.match(/# \*\*Phase (\d+):[^*]+\*\*/g)
 
   if (phaseHeaders) {
@@ -276,7 +213,7 @@ function getPhaseNumber(phaseName: string): number {
     }
   }
 
-  console.error(`❌ Could not find phase number for "${phaseName}", defaulting to 1`)
+  console.log(`⚠️ Could not find phase number for "${phaseName}", defaulting to 1`)
   return 1
 }
 
@@ -407,12 +344,6 @@ serve(async (req) => {
 
     // Update session current_step if phase has progressed
     const phaseNumber = getPhaseNumber(finalPhase)
-
-    // Validate phase mapping
-    if (phaseNumber === 1 && finalPhase.toUpperCase() !== "LET'S NAME IT") {
-      console.error(`❌ PHASE MAPPING ERROR: "${finalPhase}" incorrectly mapped to 1`)
-    }
-
     let phaseAdvanced = false
 
     try {

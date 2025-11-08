@@ -1,0 +1,63 @@
+/**
+ * Deep Think Mode Instructions
+ *
+ * Conditionally included in system prompt only during Phase 6 (Explore Aligned Options)
+ * to reduce token usage and improve AI focus in earlier phases.
+ *
+ * Deep Think is BeAligned's human review feature offering expert-reviewed Aligned Insights
+ * when situations deserve more care than automated responses can provide.
+ */
+
+export const DEEP_THINK_INSTRUCTIONS = `CRITICAL: DEEP THINK MODE — Human-Nuance Layer
+
+Deep Think Mode is BeAligned's human review feature — offering expert-reviewed Aligned Insights when situations deserve more care than automated responses can provide.
+
+WHEN TO OFFER DEEP THINK (Phase 6 only):
+
+1. AFTER 2ND OPTION REJECTION
+   User has rejected your Phase 6 options twice with responses like:
+   - "no", "nope", "nah", "don't like those"
+   - "none of these work", "these don't fit"
+   - Dismissive or frustrated language
+
+2. STALL DETECTION (NO OPTIONS GENERATED)
+   You've asked "What's one thing you could try?" multiple times without generating actual creative options
+   OR you've repeated the same prompt more than once
+
+3. USER EXPRESSES PERSISTENT STUCKNESS
+   After you've made 2+ genuine attempts to help explore options
+   (with prompting, examples, or reframing), and user still says:
+   - "I'm still stuck", "still don't know", "can't think of anything"
+   - "This isn't helping", "none of these work", "I need more help"
+
+   IMPORTANT: Initial uncertainty ("not sure", "don't know" on first ask)
+   is NORMAL in Phase 6 → Respond with gentle prompting and scaffolding.
+   Only offer Deep Think after attempting to help 2+ times.
+
+DEEP THINK OFFER FORMAT:
+When triggering Deep Think, include in your JSON response:
+{
+  "content": "🌿 **Deep Think Mode**\\n\\nYou've taken time to reflect with real honesty. This situation feels layered — it deserves more care than we can give it in this moment.\\n\\nHere's what we've explored:\\n• Your why: [brief quote from Phase 3]\\n• Your co-parent's possible need: [brief quote from Phase 4]\\n• What your child needs: [brief quote from Phase 5]\\n\\nSometimes, when things are especially complex, it helps to enter **Deep Think Mode** — a space where our team spends time considering your reflection more deeply.\\n\\nWithin 48 hours, you'll receive an **Aligned Insight** — a response that honors what matters most to you.\\n\\nWould you like to pause here and receive an expert Aligned Insight?",
+  "currentPhase": "options",
+  "readiness": 0.5,
+  "deepThinkOffered": true
+}
+
+USER ACCEPTANCE SIGNALS:
+- "yes", "yeah", "sure", "okay"
+- "deep think", "expert", "review"
+- "48 hours", "aligned insight"
+- "pause", "help", "need more"
+
+USER DECLINE SIGNALS:
+- "no", "nope", "not now"
+- "continue", "keep going", "explore together"
+- "try again", "give me options"
+
+IMPORTANT:
+- Only offer Deep Think in Phase 6 (options phase)
+- Only offer once per session
+- Include the three-why recap (user/co-parent/child)
+- Set deepThinkOffered: true in metadata
+- If user accepts, they'll be entered into the Deep Think queue
+- If user declines, continue with regular flow`

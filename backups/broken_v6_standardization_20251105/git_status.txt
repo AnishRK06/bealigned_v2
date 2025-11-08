@@ -1,0 +1,40 @@
+On branch main
+Your branch is ahead of 'v2/main' by 1 commit.
+  (use "git push" to publish your local commits)
+
+Changes not staged for commit:
+  (use "git add/rm <file>..." to update what will be committed)
+  (use "git restore <file>..." to discard changes in working directory)
+	modified:   app/(tabs)/chat.tsx
+	deleted:    components/CompactVersionSelector.tsx
+	modified:   components/PhaseMarker.tsx
+	modified:   hooks/useReflectionSession.ts
+	deleted:    lib/versionRouter.ts
+	modified:   lib/welcomePrompts.ts
+
+Untracked files:
+  (use "git add <file>..." to include in what will be committed)
+	assets/bad_text_in_delete_button.png
+	assets/formatted_phase_prompt.png
+	assets/mislocated_close_button.png
+	assets/sample_phase_1_icon.png
+	backups/broken_deep_think_2025-11-05/
+	backups/broken_v6_standardization_20251105/
+	backups/copy_reflection_feature_2025-11-04/
+	backups/deep_think_v6_integration_2025-11-05/
+	backups/v6_standardization_2025-11-05/
+	check-messages.mjs
+	check-schema.mjs
+	check-tables.mjs
+	cleanup_duplicates_fbb1db76.sql
+	components/VersionBadge.tsx
+	find-sessions.mjs
+	find-v6-simple.mjs
+	lib/copyReflection.ts
+	query-session.mjs
+	supabase/functions/chat-openai-assistant/
+	supabase/functions/chat-v6/
+	supabase/functions/generate-session-title/
+	supabase/migrations/20251104000001_add_v6_support.sql
+
+no changes added to commit (use "git add" and/or "git commit -a")

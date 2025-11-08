@@ -3,7 +3,7 @@ import { supabase } from '../lib/supabase'
 import { checkPhaseCompletion, generateAIResponse } from '../lib/aiServiceKnowledgeBased'
 import { getRandomWelcomePrompt, getAIGeneratedWelcome } from '../lib/welcomePrompts'
 import { generateSimplePhase7Response, SimplePhase7Context } from '../lib/simplifiedPhase7'
-import { getChatFunctionName, getDefaultChatVersion } from '../lib/versionRouter'
+import { getChatFunctionName } from '../lib/versionRouter'
 import { useRouter } from 'expo-router'
 import debug from '../lib/debugLogger'
 import { useAdmin } from '../contexts/AdminContext'
@@ -79,9 +79,9 @@ interface UseReflectionSessionReturn {
   session: ReflectionSession
   messages: Message[]
   sendMessage: (content: string) => Promise<void>
-  startSession: (preferredVersion?: number) => Promise<void>
-  createNewSession: (preferredVersion?: number) => Promise<void>
-  startNewSession: (preferredVersion?: number) => Promise<void>
+  startSession: () => Promise<void>
+  createNewSession: () => Promise<void>
+  startNewSession: () => Promise<void>
   resetSession: () => void
   updateMessages: (updater: (prevMessages: Message[]) => Message[]) => void
   loading: boolean
@@ -188,13 +188,13 @@ export function useReflectionSession(
       // Use the current user's ID
       const effectiveUserId = user.id
 
-      // Check for existing incomplete session
+      // Check for existing session (in_progress or completed)
       const { data: existingSessions, error: sessionError } = await supabase
         .from('reflection_sessions')
         .select('*')
         .eq('owner_id', effectiveUserId)
-        .eq('status', 'in_progress')
-        .order('created_at', { ascending: false })
+        .in('status', ['in_progress', 'completed'])
+        .order('updated_at', { ascending: false })
         .limit(1)
 
       if (sessionError) {
@@ -204,7 +204,7 @@ export function useReflectionSession(
       if (existingSessions && existingSessions.length > 0) {
         // Load existing session
         const existingSession = existingSessions[0]
-        const chatVersion = existingSession.chat_version ?? (await getDefaultChatVersion())
+        const chatVersion = existingSession.chat_version ?? 7
 
         // Load messages for this session first to check if it has any
         const { data: messages, error: messagesError } = await supabase
@@ -363,7 +363,7 @@ export function useReflectionSession(
     setError(null)
   }, [])
 
-  const startSession = async (preferredVersion?: number): Promise<string | null> => {
+  const startSession = async (): Promise<string | null> => {
     // Prevent duplicate session creation
     if (isCreatingSession) {
       debug.session('🚫 Session creation already in progress, skipping...')
@@ -383,12 +383,10 @@ export function useReflectionSession(
       // Use the current user's ID
       const effectiveUserId = user.id
 
-      // CENTRALIZED VERSION DEFAULT: Use user's profile preference, or explicit selection
-      // This allows users to test different versions via their profile settings
-      const userDefaultVersion = await getDefaultChatVersion()
-      const defaultVersion = preferredVersion ?? userDefaultVersion
-      console.log('🔍 BEFORE SESSION CREATE: defaultVersion =', defaultVersion, 'userDefaultVersion =', userDefaultVersion, 'preferredVersion =', preferredVersion)
-      debug.session(`📌 Creating new session with version ${defaultVersion}${preferredVersion ? ' (user selected)' : ` (from user profile: v${userDefaultVersion})`}`)
+      // Always use version 7 (now called 'chat')
+      const defaultVersion = 7
+      console.log('🔍 BEFORE SESSION CREATE: defaultVersion =', defaultVersion)
+      debug.session(`📌 Creating new session with version ${defaultVersion}`)
 
       // Create new session in database
       const { data, error: sessionError } = await supabase
@@ -558,6 +556,22 @@ export function useReflectionSession(
     const effectiveUserId = user.id
 
     try {
+      // Check for recent duplicate (within last 2 seconds)
+      const twoSecondsAgo = new Date(Date.now() - 2000).toISOString()
+      const { data: recentMessages } = await supabase
+        .from('reflection_messages')
+        .select('id')
+        .eq('session_id', sessionId)
+        .eq('role', message.role)
+        .eq('content', message.content)
+        .gte('created_at', twoSecondsAgo)
+        .limit(1)
+
+      if (recentMessages && recentMessages.length > 0) {
+        debug.db('⚠️ Duplicate message detected, skipping save')
+        return
+      }
+
       const { data, error } = await supabase
         .from('reflection_messages')
         .insert({
@@ -832,9 +846,9 @@ export function useReflectionSession(
       // Using default preferences since we're sending simplified requests
       const userPreferences = { showPhasePrompts: false, autoAdvanceSteps: true }
 
-      // Get the correct function name based on session's chat version
-      const functionName = await getChatFunctionName(session.chatVersion ?? 2)
-      debug.ai(`🎯 Using ${functionName} (version ${session.chatVersion ?? 2}) with readiness-based progression`)
+      // Get the correct function name (always 'chat' now)
+      const functionName = await getChatFunctionName()
+      debug.ai(`🎯 Using ${functionName} with readiness-based progression`)
 
       // Invoke version-specific chat function
       const response = await supabase.functions.invoke(functionName, {
@@ -969,11 +983,13 @@ export function useReflectionSession(
           ? getPhaseNumberFromName(data.current_phase)
           : (data.current_phase || data.currentPhase || session.currentStep))
 
-      const nextPhase = isV5
-        ? currentPhaseFromResponse // v5 doesn't pre-calculate next phase
-        : (typeof data.current_phase === 'string'
-          ? getPhaseNumberFromName(data.current_phase)
-          : (data.next_phase || data.current_phase || session.currentStep))
+      // Priority: Use metadata.phaseNumber if available (AI provides this correctly)
+      const nextPhase = data.metadata?.phaseNumber
+        || (isV5
+          ? currentPhaseFromResponse // v5 doesn't pre-calculate next phase
+          : (typeof data.current_phase === 'string'
+            ? getPhaseNumberFromName(data.current_phase)
+            : (data.next_phase || data.current_phase || session.currentStep)))
 
       const aiResponse = {
         content: aiContent,
@@ -1296,7 +1312,7 @@ export function useReflectionSession(
 
 
   // Function to start a completely new session (clears everything first)
-  const startNewSession = async (preferredVersion?: number): Promise<string | null> => {
+  const startNewSession = async (): Promise<string | null> => {
     try {
       // First, mark any existing session as completed
       if (session.id) {
@@ -1309,8 +1325,8 @@ export function useReflectionSession(
       // Reset the session state completely
       resetSession()
 
-      // Start a fresh session with preferred version
-      const newSessionId = await startSession(preferredVersion)
+      // Start a fresh session (always version 7)
+      const newSessionId = await startSession()
       return newSessionId
     } catch (error) {
       setError('Failed to start new session')
