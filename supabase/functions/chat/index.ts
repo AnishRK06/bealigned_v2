@@ -280,6 +280,39 @@ function getPhaseNumber(phaseName: string): number {
   return 1
 }
 
+/**
+ * Detect rejection patterns in user input for Deep Think triggering
+ * Returns true if user appears to be rejecting options or stuck
+ */
+function detectRejectionPattern(userInput: string): boolean {
+  const lowerInput = userInput.toLowerCase().trim()
+
+  const rejectionPhrases = [
+    "i don't know", "don't know", "idk",
+    "none of these", "none of those",
+    "still stuck", "not helpful",
+    "don't like those", "don't like these",
+    "not working", "nothing fits",
+    "none work", "doesn't help",
+    "tried that", "already tried",
+    "won't work", "can't do that"
+  ]
+
+  // Standalone dismissive responses (2 words or less)
+  if (["no", "nope", "nah"].includes(lowerInput) && lowerInput.split(' ').length <= 2) {
+    return true
+  }
+
+  // Check for rejection phrases
+  for (const phrase of rejectionPhrases) {
+    if (lowerInput.includes(phrase)) {
+      return true
+    }
+  }
+
+  return false
+}
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders })
@@ -329,6 +362,165 @@ serve(async (req) => {
           content: userInput,
           metadata: {}
         })
+    }
+
+    // ═══════════════════════════════════════════════════════════════════
+    // DEEP THINK DETECTION (Phase 6/7 only)
+    // ═══════════════════════════════════════════════════════════════════
+    if (!firstMessage) {
+      const { data: sessionData, error: sessionError } = await supabaseClient
+        .from('reflection_sessions')
+        .select('current_step, flow_state, status')
+        .eq('id', sessionId)
+        .single()
+
+      if (!sessionError && sessionData && sessionData.current_step >= 6) {
+        // Initialize rejection tracking if needed
+        const rejectionTracking = sessionData.flow_state?.rejection_tracking || {
+          count: 0,
+          rejection_history: [],
+          deep_think_offered: false,
+          deep_think_response: null
+        }
+
+        // Handle response to Deep Think offer
+        if (rejectionTracking.deep_think_offered && !rejectionTracking.deep_think_response) {
+          const response = userInput.toLowerCase().trim()
+
+          if (response.includes('deep think')) {
+            // User accepted Deep Think - queue the request
+            console.log(`🌿 User accepted Deep Think (rejection count: ${rejectionTracking.count})`)
+
+            const { data: deepThinkData, error: deepThinkError } = await supabaseClient.functions.invoke('request-deep-think', {
+              body: {
+                sessionId,
+                trigger: 'auto-detected',
+                context: `User rejected ${rejectionTracking.count} options in Phase ${sessionData.current_step}`,
+                recentMessages: conversationHistory.slice(-10)
+              }
+            })
+
+            if (deepThinkError) {
+              console.error('❌ Error queuing Deep Think:', deepThinkError)
+              throw deepThinkError
+            }
+
+            const confirmMessage = "Thank you. I'm passing this to our team for deeper reflection. You'll hear back within 48 hours. 💙"
+
+            await supabaseClient.from('reflection_messages').insert({
+              session_id: sessionId,
+              owner_id: user.id,
+              role: 'assistant',
+              content: confirmMessage,
+              metadata: {
+                deep_think_queued: true,
+                queue_item_id: deepThinkData.queueItemId
+              }
+            })
+
+            console.log(`✅ Deep Think queued: ${deepThinkData.queueItemId}`)
+
+            return new Response(
+              JSON.stringify({
+                response: confirmMessage,
+                currentPhase: sessionData.current_step === 6 ? "EXPLORE ALIGNED OPTIONS" : "CHOOSE + COMMUNICATE",
+                readiness: 0.5,
+                metadata: {
+                  deep_think_queued: true,
+                  queue_item_id: deepThinkData.queueItemId
+                }
+              }),
+              { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+            )
+
+          } else {
+            // User declined or ignored Deep Think - reset tracking for persistent escape hatch
+            console.log(`💧 User declined/ignored Deep Think - resetting counter`)
+
+            rejectionTracking.deep_think_offered = false
+            rejectionTracking.deep_think_response = 'declined'
+            rejectionTracking.count = 0  // Reset counter to allow re-offering after 2 more rejections
+
+            await supabaseClient.from('reflection_sessions').update({
+              flow_state: {
+                ...sessionData.flow_state,
+                rejection_tracking: rejectionTracking
+              }
+            }).eq('id', sessionId)
+
+            // Continue to OpenAI normally
+          }
+        } else {
+          // Check for new rejection
+          const isRejection = detectRejectionPattern(userInput)
+
+          if (isRejection) {
+            rejectionTracking.count++
+            rejectionTracking.rejection_history.push({
+              message: userInput,
+              timestamp: new Date().toISOString(),
+              phase: sessionData.current_step
+            })
+
+            console.log(`🚫 Rejection detected (count: ${rejectionTracking.count}) - "${userInput.substring(0, 50)}..."`)
+
+            if (rejectionTracking.count >= 2) {
+              // Offer Deep Think
+              rejectionTracking.deep_think_offered = true
+
+              await supabaseClient.from('reflection_sessions').update({
+                flow_state: {
+                  ...sessionData.flow_state,
+                  rejection_tracking: rejectionTracking
+                }
+              }).eq('id', sessionId)
+
+              const offerMessage = `It sounds like this isn't quite landing — and that makes sense.
+
+Some situations deserve more care than we can offer here.
+
+Would you like me to enter **Deep Think Mode** and return with a deeper reflection within 48 hours?
+
+💧 **Continue Here** (keep exploring together)
+🌿 **Deep Think Mode** (get expert-reviewed insight)`
+
+              await supabaseClient.from('reflection_messages').insert({
+                session_id: sessionId,
+                owner_id: user.id,
+                role: 'assistant',
+                content: offerMessage,
+                metadata: {
+                  isDeepThinkOffer: true,
+                  rejection_count: rejectionTracking.count
+                }
+              })
+
+              console.log(`✅ Deep Think offered after ${rejectionTracking.count} rejections`)
+
+              return new Response(
+                JSON.stringify({
+                  response: offerMessage,
+                  currentPhase: sessionData.current_step === 6 ? "EXPLORE ALIGNED OPTIONS" : "CHOOSE + COMMUNICATE",
+                  readiness: 0.5,
+                  metadata: {
+                    isDeepThinkOffer: true,
+                    rejection_count: rejectionTracking.count
+                  }
+                }),
+                { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+              )
+            }
+
+            // Save incremented count (below threshold)
+            await supabaseClient.from('reflection_sessions').update({
+              flow_state: {
+                ...sessionData.flow_state,
+                rejection_tracking: rejectionTracking
+              }
+            }).eq('id', sessionId)
+          }
+        }
+      }
     }
 
     // Build messages array for Chat Completions API
