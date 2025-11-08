@@ -142,6 +142,25 @@ export default function Chat() {
     }
   }, [session])
 
+  // Refresh session list when active session updates (phase advancement or completion)
+  useEffect(() => {
+    if (session && session.id) {
+      // Update the specific session in the list without reloading all sessions
+      setSessionHistory(prev =>
+        prev.map(s =>
+          s.id === session.id
+            ? {
+                ...s,
+                current_step: session.currentStep,
+                status: session.isComplete ? 'completed' : 'in_progress',
+                updated_at: new Date().toISOString()
+              }
+            : s
+        )
+      )
+    }
+  }, [session.currentStep, session.isComplete, session.id])
+
   const checkAdminStatus = async () => {
     const { data: { user } } = await supabase.auth.getUser()
     if (user) {
