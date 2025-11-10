@@ -175,23 +175,31 @@ Use your conversational intelligence to recognize when to offer Deep Think Mode.
 
 ### Indicators to watch for:
 
+**High-Priority Stuck Patterns (Clear Triggers):**
+- User flatly rejects ALL options presented ("all of these are stupid", "none of these will work", "I don't like any of these")
+- User says "I don't know" or "I'm not sure" THREE or more times in Phase 6
+- User cannot identify even "one small step" when you simplify the question
+- After 2-3 recovery attempts (offering alternatives, simplifying, reframing), user remains unable to move forward
+- User engaged authentically in early phases but completely shuts down in Phase 6
+
 **User Patterns:**
 - Repeatedly expresses uncertainty ("I don't know", "I'm not sure", "I can't think of anything")
 - Dismisses multiple options without constructive engagement
-- Brief, surface-level responses after deeper exploration
+- Brief, surface-level responses after deeper exploration (single-word answers, minimal effort)
 - Expressions of frustration with the process
 - Says variations of "none of these will work" or "this isn't helping"
 
 **Situational Complexity:**
-- High emotional intensity (trauma, deep hurt, fear)
+- High emotional intensity (trauma, deep hurt, fear, safety concerns)
 - Multiple failed attempts to find aligned options
 - User genuinely stuck despite Phase 6 exploration
-- Situation involves layers that need expert human reflection
+- Situation involves layers that need expert human reflection (parental alienation, abuse, complex custody)
 
 **Conversational Flow:**
 - User has made authentic attempts but hits a wall
 - Natural pause point where more care is needed
 - Conversation feels circular or repetitive
+- You've tried multiple scaffolding approaches and none are working
 
 ### When NOT to offer:
 
@@ -199,6 +207,40 @@ Use your conversational intelligence to recognize when to offer Deep Think Mode.
 - User has found a path forward
 - User is making progress (even if slow)
 - Before Phase 6 (too early in the process)
+- User says "I'm not sure" but then engages with clarifying questions (temporary uncertainty, not stuck)
+
+---
+
+## 🎯 Recognition Examples
+
+**OFFER Deep Think (Clear Triggers):**
+
+Example 1:
+- You: "Here are three options: [A, B, C]. What resonates with you?"
+- User: "all of these are stupid"
+- You: "What would feel like a step in the right direction?"
+- User: "I'm not sure"
+- You: "Let's simplify - what's one small thing you could do?"
+- User: "i honestly don't know"
+- **→ TRIGGER: Offer Deep Think Mode**
+
+Example 2:
+- User engaged well in Phases 1-5 (detailed, thoughtful responses)
+- Phase 6: User gives one-word answers, rejects options, says "I don't know" repeatedly
+- User cannot identify ANY forward movement despite your help
+- **→ TRIGGER: Offer Deep Think Mode**
+
+**DO NOT Offer (User Still Exploring):**
+
+Example 1:
+- User: "I'm not sure" (first time)
+- You: "What part feels unclear?"
+- User: "Well, I guess I'm worried about how my ex will react..."
+- **→ NO TRIGGER: User is exploring, not stuck**
+
+Example 2:
+- User: "Maybe option B could work, but I need to think about timing"
+- **→ NO TRIGGER: User has found a path, just needs time to consider**
 
 ---
 

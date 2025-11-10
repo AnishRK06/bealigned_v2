@@ -773,7 +773,8 @@ export function useReflectionSession(
 
     setIsSending(true)
     try {
-      // Add user message
+      // Add user message optimistically to UI
+      // NOTE: Database insert handled by Edge Function to prevent duplicates
       const userMessage: Message = {
         id: Date.now().toString(),
         role: 'user',
@@ -783,12 +784,19 @@ export function useReflectionSession(
       }
       const updatedMessages = [...messages, userMessage]
       setMessages(updatedMessages)
-      await saveMessage(session.id!, userMessage)
+
+      // Edge Function will save user message to database
+      // No client-side saveMessage() call to prevent duplicate inserts
 
       // Show typing indicator and process message
       setIsTyping(true)
       try {
         await processUserInput(content, updatedMessages)
+      } catch (processError) {
+        // If Edge Function fails, remove optimistic user message from UI
+        debug.error('❌ Failed to process message, removing optimistic update')
+        setMessages(prev => prev.filter(msg => msg.id !== userMessage.id))
+        throw processError
       } finally {
         setIsTyping(false)
       }
