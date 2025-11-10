@@ -117,10 +117,11 @@ export function useReflectionSession(
   const [error, setError] = useState<string | null>(null)
   const [isAdmin, setIsAdmin] = useState(false)
   const [isCreatingSession, setIsCreatingSession] = useState(false)
+  const [isSending, setIsSending] = useState(false)
 
   // In-memory deduplication guard to prevent race conditions
-  // Maps message content hash to timestamp of last save attempt
-  const savingMessagesRef = useRef<Map<string, number>>(new Map())
+  // Maps message content hash to boolean "currently saving" flag
+  const savingMessagesRef = useRef<Map<string, boolean>>(new Map())
 
   // Check if user is admin on mount
   useEffect(() => {
@@ -575,25 +576,16 @@ export function useReflectionSession(
 
     // Create a unique key for this message (sessionId + role + content)
     const messageKey = `${sessionId}:${message.role}:${message.content}`
-    const now = Date.now()
 
     // IN-MEMORY CHECK: Prevent race condition by checking if we're already saving this exact message
-    const lastSaveTime = savingMessagesRef.current.get(messageKey)
-    if (lastSaveTime && now - lastSaveTime < 3000) {
+    // Use boolean flag instead of timestamp to eliminate race condition window
+    if (savingMessagesRef.current.get(messageKey) === true) {
       debug.db('⚠️ Duplicate message blocked by in-memory guard (race condition prevented)')
       return
     }
 
-    // Mark this message as being saved
-    savingMessagesRef.current.set(messageKey, now)
-
-    // Clean up old entries (older than 5 seconds) to prevent memory leak
-    const fiveSecondsAgo = now - 5000
-    for (const [key, timestamp] of savingMessagesRef.current.entries()) {
-      if (timestamp < fiveSecondsAgo) {
-        savingMessagesRef.current.delete(key)
-      }
-    }
+    // Mark this message as currently being saved (set flag immediately to block concurrent calls)
+    savingMessagesRef.current.set(messageKey, true)
 
     try {
       // DATABASE CHECK: Belt-and-suspenders - also check database for recent duplicates
@@ -629,6 +621,12 @@ export function useReflectionSession(
       }
     } catch (err) {
       // Database error when saving message
+    } finally {
+      // Clear the "saving" flag to allow future saves of the same message
+      // Use setTimeout to keep flag for 2 seconds to prevent immediate re-saves
+      setTimeout(() => {
+        savingMessagesRef.current.delete(messageKey)
+      }, 2000)
     }
   }
 
@@ -767,26 +765,37 @@ export function useReflectionSession(
   const sendMessage = useCallback(async (content: string, options?: { hidden?: boolean }) => {
     if (!session.id) return
 
-    // Add user message
-    const userMessage: Message = {
-      id: Date.now().toString(),
-      role: 'user',
-      content,
-      timestamp: new Date(),
-      metadata: options?.hidden ? { hidden: true } : undefined
+    // Prevent duplicate sends from rapid clicks/double-taps
+    if (isSending) {
+      debug.db('⚠️ Message send already in progress, blocking duplicate')
+      return
     }
-    const updatedMessages = [...messages, userMessage]
-    setMessages(updatedMessages)
-    await saveMessage(session.id!, userMessage)
 
-    // Show typing indicator and process message
-    setIsTyping(true)
+    setIsSending(true)
     try {
-      await processUserInput(content, updatedMessages)
+      // Add user message
+      const userMessage: Message = {
+        id: Date.now().toString(),
+        role: 'user',
+        content,
+        timestamp: new Date(),
+        metadata: options?.hidden ? { hidden: true } : undefined
+      }
+      const updatedMessages = [...messages, userMessage]
+      setMessages(updatedMessages)
+      await saveMessage(session.id!, userMessage)
+
+      // Show typing indicator and process message
+      setIsTyping(true)
+      try {
+        await processUserInput(content, updatedMessages)
+      } finally {
+        setIsTyping(false)
+      }
     } finally {
-      setIsTyping(false)
+      setIsSending(false)
     }
-  }, [session, messages])
+  }, [session, messages, isSending])
 
   const processUserInput = async (input: string, currentMessages?: Message[]) => {
     debug.chat('🚀 PROCESSING USER INPUT [CODE VERSION: 2.0 - FIXED]:', {

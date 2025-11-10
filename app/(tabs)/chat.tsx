@@ -15,6 +15,7 @@ import { MarkdownText } from '../../components/MarkdownText'
 import { RichText } from '../../components/RichText'
 import { CoachingFeedbackModal, CoachingFeedbackData } from '../../components/CoachingFeedbackModal'
 import { PhaseMarker } from '../../components/PhaseMarker'
+import { CountdownTimer } from '../../components/CountdownTimer'
 import { supabase } from '../../lib/supabase'
 import { useAdmin } from '../../contexts/AdminContext'
 import InAppNavigationHeader from '../../components/InAppNavigationHeader'
@@ -60,6 +61,7 @@ export default function Chat() {
   const [slashCommandFilter, setSlashCommandFilter] = useState('')
   const [copyState, setCopyState] = useState<'idle' | 'copying' | 'success' | 'error'>('idle')
   const [clearMessageCopyStates, setClearMessageCopyStates] = useState<Record<string, 'idle' | 'copying' | 'success' | 'error'>>({})
+  const [deepThinkDueAt, setDeepThinkDueAt] = useState<string | null>(null)
   const scrollViewRef = useRef<ScrollView>(null)
   const progressScrollViewRef = useRef<ScrollView>(null)
 
@@ -161,6 +163,31 @@ export default function Chat() {
     }
   }, [session.currentStep, session.isComplete, session.id])
 
+  // Fetch Deep Think due_at when session is in deep_think_pending status
+  useEffect(() => {
+    const fetchDeepThinkDueAt = async () => {
+      if (session && session.id) {
+        const currentSession = sessionHistory.find(s => s.id === session.id)
+        if (currentSession?.status === 'deep_think_pending') {
+          const { data } = await supabase
+            .from('aligned_insights_queue')
+            .select('due_at')
+            .eq('session_id', session.id)
+            .eq('status', 'pending')
+            .single()
+
+          if (data?.due_at) {
+            setDeepThinkDueAt(data.due_at)
+          }
+        } else {
+          setDeepThinkDueAt(null)
+        }
+      }
+    }
+
+    fetchDeepThinkDueAt()
+  }, [session.id, sessionHistory])
+
   const checkAdminStatus = async () => {
     const { data: { user } } = await supabase.auth.getUser()
     if (user) {
@@ -193,7 +220,7 @@ export default function Chat() {
       const query = supabase
         .from('reflection_sessions')
         .select('*')
-        .in('status', ['in_progress', 'completed'])  // Show active and recently completed sessions
+        .in('status', ['in_progress', 'completed', 'deep_think_pending'])  // Show active, completed, and deep think sessions
         .eq('owner_id', user.id)  // ALWAYS filter by current user - never show other users' sessions
         .order('created_at', { ascending: false })
         .limit(50)
@@ -713,24 +740,53 @@ export default function Chat() {
           ]}
         >
           {isUser ? (
-            <View style={styles.userMessageBubble}>
-              <Text style={styles.userMessageText}>
-                {message.content || 'No content'}
-              </Text>
-              {isActualAdmin && (
-                <Pressable
-                  style={styles.copyButton}
-                  onPress={() => copyToClipboard(message.content || '')}
-                >
-                  <Ionicons name="copy-outline" size={16} color="#2563EB" />
-                </Pressable>
+            <>
+              <View style={styles.userMessageBubble}>
+                <Text style={styles.userMessageText}>
+                  {message.content || 'No content'}
+                </Text>
+                {isActualAdmin && (
+                  <Pressable
+                    style={styles.copyButton}
+                    onPress={() => copyToClipboard(message.content || '')}
+                  >
+                    <Ionicons name="copy-outline" size={16} color="#2563EB" />
+                  </Pressable>
+                )}
+              </View>
+              {/* Awaiting Aligned Insight Indicator */}
+              {isLastMessage && sessionHistory.find(s => s.id === session.id)?.status === 'deep_think_pending' && (
+                <View style={styles.awaitingBadge}>
+                  <Ionicons name="hourglass-outline" size={16} color="#78350F" />
+                  <Text style={styles.awaitingText}>Awaiting Aligned Insight</Text>
+                  {deepThinkDueAt && (
+                    <CountdownTimer dueAt={deepThinkDueAt} style={styles.awaitingCountdown} />
+                  )}
+                </View>
               )}
-            </View>
+            </>
           ) : (
             <View>
-              <View style={styles.assistantMessageBubble}>
-                {/* Render JSON structure if content is an object */}
-                {typeof message.content === 'object' && message.content !== null ? (
+              {/* Aligned Insight - Special Treatment */}
+              {message.metadata?.isAlignedInsight ? (
+                <View style={styles.alignedInsightMessage}>
+                  <View style={styles.alignedInsightHeader}>
+                    <Ionicons name="bulb" size={20} color="#F59E0B" />
+                    <Text style={styles.alignedInsightLabel}>🌿 Aligned Insight</Text>
+                  </View>
+                  <MarkdownText style={styles.alignedInsightText}>
+                    {message.content || 'No content'}
+                  </MarkdownText>
+                  {message.metadata?.deliveredAt && (
+                    <Text style={styles.alignedInsightFooter}>
+                      Expert-crafted reflection delivered on {new Date(message.metadata.deliveredAt).toLocaleDateString()} at {new Date(message.metadata.deliveredAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+                    </Text>
+                  )}
+                </View>
+              ) : (
+                <View style={styles.assistantMessageBubble}>
+                  {/* Render JSON structure if content is an object */}
+                  {typeof message.content === 'object' && message.content !== null ? (
                   <View>
                     {/* Summary with rich text formatting */}
                     {message.content.summary && (
@@ -816,26 +872,26 @@ export default function Chat() {
                       </View>
                     )}
                   </View>
-                ) : (
-                  /* Fallback: render as text */
-                  <MarkdownText style={styles.assistantMessageText}>
-                    {message.content || 'No content'}
-                  </MarkdownText>
-                )}
+                  ) : (
+                    /* Fallback: render as text */
+                    <MarkdownText style={styles.assistantMessageText}>
+                      {message.content || 'No content'}
+                    </MarkdownText>
+                  )}
 
-                {/* Deep Think Mode Choice Options */}
-                {message.metadata?.deepThinkOffered && !message.metadata?.deepThinkResponded && (
+                  {/* Deep Think Mode Choice Options */}
+                {message.metadata?.deepThinkOffer && !message.metadata?.deepThinkResponded && (
                   <View style={styles.deepThinkChoices}>
                     <Pressable
                       style={styles.deepThinkChoice}
                       onPress={async () => {
-                        // User chose to continue - just send a simple message
-                        await sendMessage('💧 Continue Here')
+                        // User chose to reflect together - send message
+                        await sendMessage('💧 Reflect Together')
                       }}
                     >
                       <Text style={styles.deepThinkChoiceText}>
-                        💧 <Text style={styles.deepThinkChoiceLabel}>Continue Here</Text>
-                        <Text style={styles.deepThinkChoiceSubtext}> (keep exploring together)</Text>
+                        💧 <Text style={styles.deepThinkChoiceLabel}>Reflect Together (Generate Now)</Text>
+                        <Text style={styles.deepThinkChoiceSubtext}>{'\n'}Let's explore possibilities together right now.</Text>
                       </Text>
                     </Pressable>
 
@@ -848,7 +904,7 @@ export default function Chat() {
                             body: {
                               sessionId: session.id,
                               trigger: 'user-selected',
-                              context: 'User selected Deep Think Mode from Phase 6 options',
+                              context: 'User selected Deep Think Mode from AI offer',
                               recentMessages: messages.slice(-5).map(m => ({
                                 role: m.role,
                                 content: m.content
@@ -872,8 +928,8 @@ export default function Chat() {
                       }}
                     >
                       <Text style={styles.deepThinkChoiceText}>
-                        🌿 <Text style={styles.deepThinkChoiceLabel}>Deep Think Mode</Text>
-                        <Text style={styles.deepThinkChoiceSubtext}> (get an expert-reviewed insight)</Text>
+                        🌿 <Text style={styles.deepThinkChoiceLabel}>Deep Think Mode (Get an Aligned Insight)</Text>
+                        <Text style={styles.deepThinkChoiceSubtext}>{'\n'}I'd like an expert to spend time reflecting on this with care.</Text>
                       </Text>
                     </Pressable>
                   </View>
@@ -917,7 +973,8 @@ export default function Chat() {
                     ]} />
                   </>
                 )}
-              </View>
+                </View>
+              )}
             </View>
           )}
         </View>
@@ -985,7 +1042,11 @@ export default function Chat() {
                         {createdDate.toLocaleDateString()} {createdDate.toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
                       </Text>
                       <Text style={[styles.sessionStatus, isActive && styles.activeText]}>
-                        🌊 Step {sessionItem.current_step}/7 • {sessionItem.status === 'in_progress' ? 'Active' : sessionItem.status}
+                        🌊 Step {sessionItem.current_step}/7 • {
+                          sessionItem.status === 'deep_think_pending' ? 'Deep Think' :
+                          sessionItem.status === 'in_progress' ? 'Active' :
+                          sessionItem.status
+                        }
                       </Text>
                       {sessionItem.owner_name && (
                         <Text style={styles.sessionOwner}>{sessionItem.owner_name}</Text>
@@ -1249,8 +1310,11 @@ export default function Chat() {
               <View style={styles.deepThinkText}>
                 <Text style={styles.deepThinkTitle}>🌿 Deep Think Mode Active</Text>
                 <Text style={styles.deepThinkDescription}>
-                  Your reflection is being held with care. You'll receive a thoughtful Aligned Insight within 48 hours.
+                  Your reflection is being held with care. You'll receive a thoughtful Aligned Insight{deepThinkDueAt ? ':' : ' within 48 hours.'}
                 </Text>
+                {deepThinkDueAt && (
+                  <CountdownTimer dueAt={deepThinkDueAt} style={styles.deepThinkCountdown} />
+                )}
               </View>
             </View>
           </View>
@@ -2720,6 +2784,74 @@ const styles = StyleSheet.create({
     color: '#78350F', // Darker amber
     fontFamily: ds.typography.fontFamily.base,
     lineHeight: ds.typography.fontSize.sm.lineHeight,
+  },
+  deepThinkCountdown: {
+    marginTop: ds.spacing[2],
+    fontSize: ds.typography.fontSize.base.size,
+    color: '#92400E', // Even darker amber
+    fontWeight: ds.typography.fontWeight.semibold,
+  },
+  // Awaiting Aligned Insight Badge (shown on last user message)
+  awaitingBadge: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: ds.spacing[2],
+    marginTop: ds.spacing[2],
+    padding: ds.spacing[3],
+    backgroundColor: '#FFFBEB', // Very light amber
+    borderRadius: ds.borderRadius.md,
+    borderLeftWidth: 3,
+    borderLeftColor: '#F59E0B',
+  },
+  awaitingText: {
+    fontSize: ds.typography.fontSize.sm.size,
+    color: '#78350F',
+    fontWeight: ds.typography.fontWeight.medium,
+    fontFamily: ds.typography.fontFamily.base,
+  },
+  awaitingCountdown: {
+    fontSize: ds.typography.fontSize.sm.size,
+    color: '#92400E',
+    fontWeight: ds.typography.fontWeight.semibold,
+  },
+  // Aligned Insight Message Styling
+  alignedInsightMessage: {
+    backgroundColor: '#FFFBEB', // Warm amber background
+    borderLeftWidth: 4,
+    borderLeftColor: '#F59E0B',
+    padding: ds.spacing[4],
+    borderRadius: ds.borderRadius.lg,
+    marginVertical: ds.spacing[2],
+  },
+  alignedInsightHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: ds.spacing[2],
+    marginBottom: ds.spacing[3],
+    paddingBottom: ds.spacing[2],
+    borderBottomWidth: 1,
+    borderBottomColor: '#FDE68A',
+  },
+  alignedInsightLabel: {
+    fontSize: ds.typography.fontSize.sm.size,
+    fontWeight: ds.typography.fontWeight.semibold,
+    color: '#92400E',
+    fontFamily: ds.typography.fontFamily.heading,
+  },
+  alignedInsightText: {
+    fontSize: ds.typography.fontSize.base.size,
+    color: '#78350F',
+    lineHeight: ds.typography.fontSize.base.lineHeight,
+    fontFamily: ds.typography.fontFamily.base,
+  },
+  alignedInsightFooter: {
+    fontSize: ds.typography.fontSize.xs.size,
+    color: ds.colors.text.secondary,
+    fontStyle: 'italic',
+    marginTop: ds.spacing[3],
+    paddingTop: ds.spacing[2],
+    borderTopWidth: 1,
+    borderTopColor: '#FDE68A',
   },
   // Deep Think Choice Options (elegant inline format)
   deepThinkChoices: {

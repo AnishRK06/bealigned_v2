@@ -9,8 +9,11 @@ import {
   ActivityIndicator,
   Alert,
   Platform,
+  TouchableOpacity,
 } from 'react-native'
+import * as Clipboard from 'expo-clipboard'
 import { Brain, Clock, CheckCircle2, XCircle } from 'lucide-react-native'
+import { Ionicons } from '@expo/vector-icons'
 import { supabase } from '../../lib/supabase'
 import ds from '../../styles/design-system'
 
@@ -65,6 +68,7 @@ export default function DeepThinkQueue() {
   const [alignedInsight, setAlignedInsight] = useState('')
   const [submitting, setSubmitting] = useState(false)
   const [filterStatus, setFilterStatus] = useState<string>('pending')
+  const [overrideHold, setOverrideHold] = useState(false)
 
   useEffect(() => {
     loadQueueItems()
@@ -212,18 +216,31 @@ export default function DeepThinkQueue() {
           queueItemId: selectedItem.id,
           sessionId: selectedItem.session_id,
           alignedInsight: alignedInsight.trim(),
+          overrideHold: overrideHold,
         }
       })
 
       if (error) throw error
 
+      // Handle response based on whether it was delivered or scheduled
+      const responseData = data as { delivered?: boolean; scheduled?: boolean; scheduledFor?: string; message?: string }
+
+      let successMessage = 'Aligned Insight delivered successfully!'
+      if (responseData.scheduled && responseData.scheduledFor) {
+        const scheduledDate = new Date(responseData.scheduledFor)
+        successMessage = `Aligned Insight saved! Scheduled for delivery at ${scheduledDate.toLocaleString()}`
+      } else if (responseData.delivered) {
+        successMessage = 'Aligned Insight delivered successfully!'
+      }
+
       if (Platform.OS === 'web') {
-        window.alert('Aligned Insight delivered successfully!')
+        window.alert(successMessage)
       } else {
-        Alert.alert('Success', 'Aligned Insight delivered successfully!')
+        Alert.alert('Success', successMessage)
       }
 
       setAlignedInsight('')
+      setOverrideHold(false)
       setSelectedItem(null)
       await loadQueueItems()
     } catch (error) {
@@ -249,6 +266,8 @@ export default function DeepThinkQueue() {
         return ds.colors.warning.main
       case 'in_review':
         return ds.colors.info.main
+      case 'ready_for_delivery':
+        return '#FF8C00' // Orange - scheduled for delivery
       case 'delivered':
         return ds.colors.success.main
       case 'cancelled':
@@ -264,6 +283,8 @@ export default function DeepThinkQueue() {
         return Clock
       case 'in_review':
         return Brain
+      case 'ready_for_delivery':
+        return Clock // Clock icon for scheduled delivery
       case 'delivered':
         return CheckCircle2
       case 'cancelled':
@@ -349,6 +370,25 @@ export default function DeepThinkQueue() {
                             Due: {formatDate(item.due_at)}
                           </Text>
                         )}
+                        <View style={styles.sessionIdContainer}>
+                          <Text style={styles.queueItemMeta}>Session ID: </Text>
+                          <Pressable
+                            style={styles.sessionIdCopyButton}
+                            onPress={() => {
+                              Clipboard.setStringAsync(item.session_id)
+                              if (Platform.OS === 'web') {
+                                window.alert('Session ID copied to clipboard!')
+                              } else {
+                                Alert.alert('Copied', 'Session ID copied to clipboard!')
+                              }
+                            }}
+                          >
+                            <Text style={styles.sessionIdText} numberOfLines={1}>
+                              {item.session_id}
+                            </Text>
+                            <Ionicons name="copy-outline" size={14} color={ds.colors.text.secondary} />
+                          </Pressable>
+                        </View>
                       </View>
                     </View>
                   </Pressable>
@@ -392,46 +432,50 @@ export default function DeepThinkQueue() {
                 </View>
               )}
 
-              {/* Issue Summary */}
-              {sessionInfo?.flow_state?.context?.issue && (
-                <View style={styles.section}>
-                  <Text style={styles.sectionLabel}>Situation Overview</Text>
-                  <View style={styles.whyItem}>
-                    <Text style={styles.whyText}>{sessionInfo.flow_state.context.issue}</Text>
-                  </View>
+              {/* Situation Overview - Always shown */}
+              <View style={styles.section}>
+                <Text style={styles.sectionLabel}>Situation Overview</Text>
+                <View style={styles.whyItem}>
+                  <Text style={styles.whyText}>
+                    {selectedItem?.payload?.situationOverview ||
+                     sessionInfo?.flow_state?.context?.issue ||
+                     'No situation overview available.'}
+                  </Text>
                 </View>
-              )}
+              </View>
 
-              {/* Three-Why Recap from Flow State */}
-              {sessionInfo?.flow_state?.context && (
-                <View style={styles.section}>
-                  <Text style={styles.sectionLabel}>Three-Why Recap</Text>
-                  {sessionInfo.flow_state.context.why && (
+              {/* Three-Way Recap (The Triad) - Always shown */}
+              <View style={styles.section}>
+                <Text style={styles.sectionLabel}>Three-Way Recap (The Triad)</Text>
+                {selectedItem?.payload?.threeWhyRecap ? (
+                  <>
                     <View style={styles.whyItem}>
-                      <Text style={styles.whyLabel}>User's Why:</Text>
-                      <Text style={styles.whyText}>{sessionInfo.flow_state.context.why}</Text>
+                      <Text style={styles.whyLabel}>Your Why:</Text>
+                      <Text style={styles.whyText}>
+                        {selectedItem.payload.threeWhyRecap.userWhy || 'Not captured'}
+                      </Text>
                     </View>
-                  )}
-                  {sessionInfo.flow_state.context.coparent_perspective && (
                     <View style={styles.whyItem}>
-                      <Text style={styles.whyLabel}>Co-Parent's Perspective:</Text>
-                      <Text style={styles.whyText}>{sessionInfo.flow_state.context.coparent_perspective}</Text>
+                      <Text style={styles.whyLabel}>Your Co-Parent's Possible Why:</Text>
+                      <Text style={styles.whyText}>
+                        {selectedItem.payload.threeWhyRecap.coParentWhy || 'Not captured'}
+                      </Text>
                     </View>
-                  )}
-                  {sessionInfo.flow_state.context.child_need && (
                     <View style={styles.whyItem}>
-                      <Text style={styles.whyLabel}>Child's Need:</Text>
-                      <Text style={styles.whyText}>{sessionInfo.flow_state.context.child_need}</Text>
+                      <Text style={styles.whyLabel}>Your Child's Why:</Text>
+                      <Text style={styles.whyText}>
+                        {selectedItem.payload.threeWhyRecap.childNeed || 'Not captured'}
+                      </Text>
                     </View>
-                  )}
-                  {sessionInfo.flow_state.context.emotions && (
-                    <View style={styles.whyItem}>
-                      <Text style={styles.whyLabel}>Emotional Layer:</Text>
-                      <Text style={styles.whyText}>{sessionInfo.flow_state.context.emotions}</Text>
-                    </View>
-                  )}
-                </View>
-              )}
+                  </>
+                ) : (
+                  <View style={styles.whyItem}>
+                    <Text style={styles.whyText}>
+                      No Three-Way Recap available.
+                    </Text>
+                  </View>
+                )}
+              </View>
 
               {/* Full Conversation - Now prominently displayed */}
               {messages.length > 0 && (
@@ -473,6 +517,25 @@ export default function DeepThinkQueue() {
                   numberOfLines={12}
                   textAlignVertical="top"
                 />
+
+                {/* Override 48-hour hold checkbox */}
+                <View style={styles.overrideContainer}>
+                  <TouchableOpacity
+                    onPress={() => setOverrideHold(!overrideHold)}
+                    style={styles.checkboxRow}
+                  >
+                    <View style={[styles.checkbox, overrideHold && styles.checkboxChecked]}>
+                      {overrideHold && <Ionicons name="checkmark" size={16} color="#FFFFFF" />}
+                    </View>
+                    <Text style={styles.checkboxLabel}>Override 48-hour hold</Text>
+                  </TouchableOpacity>
+                  {overrideHold && (
+                    <Text style={styles.warningText}>
+                      ⚠️ This will deliver the insight immediately, bypassing the 48-hour reflection period
+                    </Text>
+                  )}
+                </View>
+
                 <Pressable
                   style={[styles.submitButton, submitting && styles.submitButtonDisabled]}
                   onPress={submitAlignedInsight}
@@ -635,6 +698,23 @@ const styles = StyleSheet.create({
     color: ds.colors.text.secondary,
     fontFamily: ds.typography.fontFamily.base,
     marginTop: ds.spacing[1],
+  },
+  sessionIdContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    marginTop: ds.spacing[1],
+  },
+  sessionIdCopyButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: ds.spacing[1],
+    flex: 1,
+  },
+  sessionIdText: {
+    fontSize: ds.typography.fontSize.sm.size,
+    color: ds.colors.text.secondary,
+    fontFamily: 'Courier New',
+    flex: 1,
   },
   detailPanel: {
     flex: 1,
@@ -819,5 +899,37 @@ const styles = StyleSheet.create({
     fontWeight: ds.typography.fontWeight.semibold,
     color: '#FFFFFF',
     fontFamily: ds.typography.fontFamily.base,
+  },
+  overrideContainer: {
+    marginTop: ds.spacing[4],
+    marginBottom: ds.spacing[2],
+  },
+  checkboxRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: ds.spacing[2],
+  },
+  checkbox: {
+    width: 20,
+    height: 20,
+    borderWidth: 2,
+    borderColor: ds.colors.neutral[300],
+    borderRadius: ds.borderRadius.sm,
+    justifyContent: 'center',
+    alignItems: 'center',
+  },
+  checkboxChecked: {
+    backgroundColor: ds.colors.primary.main,
+    borderColor: ds.colors.primary.main,
+  },
+  checkboxLabel: {
+    fontSize: ds.typography.fontSize.base.size,
+    color: ds.colors.text.primary,
+  },
+  warningText: {
+    fontSize: ds.typography.fontSize.sm.size,
+    color: ds.colors.warning,
+    marginTop: ds.spacing[2],
+    fontStyle: 'italic',
   },
 })

@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons'
 import { supabase } from '../../lib/supabase'
 import ds from '../../styles/design-system'
 import { exportChatPDF } from '../../lib/exportChatPDF'
+import AdminFeedbackButtons from '../AdminFeedbackButtons'
 
 interface Message {
   id: string
@@ -381,6 +382,20 @@ export default function ReflectionDetailModal({ visible, reflectionId, onClose }
                       <Text style={styles.messageTime}>
                         {new Date(message.created_at).toLocaleTimeString()}
                       </Text>
+
+                      {/* Alignment Feedback Buttons for AI Messages */}
+                      {message.role === 'assistant' && (
+                        <View style={styles.messageActions}>
+                          <AdminFeedbackButtons
+                            messageId={message.id}
+                            sessionId={reflectionId!}
+                            phaseNumber={message.metadata?.phase || 1}
+                            messageContent={message.content}
+                            userInput={index > 0 ? messages[index - 1]?.content : undefined}
+                            isVisible={true}
+                          />
+                        </View>
+                      )}
                     </View>
                   ))}
                 </View>
@@ -580,6 +595,12 @@ const styles = StyleSheet.create({
   messageTime: {
     fontSize: ds.typography.fontSize.xs.size,
     color: ds.colors.text.tertiary,
+  },
+  messageActions: {
+    marginTop: ds.spacing[2],
+    paddingTop: ds.spacing[2],
+    borderTopWidth: 1,
+    borderTopColor: ds.colors.neutral[100],
   },
   footer: {
     padding: ds.spacing[6],

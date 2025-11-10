@@ -281,36 +281,96 @@ function getPhaseNumber(phaseName: string): number {
 }
 
 /**
- * Detect rejection patterns in user input for Deep Think triggering
- * Returns true if user appears to be rejecting options or stuck
+ * Extract Three Why Recap from conversation history
+ * Provides human reviewers with context about the user's emotional journey
+ * Returns object with surface emotions (Phase 2 start), deeper layer (Phase 2 end), and core why (Phase 3)
  */
-function detectRejectionPattern(userInput: string): boolean {
-  const lowerInput = userInput.toLowerCase().trim()
+async function extractThreeWhyRecap(
+  supabaseClient: any,
+  sessionId: string
+): Promise<{ surface_emotions: string; deeper_layer: string; core_why: string } | null> {
+  try {
+    // Fetch all messages with full content to identify phase transitions
+    const { data: messages, error } = await supabaseClient
+      .from('reflection_messages')
+      .select('role, content, created_at')
+      .eq('session_id', sessionId)
+      .order('created_at', { ascending: true })
 
-  const rejectionPhrases = [
-    "i don't know", "don't know", "idk",
-    "none of these", "none of those",
-    "still stuck", "not helpful",
-    "don't like those", "don't like these",
-    "not working", "nothing fits",
-    "none work", "doesn't help",
-    "tried that", "already tried",
-    "won't work", "can't do that"
-  ]
-
-  // Standalone dismissive responses (2 words or less)
-  if (["no", "nope", "nah"].includes(lowerInput) && lowerInput.split(' ').length <= 2) {
-    return true
-  }
-
-  // Check for rejection phrases
-  for (const phrase of rejectionPhrases) {
-    if (lowerInput.includes(phrase)) {
-      return true
+    if (error || !messages || messages.length === 0) {
+      console.log('⚠️ No messages found for Three Why Recap extraction')
+      return null
     }
-  }
 
-  return false
+    // Find phase boundaries by looking for phase headers in assistant messages
+    let phase2Start = -1
+    let phase3Start = -1
+    let phase4Start = -1
+
+    for (let i = 0; i < messages.length; i++) {
+      const msg = messages[i]
+      if (msg.role === 'assistant') {
+        if (msg.content.includes('PHASE 2:') || msg.content.includes('Phase 2:')) {
+          phase2Start = i
+        } else if (msg.content.includes('PHASE 3:') || msg.content.includes('Phase 3:')) {
+          phase3Start = i
+        } else if (msg.content.includes('PHASE 4:') || msg.content.includes('Phase 4:')) {
+          phase4Start = i
+          break // Stop once we've found Phase 4
+        }
+      }
+    }
+
+    // Extract user messages from each phase
+    const phase2UserMessages: string[] = []
+    const phase3UserMessages: string[] = []
+
+    // Collect Phase 2 user messages (between phase2Start and phase3Start)
+    if (phase2Start !== -1 && phase3Start !== -1) {
+      for (let i = phase2Start; i < phase3Start; i++) {
+        if (messages[i].role === 'user') {
+          phase2UserMessages.push(messages[i].content)
+        }
+      }
+    }
+
+    // Collect Phase 3 user messages (between phase3Start and phase4Start or end)
+    if (phase3Start !== -1) {
+      const endIndex = phase4Start !== -1 ? phase4Start : messages.length
+      for (let i = phase3Start; i < endIndex; i++) {
+        if (messages[i].role === 'user') {
+          phase3UserMessages.push(messages[i].content)
+        }
+      }
+    }
+
+    // Build Three Why Recap object
+    if (phase2UserMessages.length === 0 && phase3UserMessages.length === 0) {
+      console.log('⚠️ No Phase 2 or Phase 3 user content found for Three Why Recap')
+      return null
+    }
+
+    const recap = {
+      surface_emotions: phase2UserMessages.length > 0
+        ? phase2UserMessages.slice(0, Math.ceil(phase2UserMessages.length / 2)).join(' | ')
+        : 'Not captured',
+      deeper_layer: phase2UserMessages.length > 1
+        ? phase2UserMessages.slice(Math.ceil(phase2UserMessages.length / 2)).join(' | ')
+        : phase2UserMessages[0] || 'Not captured',
+      core_why: phase3UserMessages.join(' | ') || 'Not captured'
+    }
+
+    console.log('📝 Three Why Recap extracted:', {
+      phase2Messages: phase2UserMessages.length,
+      phase3Messages: phase3UserMessages.length
+    })
+
+    return recap
+
+  } catch (error) {
+    console.error('❌ Error extracting Three Why Recap:', error)
+    return null
+  }
 }
 
 serve(async (req) => {
@@ -374,151 +434,62 @@ serve(async (req) => {
         .eq('id', sessionId)
         .single()
 
+      // Handle Deep Think Mode acceptance via text response
       if (!sessionError && sessionData && sessionData.current_step >= 6) {
-        // Initialize rejection tracking if needed
-        const rejectionTracking = sessionData.flow_state?.rejection_tracking || {
-          count: 0,
-          rejection_history: [],
-          deep_think_offered: false,
-          deep_think_response: null
-        }
+        const response = userInput.toLowerCase().trim()
 
-        // Handle response to Deep Think offer
-        if (rejectionTracking.deep_think_offered && !rejectionTracking.deep_think_response) {
-          const response = userInput.toLowerCase().trim()
+        // Check if user is accepting Deep Think Mode via text
+        if (response.includes('deep think') || response.includes('aligned insight')) {
+          console.log(`🌿 User requested Deep Think Mode`)
 
-          if (response.includes('deep think')) {
-            // User accepted Deep Think - queue the request
-            console.log(`🌿 User accepted Deep Think (rejection count: ${rejectionTracking.count})`)
+          // Extract Three Why Recap for human reviewer context
+          const threeWhyRecap = await extractThreeWhyRecap(supabaseClient, sessionId)
 
-            const { data: deepThinkData, error: deepThinkError } = await supabaseClient.functions.invoke('request-deep-think', {
-              body: {
-                sessionId,
-                trigger: 'auto-detected',
-                context: `User rejected ${rejectionTracking.count} options in Phase ${sessionData.current_step}`,
-                recentMessages: conversationHistory.slice(-10)
-              }
-            })
-
-            if (deepThinkError) {
-              console.error('❌ Error queuing Deep Think:', deepThinkError)
-              throw deepThinkError
+          const { data: deepThinkData, error: deepThinkError} = await supabaseClient.functions.invoke('request-deep-think', {
+            body: {
+              sessionId,
+              trigger: 'user-requested',
+              context: `User requested Deep Think in Phase ${sessionData.current_step}`,
+              threeWhyRecap: threeWhyRecap,
+              recentMessages: conversationHistory.slice(-10)
+            },
+            headers: {
+              Authorization: `Bearer ${token}`
             }
+          })
 
-            const confirmMessage = "Thank you. I'm passing this to our team for deeper reflection. You'll hear back within 48 hours. 💙"
+          if (deepThinkError) {
+            console.error('❌ Error queuing Deep Think:', deepThinkError)
+            throw deepThinkError
+          }
 
-            await supabaseClient.from('reflection_messages').insert({
-              session_id: sessionId,
-              owner_id: user.id,
-              role: 'assistant',
-              content: confirmMessage,
+          const confirmMessage = "Thank you. Your reflection is being held with care — I'm passing this to our team for deeper reflection. You'll hear back within 48 hours. 💙"
+
+          await supabaseClient.from('reflection_messages').insert({
+            session_id: sessionId,
+            owner_id: user.id,
+            role: 'assistant',
+            content: confirmMessage,
+            metadata: {
+              deep_think_queued: true,
+              queue_item_id: deepThinkData.queueItemId
+            }
+          })
+
+          console.log(`✅ Deep Think queued: ${deepThinkData.queueItemId}`)
+
+          return new Response(
+            JSON.stringify({
+              response: confirmMessage,
+              currentPhase: sessionData.current_step === 6 ? "EXPLORE ALIGNED OPTIONS" : "CHOOSE + COMMUNICATE",
+              readiness: 0.5,
               metadata: {
                 deep_think_queued: true,
                 queue_item_id: deepThinkData.queueItemId
               }
-            })
-
-            console.log(`✅ Deep Think queued: ${deepThinkData.queueItemId}`)
-
-            return new Response(
-              JSON.stringify({
-                response: confirmMessage,
-                currentPhase: sessionData.current_step === 6 ? "EXPLORE ALIGNED OPTIONS" : "CHOOSE + COMMUNICATE",
-                readiness: 0.5,
-                metadata: {
-                  deep_think_queued: true,
-                  queue_item_id: deepThinkData.queueItemId
-                }
-              }),
-              { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-            )
-
-          } else {
-            // User declined or ignored Deep Think - reset tracking for persistent escape hatch
-            console.log(`💧 User declined/ignored Deep Think - resetting counter`)
-
-            rejectionTracking.deep_think_offered = false
-            rejectionTracking.deep_think_response = 'declined'
-            rejectionTracking.count = 0  // Reset counter to allow re-offering after 2 more rejections
-
-            await supabaseClient.from('reflection_sessions').update({
-              flow_state: {
-                ...sessionData.flow_state,
-                rejection_tracking: rejectionTracking
-              }
-            }).eq('id', sessionId)
-
-            // Continue to OpenAI normally
-          }
-        } else {
-          // Check for new rejection
-          const isRejection = detectRejectionPattern(userInput)
-
-          if (isRejection) {
-            rejectionTracking.count++
-            rejectionTracking.rejection_history.push({
-              message: userInput,
-              timestamp: new Date().toISOString(),
-              phase: sessionData.current_step
-            })
-
-            console.log(`🚫 Rejection detected (count: ${rejectionTracking.count}) - "${userInput.substring(0, 50)}..."`)
-
-            if (rejectionTracking.count >= 2) {
-              // Offer Deep Think
-              rejectionTracking.deep_think_offered = true
-
-              await supabaseClient.from('reflection_sessions').update({
-                flow_state: {
-                  ...sessionData.flow_state,
-                  rejection_tracking: rejectionTracking
-                }
-              }).eq('id', sessionId)
-
-              const offerMessage = `It sounds like this isn't quite landing — and that makes sense.
-
-Some situations deserve more care than we can offer here.
-
-Would you like me to enter **Deep Think Mode** and return with a deeper reflection within 48 hours?
-
-💧 **Continue Here** (keep exploring together)
-🌿 **Deep Think Mode** (get expert-reviewed insight)`
-
-              await supabaseClient.from('reflection_messages').insert({
-                session_id: sessionId,
-                owner_id: user.id,
-                role: 'assistant',
-                content: offerMessage,
-                metadata: {
-                  isDeepThinkOffer: true,
-                  rejection_count: rejectionTracking.count
-                }
-              })
-
-              console.log(`✅ Deep Think offered after ${rejectionTracking.count} rejections`)
-
-              return new Response(
-                JSON.stringify({
-                  response: offerMessage,
-                  currentPhase: sessionData.current_step === 6 ? "EXPLORE ALIGNED OPTIONS" : "CHOOSE + COMMUNICATE",
-                  readiness: 0.5,
-                  metadata: {
-                    isDeepThinkOffer: true,
-                    rejection_count: rejectionTracking.count
-                  }
-                }),
-                { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
-              )
-            }
-
-            // Save incremented count (below threshold)
-            await supabaseClient.from('reflection_sessions').update({
-              flow_state: {
-                ...sessionData.flow_state,
-                rejection_tracking: rejectionTracking
-              }
-            }).eq('id', sessionId)
-          }
+            }),
+            { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
+          )
         }
       }
     }

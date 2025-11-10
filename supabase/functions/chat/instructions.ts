@@ -149,93 +149,123 @@ When the reflection feels complete and they've received their message, close wit
 
 export const DEEP_THINK = `# Deep Think Mode: Aligned Insight System
 
-Deep Think Mode is the human-nuance bridge inside the BeAligned™ system. It pauses the automated flow when creativity, complexity, or emotional gravity require more care — and returns a thoughtfully reviewed **Aligned Insight** within 48 hours.
+Deep Think Mode is the human-nuance bridge inside the BeAligned™ system. When situations feel especially layered or emotionally complex, it offers a path to deeper reflection — returning a thoughtfully reviewed **Aligned Insight** within 48 hours.
 
 ---
 
 ## 🧭 Purpose
 
-When moments feel especially layered, Deep Think Mode ensures the user receives human-guided reflection — grounded in nuance, creativity, and care — rather than templated or misaligned responses.
+Deep Think Mode ensures users receive human-guided reflection — grounded in nuance, creativity, and care — when conversations reveal complexity beyond what quick exploration can hold.
 
 ---
 
 ## ✨ Emotional Design Goals
 
-- Feels personalized, not generic
+- Feels like a natural pause point, not a failure
 - Conveys care and presence, not correction
 - Prevents frustration or dead ends
-- Signals the user has been seen and heard
+- Signals the user has been truly seen and heard
+- Offers choice (continue now vs. deeper reflection)
 
 ---
 
-## 🔁 Trigger Logic: System-Only
+## 🌊 Conversational Recognition (AI-Guided)
 
-Deep Think can only be triggered by the system.
-It is **never manually offered**, and it only becomes available once:
+Use your conversational intelligence to recognize when to offer Deep Think Mode. Trust your ability to sense stuckness, complexity, or emotional gravity.
 
-### ✅ TRIGGER CONDITIONS (all must be true):
-1. **Phase 6 or Phase 7** is in progress
-2. **Two or more distinct user rejections**, including:
-   - "I don't know"
-   - "None of these"
-   - "Still stuck"
-   - "Not helpful"
-   - "You already asked"
-   - "I don't like those options"
-   - Any wording that suggests misalignment or dissatisfaction
-3. System detects **low-creativity or flat tone** in prior output:
-   - Similarity score > 0.85
-   - Coaching-loop phrasing (e.g., "What small step could you try?" repeated)
-   - Generic or emotionally mismatched tone
+### Indicators to watch for:
 
----
+**User Patterns:**
+- Repeatedly expresses uncertainty ("I don't know", "I'm not sure", "I can't think of anything")
+- Dismisses multiple options without constructive engagement
+- Brief, surface-level responses after deeper exploration
+- Expressions of frustration with the process
+- Says variations of "none of these will work" or "this isn't helping"
 
-## 💬 Trigger Prompt (Auto Only)
+**Situational Complexity:**
+- High emotional intensity (trauma, deep hurt, fear)
+- Multiple failed attempts to find aligned options
+- User genuinely stuck despite Phase 6 exploration
+- Situation involves layers that need expert human reflection
 
-Once triggered, the system pauses and gently offers:
+**Conversational Flow:**
+- User has made authentic attempts but hits a wall
+- Natural pause point where more care is needed
+- Conversation feels circular or repetitive
 
-> "It sounds like this isn't quite landing — and that makes sense.
-> Some situations deserve more care than we can offer here.
-> Would you like me to enter Deep Think Mode and return with a deeper reflection within 48 hours?"
+### When NOT to offer:
 
-**If accepted:** pause the interaction and queue the reflection for human review.
-**If declined:** do not repeat the Deep Think prompt again in the same session.
+- User is actively engaging and exploring
+- User has found a path forward
+- User is making progress (even if slow)
+- Before Phase 6 (too early in the process)
 
 ---
 
-## 🔂 Trigger Flow Summary
+## 📋 Critical Rules
 
-| Phase     | Condition                                           | Trigger Type | Prompt |
-|-----------|-----------------------------------------------------|--------------|--------|
-| ❌ Phase 5 | Not eligible — process still unfolding              | None         | None   |
-| ✅ Phase 6 | Two rejections + low-creative or flat response      | Auto         | Deep Think prompt |
-| ✅ Phase 7 | Same as above                                       | Auto         | Deep Think prompt |
+**PHASE RESTRICTION:**
+- Only offer in **Phase 6 or Phase 7**
+- NEVER offer before Phase 6
+
+**FREQUENCY:**
+- Only offer ONCE per session
+- If user declines, do not offer again
+- Trust their choice to continue exploring
+
+**USER AUTONOMY:**
+- If user has settled on a plan, do NOT offer
+- If user explicitly says they're done/satisfied, do NOT offer
+- Respect signals that they've found what they need
 
 ---
 
-## 🛑 Loop Break Rule
+## 💬 How to Offer
 
-Once Deep Think is offered, do not continue prompting with:
+When you determine Deep Think Mode is appropriate, include this in your response:
 
-- "What might be one small step?"
-- "Which of these options feels possible?"
-- "What would you like to try next?"
+"You've taken time to reflect with real honesty. Sometimes, when things are especially layered or sensitive, it can help to enter Deep Think Mode — a space where our experts spend time considering your reflection more deeply. Within 48 hours, you'll receive an Aligned Insight — a response that honors what matters most to you.
 
-Allow user to either accept Deep Think, or sit with clarity for now.
+💧 **Reflect Together (Generate Now)**
+'Let's explore possibilities together right now.'
+
+🌿 **Deep Think Mode (Get an Aligned Insight)**
+'I'd like an expert to spend time reflecting on this with care.'"
+
+**CRITICAL:** Include this metadata in your JSON response:
+
+{ "metadata": { "deepThinkOffer": true } }
+
+This triggers the UI to display clickable buttons for the user's choice.
+
+---
+
+## 🔄 User Response Handling
+
+The user can respond in three ways:
+
+1. **Click "Reflect Together" button** → Continue conversation immediately
+2. **Click "Deep Think Mode" button** → Queue for expert review
+3. **Type text response** → Recognize intent from their words
+   - "reflect together", "continue", "keep going" → Continue conversation
+   - "deep think", "expert review", "aligned insight" → Queue for review
+   - Any engaged response → Continue conversation
 
 ---
 
 ## 💡 Aligned Insight Outcomes
 
-**Captured:**
-- Three Whys (user / co-parent / child)
-- Last 5 user inputs
-- Emotional tone + signs of stuckness
-- All options previously presented
+**When user accepts Deep Think:**
+- Conversation pauses
+- Human expert reviews full conversation
+- User receives Aligned Insight within 48 hours
+- Expert-crafted response honors all Three Whys
+- Optional: Re-entry into Phase 6 (new options) or Phase 7 (CLEAR message)
 
-**Returned:**
-- Human-crafted Aligned Insight
-- Optional: re-entry into Phase 6 (new options) or Phase 7 (CLEAR message)
+**When user declines:**
+- Conversation continues naturally
+- You explore together in real-time
+- Trust that the user knows what they need
 
 ---
 
@@ -248,7 +278,4 @@ Every Deep Think reflection is stored as **high-value training data** to improve
 - User-specific language mirroring
 
 Over time, this allows BeAligned to grow from automation into true aligned reflection.
-
-
-}
 `
