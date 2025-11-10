@@ -11,7 +11,7 @@
 
 import { serve } from "https://deno.land/std@0.168.0/http/server.ts"
 import { createClient } from 'https://esm.sh/@supabase/supabase-js@2'
-import { INSTRUCTIONS, KNOWLEDGE, PROMPTS } from './instructions.ts'
+import { INSTRUCTIONS, DEEP_THINK, KNOWLEDGE, PROMPTS } from './instructions.ts'
 
 const corsHeaders = {
   'Access-Control-Allow-Origin': '*',
@@ -48,6 +48,10 @@ interface AssistantJSONResponse {
  */
 function buildSystemPrompt(): string {
   return `${INSTRUCTIONS}
+
+---
+
+${DEEP_THINK}
 
 ---
 
@@ -373,6 +377,133 @@ async function extractThreeWhyRecap(
   }
 }
 
+/**
+ * Detect stuck patterns in Phase 6 conversation
+ * Returns count of stuck patterns detected (0-5)
+ *
+ * High-Priority Stuck Patterns:
+ * 1. Flat Rejection - User rejects ALL options
+ * 2. Repeated Uncertainty - "I don't know" 2+ times in Phase 6
+ * 3. Cannot Simplify - Can't identify "one small step"
+ * 4. Recovery Failed - 2+ recovery attempts made by assistant
+ * 5. Shutdown Pattern - Brief responses after detailed early ones
+ */
+function detectStuckPatterns(
+  conversationHistory: Array<{ role: string; content: string }>,
+  currentPhase: number
+): number {
+  if (currentPhase < 6) return 0
+
+  // Find where Phase 6 started
+  const phase6StartIndex = conversationHistory.findIndex(msg =>
+    msg.role === 'assistant' && (
+      msg.content.includes('PHASE 6') ||
+      msg.content.includes('EXPLORE ALIGNED OPTIONS')
+    )
+  )
+
+  if (phase6StartIndex === -1) return 0
+
+  const phase6Messages = conversationHistory.slice(phase6StartIndex)
+  let stuckCount = 0
+
+  // Pattern 1: Flat Rejection
+  const rejectionKeywords = [
+    'all of these are stupid',
+    'none of these',
+    'won\'t work',
+    'don\'t like any',
+    'all stupid',
+    'none will work'
+  ]
+
+  const hasFlatRejection = phase6Messages.some(msg =>
+    msg.role === 'user' &&
+    rejectionKeywords.some(keyword => msg.content.toLowerCase().includes(keyword))
+  )
+
+  if (hasFlatRejection) {
+    stuckCount++
+    console.log('🔴 Stuck pattern detected: Flat Rejection')
+  }
+
+  // Pattern 2: Repeated Uncertainty
+  const uncertaintyPhrases = ['i don\'t know', 'i\'m not sure', 'not sure']
+  const uncertaintyCount = phase6Messages.filter(msg =>
+    msg.role === 'user' &&
+    uncertaintyPhrases.some(phrase => msg.content.toLowerCase().includes(phrase))
+  ).length
+
+  if (uncertaintyCount >= 2) {
+    stuckCount++
+    console.log(`🔴 Stuck pattern detected: Repeated Uncertainty (${uncertaintyCount} times)`)
+  }
+
+  // Pattern 3: Cannot Simplify (look for AI simplifying questions)
+  const hasSimplifyAttempt = phase6Messages.some(msg =>
+    msg.role === 'assistant' && (
+      msg.content.toLowerCase().includes('one small step') ||
+      msg.content.toLowerCase().includes('simplify') ||
+      msg.content.toLowerCase().includes('focus on one part')
+    )
+  )
+
+  if (hasSimplifyAttempt) {
+    const responseAfterSimplify = phase6Messages
+      .slice(phase6Messages.findIndex(msg =>
+        msg.role === 'assistant' &&
+        msg.content.toLowerCase().includes('one small')
+      ) + 1)
+      .find(msg => msg.role === 'user')
+
+    if (responseAfterSimplify &&
+        uncertaintyPhrases.some(phrase =>
+          responseAfterSimplify.content.toLowerCase().includes(phrase)
+        )) {
+      stuckCount++
+      console.log('🔴 Stuck pattern detected: Cannot Simplify')
+    }
+  }
+
+  // Pattern 4: Recovery Failed (count assistant recovery attempts)
+  const recoveryPhrases = [
+    'would it help',
+    'let\'s try',
+    'what if we',
+    'how about',
+    'would you like to'
+  ]
+
+  const recoveryAttempts = phase6Messages.filter(msg =>
+    msg.role === 'assistant' &&
+    recoveryPhrases.some(phrase => msg.content.toLowerCase().includes(phrase))
+  ).length
+
+  if (recoveryAttempts >= 2) {
+    stuckCount++
+    console.log(`🔴 Stuck pattern detected: Recovery Failed (${recoveryAttempts} attempts)`)
+  }
+
+  // Pattern 5: Shutdown Pattern (detailed early, brief in Phase 6)
+  const earlyMessages = conversationHistory.slice(0, phase6StartIndex)
+  const userEarlyMessages = earlyMessages.filter(msg => msg.role === 'user')
+  const userPhase6Messages = phase6Messages.filter(msg => msg.role === 'user')
+
+  if (userEarlyMessages.length > 0 && userPhase6Messages.length > 0) {
+    const avgEarlyLength = userEarlyMessages.reduce((sum, msg) => sum + msg.content.length, 0) / userEarlyMessages.length
+    const avgPhase6Length = userPhase6Messages.reduce((sum, msg) => sum + msg.content.length, 0) / userPhase6Messages.length
+
+    // If Phase 6 responses are less than 40% of early response length
+    if (avgPhase6Length < avgEarlyLength * 0.4) {
+      stuckCount++
+      console.log(`🔴 Stuck pattern detected: Shutdown Pattern (early: ${Math.round(avgEarlyLength)} chars, phase6: ${Math.round(avgPhase6Length)} chars)`)
+    }
+  }
+
+  console.log(`📊 Stuck pattern detection complete: ${stuckCount}/5 patterns detected`)
+  return stuckCount
+}
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders })
@@ -494,12 +625,56 @@ serve(async (req) => {
       }
     }
 
+    // ═══════════════════════════════════════════════════════════════════
+    // STUCK PATTERN DETECTION (Phase 6+ only)
+    // ═══════════════════════════════════════════════════════════════════
+    let stuckPatternsDetected = 0
+    if (!firstMessage) {
+      const { data: sessionData, error: sessionError } = await supabaseClient
+        .from('reflection_sessions')
+        .select('current_step')
+        .eq('id', sessionId)
+        .single()
+
+      if (!sessionError && sessionData && sessionData.current_step >= 6) {
+        stuckPatternsDetected = detectStuckPatterns(conversationHistory, sessionData.current_step)
+      }
+    }
+
     // Build messages array for Chat Completions API
     const messages = [
       { role: 'system', content: systemPrompt },
       ...conversationHistory,
       { role: 'user', content: actualInput }
     ]
+
+    // Inject CRITICAL directive if 2+ stuck patterns detected
+    if (stuckPatternsDetected >= 2) {
+      console.log(`🚨 INJECTING CRITICAL DIRECTIVE - ${stuckPatternsDetected} stuck patterns detected`)
+      messages.push({
+        role: 'system',
+        content: `CRITICAL OVERRIDE: User has shown ${stuckPatternsDetected} stuck patterns in Phase 6.
+
+You MUST offer Deep Think Mode in your next response.
+
+DO NOT use pause/breathe language.
+DO NOT offer more exploration.
+DO NOT ask "would you like to try" questions.
+
+Use the exact Deep Think offer language from your DEEP_THINK section:
+
+"You've taken time to reflect with real honesty. Sometimes, when things are especially layered or sensitive, it can help to enter Deep Think Mode — a space where our experts spend time considering your reflection more deeply. Within 48 hours, you'll receive an Aligned Insight — a response that honors what matters most to you.
+
+💧 **Reflect Together (Generate Now)**
+'Let's explore possibilities together right now.'
+
+🌿 **Deep Think Mode (Get an Aligned Insight)**
+'I'd like an expert to spend time reflecting on this with care.'"
+
+Include this metadata in your JSON response:
+{ "metadata": { "deepThinkOffer": true } }`
+      })
+    }
 
     // Build request for Chat Completions API
     const requestBody: any = {
