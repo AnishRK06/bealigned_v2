@@ -50,6 +50,12 @@ export async function exportChatPDF({ sessionId, firstMessage }: ExportChatPDFOp
 
     if (!response.ok) {
       const errorText = await response.text()
+      console.error('❌ PDF Export failed:', {
+        status: response.status,
+        statusText: response.statusText,
+        error: errorText,
+        sessionId
+      })
       Alert.alert('Export Failed', `HTTP ${response.status}: ${errorText}`)
       return
     }

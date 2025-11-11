@@ -29,6 +29,8 @@ export default function SignUp() {
   const [loading, setLoading] = useState(false)
   const [message, setMessage] = useState<{ type: 'success' | 'error', text: string, showPasswordReset?: boolean } | null>(null)
   const [requireAlignmentCode, setRequireAlignmentCode] = useState(true)
+  const [codeValidationState, setCodeValidationState] = useState<'idle' | 'validating' | 'valid' | 'invalid'>('idle')
+  const [codeValidationMessage, setCodeValidationMessage] = useState('')
   const router = useRouter()
   const { width } = useWindowDimensions()
   const isDesktop = width >= 768
@@ -55,6 +57,46 @@ export default function SignUp() {
     loadSystemSettings()
   }, [])
 
+  // Real-time alignment code validation with debouncing
+  useEffect(() => {
+    // Only validate if code is entered
+    if (!registrationCode || registrationCode.length === 0) {
+      setCodeValidationState('idle')
+      setCodeValidationMessage('')
+      return
+    }
+
+    // Debounce validation to avoid excessive API calls
+    const timeoutId = setTimeout(async () => {
+      setCodeValidationState('validating')
+
+      try {
+        const { data: codeData, error: codeError } = await supabase.rpc('validate_alignment_code', {
+          p_code: registrationCode  // Case-sensitive validation
+        })
+
+        if (codeError) {
+          setCodeValidationState('invalid')
+          setCodeValidationMessage('Invalid Alignment Pass')
+          return
+        }
+
+        if (codeData && codeData.length > 0 && codeData[0].success) {
+          setCodeValidationState('valid')
+          setCodeValidationMessage('✓ Valid code')
+        } else {
+          setCodeValidationState('invalid')
+          setCodeValidationMessage('Invalid Alignment Pass')
+        }
+      } catch (error) {
+        setCodeValidationState('invalid')
+        setCodeValidationMessage('Invalid Alignment Pass')
+      }
+    }, 500) // Wait 500ms after user stops typing
+
+    return () => clearTimeout(timeoutId)
+  }, [registrationCode])
+
   async function signUpWithEmail() {
     setLoading(true)
 
@@ -78,6 +120,13 @@ export default function SignUp() {
     // Check if alignment code is required
     if (requireAlignmentCode && !registrationCode) {
       setMessage({ type: 'error', text: 'Alignment code is required for signup' })
+      setLoading(false)
+      return
+    }
+
+    // Quick check of real-time validation state before proceeding
+    if (registrationCode && codeValidationState === 'invalid') {
+      setMessage({ type: 'error', text: codeValidationMessage })
       setLoading(false)
       return
     }
@@ -347,7 +396,11 @@ export default function SignUp() {
 
             <View style={styles.inputContainer}>
               <TextInput
-                style={styles.input}
+                style={[
+                  styles.input,
+                  codeValidationState === 'valid' && styles.inputValid,
+                  codeValidationState === 'invalid' && styles.inputInvalid
+                ]}
                 placeholder={requireAlignmentCode ? "Alignment Pass (required)" : "Alignment Pass (optional)"}
                 value={registrationCode}
                 onChangeText={setRegistrationCode}
@@ -355,6 +408,15 @@ export default function SignUp() {
                 editable={!loading}
                 placeholderTextColor={ds.colors.text.tertiary}
               />
+              {codeValidationState === 'validating' && (
+                <Text style={styles.validationText}>Checking code...</Text>
+              )}
+              {codeValidationState === 'valid' && (
+                <Text style={styles.validationTextSuccess}>{codeValidationMessage}</Text>
+              )}
+              {codeValidationState === 'invalid' && (
+                <Text style={styles.validationTextError}>{codeValidationMessage}</Text>
+              )}
             </View>
 
             <Pressable
@@ -574,5 +636,31 @@ const styles = StyleSheet.create({
   },
   formContainerMobile: {
     paddingHorizontal: ds.spacing[8],
+  },
+  inputValid: {
+    borderColor: ds.colors.success,
+    borderWidth: 2,
+  },
+  inputInvalid: {
+    borderColor: ds.colors.error,
+    borderWidth: 2,
+  },
+  validationText: {
+    fontSize: ds.typography.fontSize.xs.size,
+    color: ds.colors.text.secondary,
+    marginTop: ds.spacing[1],
+    fontFamily: ds.typography.fontFamily.base,
+  },
+  validationTextSuccess: {
+    fontSize: ds.typography.fontSize.xs.size,
+    color: ds.colors.success,
+    marginTop: ds.spacing[1],
+    fontFamily: ds.typography.fontFamily.base,
+  },
+  validationTextError: {
+    fontSize: ds.typography.fontSize.xs.size,
+    color: ds.colors.error,
+    marginTop: ds.spacing[1],
+    fontFamily: ds.typography.fontFamily.base,
   },
 })

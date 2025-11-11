@@ -63,6 +63,38 @@ export default function ReflectionDetailModal({ visible, reflectionId, onClose }
     }
   }, [visible, reflectionId])
 
+  const getPhaseNumber = (metadata: any): number | null => {
+    // First, check if next_phase is available (most reliable - already numeric)
+    if (metadata?.next_phase) {
+      return parseInt(metadata.next_phase)
+    }
+
+    // Second, check if phase is already numeric
+    if (metadata?.phase && !isNaN(parseInt(metadata.phase))) {
+      return parseInt(metadata.phase)
+    }
+
+    // Finally, map text phase names to numbers as fallback
+    const phaseText = metadata?.phase?.toUpperCase()
+    const phaseMap: Record<string, number> = {
+      "LET'S NAME IT": 1,
+      "ISSUE": 1,
+      "WHAT'S BENEATH THAT": 2,
+      "WHAT'S BENEATH THAT?": 2,
+      "FEELINGS": 2,
+      "YOUR WHY": 3,
+      "WHY": 3,
+      "STEP INTO YOUR CO-PARENT'S SHOES": 4,
+      "SEE THROUGH YOUR CHILD'S EYES": 5,
+      "EXPLORE ALIGNED OPTIONS": 6,
+      "OPTIONS": 6,
+      "CHOOSE + COMMUNICATE": 7,
+      "MESSAGE": 7,
+    }
+
+    return phaseText && phaseMap[phaseText] ? phaseMap[phaseText] : null
+  }
+
   const loadReflectionDetails = async () => {
     if (!reflectionId) return
 
@@ -169,8 +201,10 @@ export default function ReflectionDetailModal({ visible, reflectionId, onClose }
 
       if (tracesData && tracesData.length > 0) {
         // Use conversation traces (older system)
-        startPhase = tracesData[0].phase
-        endPhase = tracesData[tracesData.length - 1].phase
+        const firstTracePhaseNum = getPhaseNumber({ phase: tracesData[0].phase })
+        const lastTracePhaseNum = getPhaseNumber({ phase: tracesData[tracesData.length - 1].phase })
+        startPhase = firstTracePhaseNum ? `Phase ${firstTracePhaseNum}` : tracesData[0].phase
+        endPhase = lastTracePhaseNum ? `Phase ${lastTracePhaseNum}` : tracesData[tracesData.length - 1].phase
       } else {
         // Use messages metadata (newer system)
         // Filter for messages with either phase or next_phase
@@ -179,16 +213,14 @@ export default function ReflectionDetailModal({ visible, reflectionId, onClose }
         ) || []
 
         if (messagesWithPhase.length > 0) {
-          // Get starting phase - could be from 'phase' or 'next_phase'
           const firstMessage = messagesWithPhase[0]
-          const firstPhase = firstMessage.metadata.phase || firstMessage.metadata.next_phase
+          const firstPhaseNum = getPhaseNumber(firstMessage.metadata)
 
-          // Get ending phase from last message - prefer next_phase as it shows where we're going
           const lastMessage = messagesWithPhase[messagesWithPhase.length - 1]
-          const lastPhase = lastMessage.metadata.next_phase || lastMessage.metadata.phase
+          const lastPhaseNum = getPhaseNumber(lastMessage.metadata)
 
-          startPhase = `Phase ${firstPhase}`
-          endPhase = `Phase ${lastPhase}`
+          startPhase = firstPhaseNum ? `Phase ${firstPhaseNum}` : 'Unknown'
+          endPhase = lastPhaseNum ? `Phase ${lastPhaseNum}` : 'Unknown'
         }
       }
 
@@ -389,7 +421,7 @@ export default function ReflectionDetailModal({ visible, reflectionId, onClose }
                           <AdminFeedbackButtons
                             messageId={message.id}
                             sessionId={reflectionId!}
-                            phaseNumber={message.metadata?.phase || 1}
+                            phaseNumber={getPhaseNumber(message.metadata) || 1}
                             messageContent={message.content}
                             userInput={index > 0 ? messages[index - 1]?.content : undefined}
                             isVisible={true}

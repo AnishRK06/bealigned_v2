@@ -339,15 +339,15 @@ async function generatePDF(session: any, profile: any): Promise<Uint8Array> {
   const sessionDetails = [
     `Title: ${sessionTitle}`,
     `User: (${userEmail})`,
-    `Started: ${dateTimeFormat.format(startedDate)} (${timezoneLabel})`,
-    `Last Activity: ${dateTimeFormat.format(lastActivity)} (${timezoneLabel})`,
+    `Started: ${sanitizeTextForPDF(dateTimeFormat.format(startedDate))} (${timezoneLabel})`,
+    `Last Activity: ${sanitizeTextForPDF(dateTimeFormat.format(lastActivity))} (${timezoneLabel})`,
     `Messages: ${messageCount}`,
     `Conversation ID: ${conversationId}`,
-    `Generated: ${dateTimeFormat.format(generatedDate)} (${timezoneLabel})`
+    `Generated: ${sanitizeTextForPDF(dateTimeFormat.format(generatedDate))} (${timezoneLabel})`
   ]
-  
+
   sessionDetails.forEach(detail => {
-    currentPage.drawText(detail, {
+    currentPage.drawText(sanitizeTextForPDF(detail), {
       x: 50,
       y: yPosition,
       size: 10,
@@ -379,12 +379,12 @@ async function generatePDF(session: any, profile: any): Promise<Uint8Array> {
   sortedMessages.forEach((message: any, index: number) => {
     try {
       const messageTime = new Date(message.created_at)
-      const timeString = messageTime.toLocaleTimeString('en-US', {
+      const timeString = sanitizeTextForPDF(messageTime.toLocaleTimeString('en-US', {
         timeZone: timezone,
         hour: 'numeric',
         minute: '2-digit',
         hour12: true
-      })
+      }))
 
       const isUser = message.role === 'user'
 
@@ -535,6 +535,9 @@ function sanitizeTextForPDF(text: string): string {
     .replace(/[\u2018\u2019]/g, "'")  // Smart quotes
     .replace(/[\u201C\u201D]/g, '"')  // Smart double quotes
     .replace(/\u2026/g, '...')        // Ellipsis
+    .replace(/\u202F/g, ' ')          // Narrow no-break space
+    .replace(/[\u00A0\u2000-\u200B\u2028-\u202F\u205F\u3000]/g, ' ')  // All Unicode spaces to regular space
+    .replace(/[^\x20-\x7E\xA0-\xFF]/g, '')  // Remove any remaining non-WinAnsi characters
 }
 
 // Enhanced text processing that removes emojis and cleans up formatting for PDF
@@ -567,6 +570,13 @@ function enhanceTextForPDF(text: string): string {
     .replace(/\u2026/g, '...')        // Ellipsis
     .replace(/[""]/g, '"')            // Curly quotes
     .replace(/['']/g, "'")            // Curly apostrophes
+
+    // Clean up Unicode spaces (including narrow no-break space)
+    .replace(/\u202F/g, ' ')          // Narrow no-break space (the main culprit)
+    .replace(/[\u00A0\u2000-\u200B\u2028-\u202F\u205F\u3000]/g, ' ')  // All Unicode spaces to regular space
+
+    // Remove any remaining non-WinAnsi characters (final safety net)
+    .replace(/[^\x20-\x7E\xA0-\xFF]/g, '')
 }
 
 // Helper function to wrap text properly

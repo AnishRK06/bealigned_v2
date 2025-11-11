@@ -25,6 +25,10 @@ import debug from '../../lib/debugLogger'
 import { exportChatPDF } from '../../lib/exportChatPDF'
 import { getRandomPreambleGreeting } from '../../lib/welcomePrompts'
 import { copyReflectionToClipboard } from '../../lib/copyReflection'
+import { BeAlignedSurveyModal } from '../../components/Survey'
+import { checkSurveyEligibility, buildReflectionDisplayContext, buildDeepThinkDisplayContext } from '../../utils/survey/checkSurveyEligibility'
+import { useSurvey } from '../../hooks/useSurvey'
+import type { SurveyTemplate, SurveyCampaign } from '../../types/survey'
 
 export default function Chat() {
   const router = useRouter()
@@ -62,6 +66,9 @@ export default function Chat() {
   const [copyState, setCopyState] = useState<'idle' | 'copying' | 'success' | 'error'>('idle')
   const [clearMessageCopyStates, setClearMessageCopyStates] = useState<Record<string, 'idle' | 'copying' | 'success' | 'error'>>({})
   const [deepThinkDueAt, setDeepThinkDueAt] = useState<string | null>(null)
+  const [showSurvey, setShowSurvey] = useState(false)
+  const [surveyTemplate, setSurveyTemplate] = useState<SurveyTemplate | null>(null)
+  const [surveyCampaign, setSurveyCampaign] = useState<SurveyCampaign | null>(null)
   const scrollViewRef = useRef<ScrollView>(null)
   const progressScrollViewRef = useRef<ScrollView>(null)
 
@@ -89,8 +96,79 @@ export default function Chat() {
   
   // Use vector-based knowledge system
   const { session, messages, loading, error, sendMessage, createNewSession, startNewSession, updateMessages, isTyping: aiTyping, isPhaseTransitioning } = useReflectionSession(selectedSessionId, {
-    onSessionUpdated: updateSessionHistory
+    onSessionUpdated: updateSessionHistory,
+    onReflectionCompleted: async (sessionId: string) => {
+      console.log('[Survey] Reflection completed callback triggered for session:', sessionId)
+
+      // Get current user
+      const { data: { user } } = await supabase.auth.getUser()
+      if (!user) {
+        console.log('[Survey] No authenticated user, skipping survey check')
+        return
+      }
+
+      // Build display context for reflection completion
+      const displayContext = await buildReflectionDisplayContext(user.id, sessionId)
+
+      // Check survey eligibility
+      const eligibility = await checkSurveyEligibility(user.id, displayContext)
+
+      if (eligibility.eligible && eligibility.template && eligibility.campaign) {
+        console.log('[Survey] User eligible for survey:', eligibility.campaign.name)
+        setSurveyTemplate(eligibility.template)
+        setSurveyCampaign(eligibility.campaign)
+        setShowSurvey(true)
+      } else {
+        console.log('[Survey] User not eligible:', eligibility.reason)
+      }
+    }
   }, phases)
+
+  // Initialize survey hook
+  const {
+    startSurvey,
+    submitResponse: submitSurveyResponse,
+    responseId,
+    isSubmitting: isSurveySubmitting
+  } = useSurvey({
+    auto_check: false  // Disable automatic eligibility checking - we do manual checks in onReflectionCompleted
+  })
+
+  // Call startSurvey when survey modal becomes visible
+  useEffect(() => {
+    if (showSurvey && surveyTemplate && surveyCampaign && !responseId) {
+      console.log('[Survey] Modal appeared, starting survey response...')
+      startSurvey(surveyTemplate, surveyCampaign).catch(err => {
+        console.error('[Survey] Failed to start survey:', err)
+      })
+    }
+  }, [showSurvey, surveyTemplate, surveyCampaign, responseId, startSurvey])
+
+  // Handle survey submission
+  const handleSurveySubmit = async (responses: any) => {
+    if (!responseId) {
+      console.error('[Survey] Cannot submit: no active survey response')
+      throw new Error('No active survey response')
+    }
+
+    console.log('[Survey] Submitting survey response...')
+
+    try {
+      await submitSurveyResponse(responses)
+      console.log('[Survey] Survey submitted successfully')
+    } catch (error) {
+      console.error('[Survey] Survey submission failed:', error)
+      throw error
+    }
+  }
+
+  // Handle survey completion (after thank you message)
+  const handleSurveyComplete = () => {
+    console.log('[Survey] Survey completed, closing modal')
+    setShowSurvey(false)
+    setSurveyTemplate(null)
+    setSurveyCampaign(null)
+  }
 
   // Removed DEBUG logging
 
@@ -917,9 +995,41 @@ export default function Chat() {
                           } else {
                             // Reload session history to show updated status
                             await loadSessionHistory()
+
+                            // Show success alert
                             Alert.alert(
                               '🌿 Deep Think Mode Activated',
-                              'Your reflection is being held with care. You\'ll receive a thoughtful Aligned Insight within 48 hours.'
+                              'Your reflection is being held with care. You\'ll receive a thoughtful Aligned Insight within 48 hours.',
+                              [
+                                {
+                                  text: 'OK',
+                                  onPress: async () => {
+                                    // After alert is dismissed, check survey eligibility
+                                    console.log('[Survey] Deep Think activated, checking survey eligibility...')
+
+                                    const { data: { user } } = await supabase.auth.getUser()
+                                    if (!user) {
+                                      console.log('[Survey] No authenticated user')
+                                      return
+                                    }
+
+                                    // Build display context for Deep Think invocation
+                                    const displayContext = await buildDeepThinkDisplayContext(user.id, session.id)
+
+                                    // Check survey eligibility
+                                    const eligibility = await checkSurveyEligibility(user.id, displayContext)
+
+                                    if (eligibility.eligible && eligibility.template && eligibility.campaign) {
+                                      console.log('[Survey] User eligible for Deep Think survey:', eligibility.campaign.name)
+                                      setSurveyTemplate(eligibility.template)
+                                      setSurveyCampaign(eligibility.campaign)
+                                      setShowSurvey(true)
+                                    } else {
+                                      console.log('[Survey] User not eligible:', eligibility.reason)
+                                    }
+                                  }
+                                }
+                              ]
                             )
                           }
                         } catch (error) {
@@ -1700,6 +1810,15 @@ export default function Chat() {
           messageId={coachingFeedbackContext.messageId}
         />
       )}
+
+      {/* Survey Modal */}
+      <BeAlignedSurveyModal
+        visible={showSurvey}
+        survey={surveyTemplate}
+        onSubmit={handleSurveySubmit}
+        onComplete={handleSurveyComplete}
+        isSubmitting={isSurveySubmitting}
+      />
 
     </SafeAreaView>
   )

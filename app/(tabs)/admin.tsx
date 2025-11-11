@@ -28,6 +28,7 @@ import AlignmentCodesPanel from '../../components/admin/AlignmentCodesPanel'
 import FAQManager from '../../components/admin/FAQManager'
 import DeepThinkQueue from '../../components/admin/DeepThinkQueue'
 import ReflectionReviewPanel from '../../components/admin/ReflectionReviewPanel'
+import SurveyManagementPanel from '../../components/admin/SurveyManagementPanel'
 import WaveCircle from '../../components/WaveCircle'
 import PulsatingHighlight from '../../components/PulsatingHighlight'
 import RippleBackground from '../../components/RippleBackground'
@@ -117,6 +118,7 @@ export default function AdminPanel() {
     { id: 'config', title: 'App Configuration', icon: 'settings-outline' },
     { id: 'ai', title: 'AI Configuration', icon: 'bulb-outline' },
     { id: 'chat', title: 'Chat Settings', icon: 'chatbubbles-outline' },
+    { id: 'survey-management', title: 'Survey Management', icon: 'document-text-outline' },
     { id: 'training', title: 'Training Management', icon: 'school-outline' },
     { id: 'community', title: 'Community Manager', icon: 'people-circle-outline' },
     { id: 'users', title: 'User Management', icon: 'people-outline' },
@@ -2138,6 +2140,8 @@ export default function AdminPanel() {
 
   const renderReflectionReviewSection = () => <ReflectionReviewPanel />
 
+  const renderSurveyManagementSection = () => <SurveyManagementPanel />
+
   const renderActiveSection = () => {
     switch (activeSection) {
       case 'reflection-review': return renderReflectionReviewSection()
@@ -2148,6 +2152,7 @@ export default function AdminPanel() {
       case 'config': return renderConfigSection()
       case 'ai': return renderAISection()
       case 'chat': return renderChatSection()
+      case 'survey-management': return renderSurveyManagementSection()
       case 'training': return renderTrainingSection()
       case 'community': return renderCommunitySection()
       case 'users': return renderUsersSection()

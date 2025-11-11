@@ -17,6 +17,7 @@ interface ReflectionListItem {
   flags: string[]
   hasUserMessages: boolean
   is_admin: boolean
+  is_testing_user: boolean
 }
 
 interface Stats {
@@ -48,18 +49,56 @@ export default function ReflectionReviewPanel() {
   const [showDetailModal, setShowDetailModal] = useState(false)
 
   // Filters
-  const [dateFilter, setDateFilter] = useState('today')
+  const [dateFilter, setDateFilter] = useState('30days')
   const [statusFilter, setStatusFilter] = useState('all')
   const [searchQuery, setSearchQuery] = useState('')
   const [excludeAdmins, setExcludeAdmins] = useState(true) // Exclude admins by default
+  const [excludeTestUsers, setExcludeTestUsers] = useState(true) // Exclude test users by default
+
+  // Pagination
+  const [perPage, setPerPage] = useState(25)
+  const [currentPage, setCurrentPage] = useState(1)
+  const [totalCount, setTotalCount] = useState(0)
 
   useEffect(() => {
     loadReflectionData()
-  }, [])
+  }, [dateFilter, statusFilter, excludeAdmins, excludeTestUsers, perPage, currentPage])
 
   useEffect(() => {
     applyFilters()
-  }, [reflections, dateFilter, statusFilter, searchQuery, excludeAdmins])
+  }, [reflections, searchQuery, statusFilter])
+
+  const getPhaseNumber = (metadata: any): number | null => {
+    // First, check if next_phase is available (most reliable - already numeric)
+    if (metadata?.next_phase) {
+      return parseInt(metadata.next_phase)
+    }
+
+    // Second, check if phase is already numeric
+    if (metadata?.phase && !isNaN(parseInt(metadata.phase))) {
+      return parseInt(metadata.phase)
+    }
+
+    // Finally, map text phase names to numbers as fallback
+    const phaseText = metadata?.phase?.toUpperCase()
+    const phaseMap: Record<string, number> = {
+      "LET'S NAME IT": 1,
+      "ISSUE": 1,
+      "WHAT'S BENEATH THAT": 2,
+      "WHAT'S BENEATH THAT?": 2,
+      "FEELINGS": 2,
+      "YOUR WHY": 3,
+      "WHY": 3,
+      "STEP INTO YOUR CO-PARENT'S SHOES": 4,
+      "SEE THROUGH YOUR CHILD'S EYES": 5,
+      "EXPLORE ALIGNED OPTIONS": 6,
+      "OPTIONS": 6,
+      "CHOOSE + COMMUNICATE": 7,
+      "MESSAGE": 7,
+    }
+
+    return phaseText && phaseMap[phaseText] ? phaseMap[phaseText] : null
+  }
 
   const loadReflectionData = async () => {
     setLoading(true)
@@ -67,14 +106,88 @@ export default function ReflectionReviewPanel() {
       // Get date ranges
       const now = new Date()
       const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate())
+      const yesterdayStart = new Date(todayStart.getTime() - 24 * 60 * 60 * 1000)
       const weekStart = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000)
+      const monthStart = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000)
 
-      // Load all sessions
-      const { data: sessionsData, error: sessionsError } = await supabase
+      // First, get list of valid owner_ids based on admin/test user filters
+      let validOwnerIds: string[] | null = null
+      if (excludeAdmins || excludeTestUsers) {
+        let profilesQuery = supabase
+          .from('profiles')
+          .select('id')
+
+        // Build filters for profiles
+        const profileFilters: string[] = []
+        if (excludeAdmins) {
+          profileFilters.push('user_type.is.null,user_type.neq.admin')
+        }
+        if (excludeTestUsers) {
+          profileFilters.push('is_testing_user.eq.false')
+        }
+
+        // Apply profile filters
+        if (profileFilters.length > 0) {
+          // Combine filters with AND logic
+          for (const filter of profileFilters) {
+            if (filter.includes('user_type')) {
+              profilesQuery = profilesQuery.or(filter)
+            } else {
+              profilesQuery = profilesQuery.eq('is_testing_user', false)
+            }
+          }
+        }
+
+        const { data: validProfiles } = await profilesQuery
+        validOwnerIds = validProfiles?.map(p => p.id) || []
+
+        // If no valid owners after filtering, return empty results
+        if (validOwnerIds.length === 0) {
+          setTotalCount(0)
+          setReflections([])
+          setLoading(false)
+          return
+        }
+      }
+
+      // Build sessions query with filters
+      let query = supabase
         .from('reflection_sessions')
-        .select('id, status, created_at, completed_at, owner_id')
+        .select('id, status, created_at, completed_at, owner_id', { count: 'exact' })
+
+      // Apply owner_id filter if admin/test exclusion is active
+      if (validOwnerIds) {
+        query = query.in('owner_id', validOwnerIds)
+      }
+
+      // Apply date filter
+      if (dateFilter === 'today') {
+        query = query.gte('created_at', todayStart.toISOString())
+      } else if (dateFilter === 'yesterday') {
+        query = query.gte('created_at', yesterdayStart.toISOString()).lt('created_at', todayStart.toISOString())
+      } else if (dateFilter === '7days') {
+        query = query.gte('created_at', weekStart.toISOString())
+      } else if (dateFilter === '30days') {
+        query = query.gte('created_at', monthStart.toISOString())
+      }
+      // 'all' = no date filter
+
+      // Apply status filter
+      if (statusFilter === 'completed') {
+        query = query.eq('status', 'completed')
+      } else if (statusFilter === 'in_progress') {
+        query = query.eq('status', 'in_progress')
+      }
+      // 'flagged' handled client-side, 'all' = no status filter
+
+      // Apply pagination
+      const offset = (currentPage - 1) * perPage
+      query = query
         .order('created_at', { ascending: false })
-        .limit(100)
+        .range(offset, offset + perPage - 1)
+
+      // Execute query
+      const { data: sessionsData, error: sessionsError, count: totalCount } = await query
 
       if (sessionsError) {
         console.error('Error loading sessions:', sessionsError)
@@ -82,25 +195,21 @@ export default function ReflectionReviewPanel() {
         throw sessionsError
       }
 
+      // Set total count for pagination
+      setTotalCount(totalCount || 0)
 
-      // Load user profiles separately
-      const ownerIds = [...new Set(sessionsData.map(s => s.owner_id))]
-      const { data: profilesData, error: profilesError } = await supabase
+      // Load profiles separately (couldn't use JOIN due to foreign key relationship not found in schema cache)
+      const ownerIds = [...new Set(sessionsData?.map(s => s.owner_id).filter(Boolean) || [])]
+      const { data: profilesData } = await supabase
         .from('profiles')
-        .select('id, first_name, last_name, email, user_type')
+        .select('id, first_name, last_name, email, user_type, is_testing_user')
         .in('id', ownerIds)
 
-      if (profilesError) {
-        console.error('Error loading profiles:', profilesError)
-      }
-
-      // Create a map of profiles for quick lookup
+      // Map profiles to sessions
       const profilesMap = new Map(profilesData?.map(p => [p.id, p]) || [])
-
-      // Add profile data to sessions
-      const sessionsWithProfiles = sessionsData.map(session => ({
+      const sessionsWithProfiles = sessionsData?.map(session => ({
         ...session,
-        profiles: profilesMap.get(session.owner_id) || null
+        profiles: profilesMap.get(session.owner_id)
       }))
 
       // Handle empty data
@@ -133,7 +242,7 @@ export default function ReflectionReviewPanel() {
       // Note: Supabase has a 1000 row limit, fetch in batches
       let messagesData = []
       const batchSize = 1000
-      let offset = 0
+      let messagesOffset = 0
       let hasMore = true
 
       while (hasMore) {
@@ -142,7 +251,7 @@ export default function ReflectionReviewPanel() {
           .select('session_id, role, metadata, created_at')
           .in('session_id', sessionIds)
           .order('created_at', { ascending: true })
-          .range(offset, offset + batchSize - 1)
+          .range(messagesOffset, messagesOffset + batchSize - 1)
 
         if (messagesError) {
           console.error('❌ Error loading messages batch:', messagesError)
@@ -151,7 +260,7 @@ export default function ReflectionReviewPanel() {
 
         if (batch && batch.length > 0) {
           messagesData = [...messagesData, ...batch]
-          offset += batchSize
+          messagesOffset += batchSize
           hasMore = batch.length === batchSize
         } else {
           hasMore = false
@@ -193,16 +302,16 @@ export default function ReflectionReviewPanel() {
           )
 
           if (messagesWithPhase.length > 0) {
-            // Get starting phase - could be from 'phase' or 'next_phase'
+            // Get starting phase - convert to number
             const firstMessage = messagesWithPhase[0]
-            const firstPhase = firstMessage.metadata.phase || firstMessage.metadata.next_phase
+            const firstPhaseNum = getPhaseNumber(firstMessage.metadata)
 
-            // Get ending phase from last message - prefer next_phase as it shows where we're going
+            // Get ending phase from last message - convert to number
             const lastMessage = messagesWithPhase[messagesWithPhase.length - 1]
-            const lastPhase = lastMessage.metadata.next_phase || lastMessage.metadata.phase
+            const lastPhaseNum = getPhaseNumber(lastMessage.metadata)
 
-            startPhase = `Phase ${firstPhase}`
-            endPhase = `Phase ${lastPhase}`
+            startPhase = firstPhaseNum ? `Phase ${firstPhaseNum}` : 'Unknown'
+            endPhase = lastPhaseNum ? `Phase ${lastPhaseNum}` : 'Unknown'
           }
         }
 
@@ -282,6 +391,7 @@ export default function ReflectionReviewPanel() {
           flags,
           hasUserMessages, // Track if session has user interaction
           is_admin: session.profiles?.user_type === 'admin',
+          is_testing_user: session.profiles?.is_testing_user || false,
         }
       })
 
@@ -325,36 +435,12 @@ export default function ReflectionReviewPanel() {
   const applyFilters = () => {
     let filtered = [...reflections]
 
-    // Date filter (using local timezone for user-friendly filtering)
-    const now = new Date()
-    if (dateFilter === 'today') {
-      const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate())
-      filtered = filtered.filter(r => new Date(r.created_at) >= todayStart)
-    } else if (dateFilter === 'yesterday') {
-      const yesterdayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1)
-      const todayStart = new Date(now.getFullYear(), now.getMonth(), now.getDate())
-      filtered = filtered.filter(r => {
-        const date = new Date(r.created_at)
-        return date >= yesterdayStart && date < todayStart
-      })
-    } else if (dateFilter === '7days') {
-      const weekStart = new Date(now.getTime() - 7 * 24 * 60 * 60 * 1000)
-      filtered = filtered.filter(r => new Date(r.created_at) >= weekStart)
-    } else if (dateFilter === '30days') {
-      const monthStart = new Date(now.getTime() - 30 * 24 * 60 * 60 * 1000)
-      filtered = filtered.filter(r => new Date(r.created_at) >= monthStart)
-    }
-
-    // Status filter
-    if (statusFilter === 'completed') {
-      filtered = filtered.filter(r => r.status === 'completed')
-    } else if (statusFilter === 'in_progress') {
-      filtered = filtered.filter(r => r.status === 'in_progress')
-    } else if (statusFilter === 'flagged') {
+    // Flagged status filter (handled client-side since it requires flag array check)
+    if (statusFilter === 'flagged') {
       filtered = filtered.filter(r => r.flags.length > 0)
     }
 
-    // Search filter
+    // Search filter (client-side for now - could move to DB in future)
     if (searchQuery.trim()) {
       const query = searchQuery.toLowerCase()
       filtered = filtered.filter(r =>
@@ -363,28 +449,51 @@ export default function ReflectionReviewPanel() {
       )
     }
 
-    // Exclude admins filter
-    if (excludeAdmins) {
-      filtered = filtered.filter(r => !r.is_admin)
-    }
-
     setFilteredReflections(filtered)
   }
 
-  const getFlagIcon = (flags: string[]) => {
+  // Pagination helper functions
+  const getTotalPages = () => {
+    return Math.ceil(totalCount / perPage)
+  }
+
+  const getDisplayRange = () => {
+    const start = (currentPage - 1) * perPage + 1
+    const end = Math.min(currentPage * perPage, totalCount)
+    return { start, end }
+  }
+
+  const handleNextPage = () => {
+    if (currentPage < getTotalPages()) {
+      setCurrentPage(currentPage + 1)
+    }
+  }
+
+  const handlePrevPage = () => {
+    if (currentPage > 1) {
+      setCurrentPage(currentPage - 1)
+    }
+  }
+
+  const handlePerPageChange = (newPerPage: number) => {
+    setPerPage(newPerPage)
+    setCurrentPage(1) // Reset to first page when changing per-page value
+  }
+
+  const getFlagIcon = (flags: string[], status: string) => {
     if (flags.includes('deep_think')) return '🔴'
     if (flags.includes('loop')) return '🟡'
     if (flags.includes('stuck')) return '🟠'
     if (flags.includes('abandoned')) return '⚪'
-    return '✅'
+    return status === 'completed' ? '✅' : '🔵'
   }
 
-  const getFlagLabel = (flags: string[]) => {
+  const getFlagLabel = (flags: string[], status: string) => {
     if (flags.includes('deep_think')) return 'Deep Think'
     if (flags.includes('loop')) return 'Loop'
     if (flags.includes('stuck')) return 'Stuck'
     if (flags.includes('abandoned')) return 'Abandoned'
-    return 'Complete'
+    return status === 'completed' ? 'Complete' : 'In Progress'
   }
 
   const formatTimeAgo = (dateString: string) => {
@@ -398,6 +507,22 @@ export default function ReflectionReviewPanel() {
     if (diffMins < 60) return `${diffMins}m ago`
     if (diffHours < 24) return `${diffHours}h ago`
     return `${diffDays}d ago`
+  }
+
+  const formatDateTime = (dateString: string) => {
+    const date = new Date(dateString)
+    const month = (date.getMonth() + 1).toString().padStart(2, '0')
+    const day = date.getDate().toString().padStart(2, '0')
+    const year = date.getFullYear()
+
+    let hours = date.getHours()
+    const minutes = date.getMinutes().toString().padStart(2, '0')
+    const ampm = hours >= 12 ? 'PM' : 'AM'
+    hours = hours % 12
+    hours = hours ? hours : 12 // Convert 0 to 12
+    const hoursStr = hours.toString().padStart(2, '0')
+
+    return `${month}/${day}/${year} ${hoursStr}:${minutes} ${ampm}`
   }
 
   const handleReflectionClick = (reflectionId: string) => {
@@ -531,6 +656,30 @@ export default function ReflectionReviewPanel() {
                   ))}
                 </View>
               </View>
+
+              {/* Per Page Selector */}
+              <View style={styles.filterGroup}>
+                <Text style={styles.filterLabel}>Show:</Text>
+                <View style={styles.filterButtons}>
+                  {[10, 25, 50, 100].map(count => (
+                    <Pressable
+                      key={count}
+                      style={[
+                        styles.filterButton,
+                        perPage === count && styles.filterButtonActive
+                      ]}
+                      onPress={() => handlePerPageChange(count)}
+                    >
+                      <Text style={[
+                        styles.filterButtonText,
+                        perPage === count && styles.filterButtonTextActive
+                      ]}>
+                        {count}
+                      </Text>
+                    </Pressable>
+                  ))}
+                </View>
+              </View>
             </View>
 
             {/* Search */}
@@ -558,13 +707,84 @@ export default function ReflectionReviewPanel() {
                 <Text style={styles.checkboxLabel}>Exclude admin reflections</Text>
               </View>
             </Pressable>
+
+            {/* Exclude Test Users Toggle */}
+            <Pressable
+              style={styles.excludeAdminToggle}
+              onPress={() => setExcludeTestUsers(!excludeTestUsers)}
+            >
+              <View style={styles.checkboxContainer}>
+                <Ionicons
+                  name={excludeTestUsers ? "checkbox" : "square-outline"}
+                  size={24}
+                  color={excludeTestUsers ? ds.colors.primary.main : ds.colors.text.tertiary}
+                />
+                <Text style={styles.checkboxLabel}>Exclude test reflections</Text>
+              </View>
+            </Pressable>
           </View>
 
           {/* Reflections List */}
           <View style={styles.listContainer}>
-            <Text style={styles.sectionTitle}>
-              Recent Reflections ({filteredReflections.length})
-            </Text>
+            <View style={styles.listHeader}>
+              <Text style={styles.sectionTitle}>
+                Recent Reflections
+              </Text>
+
+              {/* Pagination Controls */}
+              {totalCount > 0 && (
+                <View style={styles.paginationContainer}>
+                  <Text style={styles.paginationInfo}>
+                    Showing {getDisplayRange().start}-{getDisplayRange().end} of {totalCount}
+                  </Text>
+                  <View style={styles.paginationButtons}>
+                    <Pressable
+                      style={[
+                        styles.paginationButton,
+                        currentPage === 1 && styles.paginationButtonDisabled
+                      ]}
+                      onPress={handlePrevPage}
+                      disabled={currentPage === 1}
+                    >
+                      <Ionicons
+                        name="chevron-back"
+                        size={20}
+                        color={currentPage === 1 ? ds.colors.text.tertiary : ds.colors.primary.main}
+                      />
+                      <Text style={[
+                        styles.paginationButtonText,
+                        currentPage === 1 && styles.paginationButtonTextDisabled
+                      ]}>
+                        Previous
+                      </Text>
+                    </Pressable>
+                    <Text style={styles.pageIndicator}>
+                      Page {currentPage} of {getTotalPages()}
+                    </Text>
+                    <Pressable
+                      style={[
+                        styles.paginationButton,
+                        currentPage === getTotalPages() && styles.paginationButtonDisabled
+                      ]}
+                      onPress={handleNextPage}
+                      disabled={currentPage === getTotalPages()}
+                    >
+                      <Text style={[
+                        styles.paginationButtonText,
+                        currentPage === getTotalPages() && styles.paginationButtonTextDisabled
+                      ]}>
+                        Next
+                      </Text>
+                      <Ionicons
+                        name="chevron-forward"
+                        size={20}
+                        color={currentPage === getTotalPages() ? ds.colors.text.tertiary : ds.colors.primary.main}
+                      />
+                    </Pressable>
+                  </View>
+                </View>
+              )}
+            </View>
 
             {filteredReflections.length === 0 ? (
               <View style={styles.emptyState}>
@@ -579,9 +799,9 @@ export default function ReflectionReviewPanel() {
                   onPress={() => handleReflectionClick(reflection.id)}
                 >
                   <View style={styles.reflectionHeader}>
-                    <Text style={styles.flagEmoji}>{getFlagIcon(reflection.flags)}</Text>
+                    <Text style={styles.flagEmoji}>{getFlagIcon(reflection.flags, reflection.status)}</Text>
                     <View style={styles.reflectionInfo}>
-                      <Text style={styles.reflectionFlag}>{getFlagLabel(reflection.flags)}</Text>
+                      <Text style={styles.reflectionFlag}>{getFlagLabel(reflection.flags, reflection.status)}</Text>
                       <Text style={styles.reflectionUser}>{reflection.user_name}</Text>
                     </View>
                   </View>
@@ -592,6 +812,7 @@ export default function ReflectionReviewPanel() {
                     </Text>
                     <Text style={styles.reflectionDuration}>{reflection.duration_minutes}m</Text>
                     <Text style={styles.reflectionTime}>{formatTimeAgo(reflection.created_at)}</Text>
+                    <Text style={styles.reflectionDateTime}>{formatDateTime(reflection.created_at)}</Text>
                   </View>
 
                   <Ionicons name="chevron-forward" size={20} color={ds.colors.text.tertiary} />
@@ -849,6 +1070,11 @@ const styles = StyleSheet.create({
     fontSize: ds.typography.fontSize.sm.size,
     color: ds.colors.text.tertiary,
   },
+  reflectionDateTime: {
+    fontSize: ds.typography.fontSize.sm.size,
+    color: ds.colors.text.secondary,
+    fontWeight: ds.typography.fontWeight.medium,
+  },
   emptyState: {
     alignItems: 'center',
     padding: ds.spacing[8],
@@ -857,5 +1083,51 @@ const styles = StyleSheet.create({
     fontSize: ds.typography.fontSize.base.size,
     color: ds.colors.text.secondary,
     marginTop: ds.spacing[3],
+  },
+  listHeader: {
+    marginBottom: ds.spacing[4],
+  },
+  paginationContainer: {
+    flexDirection: 'row',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    marginTop: ds.spacing[3],
+    paddingTop: ds.spacing[3],
+    borderTopWidth: 1,
+    borderTopColor: ds.colors.neutral[200],
+  },
+  paginationInfo: {
+    fontSize: ds.typography.fontSize.sm.size,
+    color: ds.colors.text.secondary,
+  },
+  paginationButtons: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: ds.spacing[4],
+  },
+  paginationButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: ds.spacing[2],
+    paddingHorizontal: ds.spacing[3],
+    paddingVertical: ds.spacing[2],
+    borderRadius: 6,
+    backgroundColor: ds.colors.primary.lighter,
+  },
+  paginationButtonDisabled: {
+    backgroundColor: ds.colors.neutral[100],
+  },
+  paginationButtonText: {
+    fontSize: ds.typography.fontSize.sm.size,
+    fontWeight: ds.typography.fontWeight.medium,
+    color: ds.colors.primary.main,
+  },
+  paginationButtonTextDisabled: {
+    color: ds.colors.text.tertiary,
+  },
+  pageIndicator: {
+    fontSize: ds.typography.fontSize.sm.size,
+    fontWeight: ds.typography.fontWeight.medium,
+    color: ds.colors.text.primary,
   },
 })

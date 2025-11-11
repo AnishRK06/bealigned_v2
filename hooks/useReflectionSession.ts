@@ -92,6 +92,7 @@ interface UseReflectionSessionReturn {
 
 interface UseReflectionSessionOptions {
   onSessionUpdated?: (sessionId: string, updates: any) => void
+  onReflectionCompleted?: (sessionId: string) => void
 }
 
 export function useReflectionSession(
@@ -1116,34 +1117,48 @@ export function useReflectionSession(
         await saveMessage(session.id!, assistantMessage)
       }
 
-      // Check for Phase 7 completion (blue heart emoji indicates session complete)
-      if (session.currentStep === 7 && aiContent?.includes('💙')) {
-        debug.session('💙 Blue heart detected - session completing')
+      // Check for Phase 7 completion via database polling (version-agnostic)
+      if (session.currentStep === 7) {
+        debug.session('📊 Phase 7 - Starting completion polling')
 
-        // Optimistically mark as complete immediately for instant UI update
-        setSession(prev => ({
-          ...prev,
-          isComplete: true
-        }))
+        // Start polling database for completion status
+        let pollCount = 0
+        const maxPolls = 15 // 30 seconds max (2 sec intervals)
 
-        // Verify backend updated (async, but don't block on it)
-        supabase
-          .from('reflection_sessions')
-          .select('status, completed_at')
-          .eq('id', session.id)
-          .single()
-          .then(({ data: updatedSession, error }) => {
-            if (error || updatedSession?.status !== 'completed') {
-              debug.session('⚠️ Backend completion not confirmed, checking again...')
-              // If backend hasn't updated yet, revert optimistic update
-              setSession(prev => ({ ...prev, isComplete: false }))
+        const pollInterval = setInterval(async () => {
+          pollCount++
+
+          try {
+            const { data: updatedSession, error } = await supabase
+              .from('reflection_sessions')
+              .select('status, completed_at')
+              .eq('id', session.id)
+              .single()
+
+            const isComplete = updatedSession?.status === 'completed' && updatedSession?.completed_at !== null
+
+            if (isComplete) {
+              clearInterval(pollInterval)
+              debug.session('✅ Session completion confirmed by database')
+
+              // Update UI
+              setSession(prev => ({ ...prev, isComplete: true }))
+
+              // Trigger survey callback
+              if (options?.onReflectionCompleted) {
+                console.log('[Survey] Reflection completed, triggering survey check callback')
+                options.onReflectionCompleted(session.id)
+              }
+            } else if (pollCount >= maxPolls) {
+              clearInterval(pollInterval)
+              debug.session('⏱️ Completion polling timeout after 30 seconds')
             } else {
-              debug.session('✅ Session completion confirmed by backend')
+              debug.session(`⏳ Polling attempt ${pollCount}/${maxPolls} - not complete yet`)
             }
-          })
-          .catch(err => {
-            debug.session('❌ Error verifying completion:', err)
-          })
+          } catch (err) {
+            debug.session('❌ Error polling completion status:', err)
+          }
+        }, 2000)
       }
 
       // Check if phase is complete - pass full messages with metadata including current response
@@ -1320,68 +1335,8 @@ export function useReflectionSession(
             setIsPhaseTransitioning(false)
           }
         }
-      } else if (session.currentStep === 7 && nextPhase >= 7 && session.chatVersion === 3) {
-        // Session complete - add comprehensive Phase 7 completion sequence
-        // NOTE: This is ONLY for chat-v3. chat-v2 and v5 provide their own complete drafts.
-
-        // Extract context from session responses for personalized completion
-        const context: SimplePhase7Context = {
-          issue: updatedResponses.step1?.userInput,
-          feelings: updatedResponses.step2?.userInput,
-          why: updatedResponses.step3?.userInput,
-          childNeeds: updatedResponses.step5?.userInput,
-          chosenOption: updatedResponses.step6?.userInput || updatedResponses.step7?.userInput
-        }
-
-        // Generate simplified Phase 7 response matching GPT gold standard
-        const phase7Response = generateSimplePhase7Response(context)
-
-        // Add CLEAR message draft
-        setTimeout(async () => {
-          const clearMessage: Message = {
-            id: `clear-message-${Date.now()}`,
-            role: 'assistant',
-            content: `## 📝 Your CLEAR Message Draft\n\n"${phase7Response.clearMessage}"\n\n*Feel free to adapt this language to match your voice and situation.*`,
-            timestamp: new Date(),
-            metadata: { isCompletion: true }
-          }
-
-          setMessages(prev => [...prev, clearMessage])
-          await saveMessage(session.id!, clearMessage)
-        }, 1000)
-        
-        // Add brief closing reflection
-        setTimeout(async () => {
-          const closingMessage: Message = {
-            id: `closing-${Date.now()}`,
-            role: 'assistant',
-            content: phase7Response.closingReflection,
-            timestamp: new Date(),
-            metadata: { isCompletion: true, isFinal: true }
-          }
-          
-          setMessages(prev => [...prev, closingMessage])
-          await saveMessage(session.id!, closingMessage)
-          
-          // Mark session complete
-          await supabase
-            .from('reflection_sessions')
-            .update({
-              status: 'completed',
-              step_data: updatedResponses
-            })
-            .eq('id', session.id)
-
-          setSession(prev => ({
-            ...prev,
-            isComplete: true,
-            responses: updatedResponses
-          }))
-
-          // Check if this is the user's first reflection completion
-          await checkFirstReflectionCompletion()
-        }, 3000) // Single 3-second delay for closing
       }
+      // NOTE: chat-v3 specific completion code removed - all versions now use database polling
     } catch (error) {
       setIsTyping(false)
       
