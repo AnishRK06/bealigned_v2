@@ -84,6 +84,7 @@ interface UseReflectionSessionReturn {
   startNewSession: () => Promise<void>
   resetSession: () => void
   updateMessages: (updater: (prevMessages: Message[]) => Message[]) => void
+  saveMessage: (sessionId: string, message: Message) => Promise<void>
   loading: boolean
   error: string | null
   isTyping: boolean
@@ -1392,6 +1393,7 @@ export function useReflectionSession(
     startNewSession,
     resetSession,
     updateMessages,
+    saveMessage,
     loading,
     error,
     isTyping,

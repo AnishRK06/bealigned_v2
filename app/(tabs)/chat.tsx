@@ -28,7 +28,7 @@ import { copyReflectionToClipboard } from '../../lib/copyReflection'
 import { BeAlignedSurveyModal } from '../../components/Survey'
 import { checkSurveyEligibility, buildReflectionDisplayContext, buildDeepThinkDisplayContext } from '../../utils/survey/checkSurveyEligibility'
 import { useSurvey } from '../../hooks/useSurvey'
-import type { SurveyTemplate, SurveyCampaign } from '../../types/survey'
+import type { SurveyTemplate, SurveyCampaign, SurveyDisplayContext } from '../../types/survey'
 
 export default function Chat() {
   const router = useRouter()
@@ -69,6 +69,9 @@ export default function Chat() {
   const [showSurvey, setShowSurvey] = useState(false)
   const [surveyTemplate, setSurveyTemplate] = useState<SurveyTemplate | null>(null)
   const [surveyCampaign, setSurveyCampaign] = useState<SurveyCampaign | null>(null)
+  const [surveyDisplayContext, setSurveyDisplayContext] = useState<SurveyDisplayContext | null>(null)
+  const [surveyStarted, setSurveyStarted] = useState(false)
+  const [completionDetectedAt, setCompletionDetectedAt] = useState<number | null>(null)
   const scrollViewRef = useRef<ScrollView>(null)
   const progressScrollViewRef = useRef<ScrollView>(null)
 
@@ -95,7 +98,7 @@ export default function Chat() {
   }, [])
   
   // Use vector-based knowledge system
-  const { session, messages, loading, error, sendMessage, createNewSession, startNewSession, updateMessages, isTyping: aiTyping, isPhaseTransitioning } = useReflectionSession(selectedSessionId, {
+  const { session, messages, loading, error, sendMessage, createNewSession, startNewSession, updateMessages, saveMessage, isTyping: aiTyping, isPhaseTransitioning } = useReflectionSession(selectedSessionId, {
     onSessionUpdated: updateSessionHistory,
     onReflectionCompleted: async (sessionId: string) => {
       console.log('[Survey] Reflection completed callback triggered for session:', sessionId)
@@ -115,9 +118,15 @@ export default function Chat() {
 
       if (eligibility.eligible && eligibility.template && eligibility.campaign) {
         console.log('[Survey] User eligible for survey:', eligibility.campaign.name)
+        console.log('[Survey] Storing completion info, waiting for user confirmation (next message)')
+
+        // Store survey info but don't show yet - wait for user to respond
         setSurveyTemplate(eligibility.template)
         setSurveyCampaign(eligibility.campaign)
-        setShowSurvey(true)
+        setSurveyDisplayContext(displayContext)
+
+        // Track when completion was detected
+        setCompletionDetectedAt(messages.length)
       } else {
         console.log('[Survey] User not eligible:', eligibility.reason)
       }
@@ -131,18 +140,45 @@ export default function Chat() {
     responseId,
     isSubmitting: isSurveySubmitting
   } = useSurvey({
+    trigger_location: surveyDisplayContext?.trigger_location || 'reflection_complete',
+    context_type: surveyDisplayContext?.context_type || 'reflection',
+    context_id: surveyDisplayContext?.context_id,
     auto_check: false  // Disable automatic eligibility checking - we do manual checks in onReflectionCompleted
   })
 
   // Call startSurvey when survey modal becomes visible
   useEffect(() => {
-    if (showSurvey && surveyTemplate && surveyCampaign && !responseId) {
+    if (showSurvey && surveyTemplate && surveyCampaign && !responseId && !surveyStarted) {
       console.log('[Survey] Modal appeared, starting survey response...')
+      setSurveyStarted(true)
       startSurvey(surveyTemplate, surveyCampaign).catch(err => {
         console.error('[Survey] Failed to start survey:', err)
+        setSurveyStarted(false) // Reset flag on error
       })
     }
-  }, [showSurvey, surveyTemplate, surveyCampaign, responseId, startSurvey])
+  }, [showSurvey, surveyTemplate, surveyCampaign, responseId, surveyStarted])
+
+  // Reset surveyStarted flag when modal closes
+  useEffect(() => {
+    if (!showSurvey) {
+      setSurveyStarted(false)
+    }
+  }, [showSurvey])
+
+  // Trigger survey after user responds post-completion
+  useEffect(() => {
+    // Check if we're waiting for user confirmation
+    if (completionDetectedAt !== null && surveyTemplate && surveyCampaign && !showSurvey) {
+      // Check if user has sent at least one message since completion was detected
+      const userMessagesSinceCompletion = messages.slice(completionDetectedAt).filter(m => m.role === 'user')
+
+      if (userMessagesSinceCompletion.length > 0) {
+        console.log('[Survey] User responded after completion, showing survey now')
+        setShowSurvey(true)
+        setCompletionDetectedAt(null) // Reset tracker
+      }
+    }
+  }, [messages, completionDetectedAt, surveyTemplate, surveyCampaign, showSurvey])
 
   // Handle survey submission
   const handleSurveySubmit = async (responses: any) => {
@@ -163,11 +199,38 @@ export default function Chat() {
   }
 
   // Handle survey completion (after thank you message)
-  const handleSurveyComplete = () => {
+  const handleSurveyComplete = async () => {
     console.log('[Survey] Survey completed, closing modal')
+
+    // Add thank you message to chat
+    const thankYouMessage = {
+      id: Date.now().toString(),
+      role: 'system' as const,
+      content: '✨ Thank you for sharing your feedback! Your insights help us refine BeAligned to better support you and others on their co-parenting journey. We\'re grateful for your time.',
+      timestamp: new Date(),
+      metadata: {
+        survey_completed: true
+      }
+    }
+
+    // Update UI immediately
+    updateMessages(prev => [...prev, thankYouMessage])
+
+    // Persist to database
+    if (session?.id) {
+      try {
+        await saveMessage(session.id, thankYouMessage)
+        console.log('[Survey] Thank you message stored to database')
+      } catch (error) {
+        console.error('[Survey] Failed to store thank you message:', error)
+      }
+    }
+
     setShowSurvey(false)
     setSurveyTemplate(null)
     setSurveyCampaign(null)
+    setSurveyDisplayContext(null)
+    setCompletionDetectedAt(null)
   }
 
   // Removed DEBUG logging
