@@ -16,7 +16,9 @@ import {
   TouchableOpacity,
   ActivityIndicator,
   StyleSheet,
+  Modal,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import { SurveyTemplate, SurveyResponseData, QuestionResponse } from '../../types/survey';
 import { QuestionRenderer } from './QuestionRenderer';
 
@@ -37,6 +39,7 @@ export function Survey({
   const [currentQuestionIndex, setCurrentQuestionIndex] = useState(0);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isValidating, setIsValidating] = useState(false);
+  const [showCloseConfirmation, setShowCloseConfirmation] = useState(false);
 
   // Determine display mode (default to multi-page for backward compatibility)
   const displayMode = survey.display_mode || 'multi-page';
@@ -66,6 +69,28 @@ export function Survey({
         return newErrors;
       });
     }
+  };
+
+  /**
+   * Handle close attempt - show confirmation dialog
+   */
+  const handleCloseAttempt = () => {
+    setShowCloseConfirmation(true);
+  };
+
+  /**
+   * Confirm close - actually dismiss the survey
+   */
+  const handleConfirmClose = () => {
+    setShowCloseConfirmation(false);
+    onDismiss();
+  };
+
+  /**
+   * Cancel close - stay in survey
+   */
+  const handleCancelClose = () => {
+    setShowCloseConfirmation(false);
   };
 
   /**
@@ -273,7 +298,7 @@ export function Survey({
       <View style={styles.header}>
         <View style={styles.headerTop}>
           <Text style={styles.title}>{survey.title}</Text>
-          <TouchableOpacity onPress={onDismiss} style={styles.closeButton}>
+          <TouchableOpacity onPress={handleCloseAttempt} style={styles.closeButton}>
             <Text style={styles.closeButtonText}>✕</Text>
           </TouchableOpacity>
         </View>
@@ -311,7 +336,7 @@ export function Survey({
       <View style={styles.navigation}>
         <TouchableOpacity
           style={[styles.navButton, styles.secondaryButton]}
-          onPress={onDismiss}
+          onPress={handleCloseAttempt}
           disabled={isSubmitting || isValidating}
         >
           <Text style={[styles.navButtonText, styles.secondaryButtonText]}>
@@ -345,7 +370,7 @@ export function Survey({
       <View style={styles.header}>
         <View style={styles.headerTop}>
           <Text style={styles.title}>{survey.title}</Text>
-          <TouchableOpacity onPress={onDismiss} style={styles.closeButton}>
+          <TouchableOpacity onPress={handleCloseAttempt} style={styles.closeButton}>
             <Text style={styles.closeButtonText}>✕</Text>
           </TouchableOpacity>
         </View>
@@ -422,7 +447,53 @@ export function Survey({
   );
 
   // Return appropriate render based on display mode
-  return isSinglePage ? renderSinglePage() : renderMultiPage();
+  return (
+    <>
+      {isSinglePage ? renderSinglePage() : renderMultiPage()}
+
+      {/* Close Confirmation Modal */}
+      <Modal
+        visible={showCloseConfirmation}
+        transparent
+        animationType="fade"
+        onRequestClose={handleCancelClose}
+      >
+        <View style={styles.modalOverlay}>
+          <View style={styles.confirmationModal}>
+            {/* Warning Icon */}
+            <View style={styles.confirmationIconContainer}>
+              <Ionicons name="alert-circle-outline" size={56} color="#F59E0B" />
+            </View>
+
+            {/* Title */}
+            <Text style={styles.confirmationTitle}>Leave Survey?</Text>
+
+            {/* Message */}
+            <Text style={styles.confirmationMessage}>
+              Your progress will be lost. Are you sure you want to leave?
+            </Text>
+
+            {/* Buttons */}
+            <View style={styles.confirmationButtons}>
+              <TouchableOpacity
+                style={[styles.confirmationButton, styles.confirmationButtonSecondary]}
+                onPress={handleCancelClose}
+              >
+                <Text style={styles.confirmationButtonTextSecondary}>Stay</Text>
+              </TouchableOpacity>
+
+              <TouchableOpacity
+                style={[styles.confirmationButton, styles.confirmationButtonPrimary]}
+                onPress={handleConfirmClose}
+              >
+                <Text style={styles.confirmationButtonTextPrimary}>Leave</Text>
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </Modal>
+    </>
+  );
 }
 
 // ================================================================
@@ -566,5 +637,76 @@ const styles = StyleSheet.create({
   },
   navButtonTextDisabled: {
     color: '#9CA3AF',
+  },
+
+  // Confirmation Modal
+  modalOverlay: {
+    flex: 1,
+    backgroundColor: 'rgba(0, 0, 0, 0.5)',
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: 20,
+  },
+  confirmationModal: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    padding: 24,
+    width: '100%',
+    maxWidth: 400,
+    alignItems: 'center',
+    shadowColor: '#000',
+    shadowOffset: { width: 0, height: 4 },
+    shadowOpacity: 0.3,
+    shadowRadius: 8,
+    elevation: 8,
+  },
+  confirmationIconContainer: {
+    marginBottom: 16,
+  },
+  confirmationTitle: {
+    fontSize: 20,
+    fontWeight: '700',
+    color: '#1F2937',
+    marginBottom: 12,
+    textAlign: 'center',
+  },
+  confirmationMessage: {
+    fontSize: 16,
+    lineHeight: 24,
+    color: '#6B7280',
+    textAlign: 'center',
+    marginBottom: 24,
+  },
+  confirmationButtons: {
+    flexDirection: 'row',
+    gap: 12,
+    width: '100%',
+  },
+  confirmationButton: {
+    flex: 1,
+    paddingVertical: 12,
+    paddingHorizontal: 24,
+    borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
+    minHeight: 48,
+  },
+  confirmationButtonSecondary: {
+    backgroundColor: '#FFFFFF',
+    borderWidth: 1,
+    borderColor: '#D1D5DB',
+  },
+  confirmationButtonPrimary: {
+    backgroundColor: '#F59E0B',
+  },
+  confirmationButtonTextSecondary: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#4B5563',
+  },
+  confirmationButtonTextPrimary: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#FFFFFF',
   },
 });
