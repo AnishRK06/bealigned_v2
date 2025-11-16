@@ -38,25 +38,31 @@ export function Survey({
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [isValidating, setIsValidating] = useState(false);
 
+  // Determine display mode (default to multi-page for backward compatibility)
+  const displayMode = survey.display_mode || 'multi-page';
+  const isSinglePage = displayMode === 'single-page';
+
   const currentQuestion = survey.questions[currentQuestionIndex];
   const isLastQuestion = currentQuestionIndex === survey.questions.length - 1;
   const totalQuestions = survey.questions.length;
   const progress = ((currentQuestionIndex + 1) / totalQuestions) * 100;
 
   /**
-   * Handle response change for current question
+   * Handle response change for any question (supports both modes)
    */
-  const handleResponseChange = (value: QuestionResponse) => {
+  const handleResponseChange = (value: QuestionResponse, questionId?: string) => {
+    const targetQuestionId = questionId || currentQuestion.id;
+
     setResponses((prev) => ({
       ...prev,
-      [currentQuestion.id]: value,
+      [targetQuestionId]: value,
     }));
 
     // Clear error for this question
-    if (errors[currentQuestion.id]) {
+    if (errors[targetQuestionId]) {
       setErrors((prev) => {
         const newErrors = { ...prev };
-        delete newErrors[currentQuestion.id];
+        delete newErrors[targetQuestionId];
         return newErrors;
       });
     }
@@ -202,7 +208,138 @@ export function Survey({
     }).length;
   };
 
-  return (
+  /**
+   * Validate all questions (for single-page mode)
+   */
+  const validateAllQuestions = (): boolean => {
+    const allErrors: Record<string, string> = {};
+
+    for (const question of survey.questions) {
+      const response = responses[question.id];
+
+      // Check required field
+      if (question.required) {
+        if (!response || !response.value || response.value === '') {
+          allErrors[question.id] = 'This question is required';
+        } else if (Array.isArray(response.value) && response.value.length === 0) {
+          allErrors[question.id] = 'Please select at least one option';
+        }
+      }
+
+      // Check follow-up required
+      if (question.followUp?.required && response?.value) {
+        if (!response.followUp || response.followUp.trim() === '') {
+          allErrors[question.id] = 'Follow-up response is required';
+        }
+      }
+    }
+
+    if (Object.keys(allErrors).length > 0) {
+      setErrors(allErrors);
+      return false;
+    }
+
+    return true;
+  };
+
+  /**
+   * Handle submit for single-page mode
+   */
+  const handleSinglePageSubmit = async () => {
+    if (!validateAllQuestions()) {
+      return;
+    }
+
+    setIsValidating(true);
+
+    try {
+      await onSubmit(responses);
+    } catch (error) {
+      console.error('Survey submission error:', error);
+      setErrors({
+        _general: 'Failed to submit survey. Please try again.',
+      });
+    } finally {
+      setIsValidating(false);
+    }
+  };
+
+  /**
+   * Render single-page mode: all questions in one scrollable view
+   */
+  const renderSinglePage = () => (
+    <View style={styles.container}>
+      {/* Header */}
+      <View style={styles.header}>
+        <View style={styles.headerTop}>
+          <Text style={styles.title}>{survey.title}</Text>
+          <TouchableOpacity onPress={onDismiss} style={styles.closeButton}>
+            <Text style={styles.closeButtonText}>✕</Text>
+          </TouchableOpacity>
+        </View>
+
+        {survey.description && (
+          <Text style={styles.description}>{survey.description}</Text>
+        )}
+      </View>
+
+      {/* All Questions */}
+      <ScrollView
+        style={styles.questionContainer}
+        contentContainerStyle={styles.singlePageContent}
+      >
+        {survey.questions.map((question, index) => (
+          <View key={question.id} style={styles.singlePageQuestionWrapper}>
+            <QuestionRenderer
+              question={question}
+              value={responses[question.id]}
+              onChange={(value) => handleResponseChange(value, question.id)}
+              error={errors[question.id]}
+            />
+            {index < survey.questions.length - 1 && (
+              <View style={styles.questionDivider} />
+            )}
+          </View>
+        ))}
+
+        {errors._general && (
+          <Text style={styles.generalError}>{errors._general}</Text>
+        )}
+      </ScrollView>
+
+      {/* Single-page navigation: Cancel and Submit */}
+      <View style={styles.navigation}>
+        <TouchableOpacity
+          style={[styles.navButton, styles.secondaryButton]}
+          onPress={onDismiss}
+          disabled={isSubmitting || isValidating}
+        >
+          <Text style={[styles.navButtonText, styles.secondaryButtonText]}>
+            Cancel
+          </Text>
+        </TouchableOpacity>
+
+        <TouchableOpacity
+          style={[styles.navButton, styles.primaryButton]}
+          onPress={handleSinglePageSubmit}
+          disabled={isSubmitting || isValidating}
+        >
+          {isSubmitting || isValidating ? (
+            <ActivityIndicator color="#FFFFFF" size="small" />
+          ) : (
+            <Text style={[styles.navButtonText, styles.primaryButtonText]}>
+              Submit
+            </Text>
+          )}
+        </TouchableOpacity>
+      </View>
+    </View>
+  );
+
+  /**
+   * Render multi-page mode: one question at a time with navigation
+   */
+  const renderMultiPage = () => (
     <View style={styles.container}>
       {/* Header */}
       <View style={styles.header}>
@@ -283,6 +420,9 @@ export function Survey({
       </View>
     </View>
   );
+
+  // Return appropriate render based on display mode
+  return isSinglePage ? renderSinglePage() : renderMultiPage();
 }
 
 // ================================================================
@@ -359,6 +499,20 @@ const styles = StyleSheet.create({
   },
   questionContent: {
     padding: 20,
+  },
+
+  // Single-page mode
+  singlePageContent: {
+    padding: 20,
+    paddingBottom: 40,
+  },
+  singlePageQuestionWrapper: {
+    marginBottom: 0,
+  },
+  questionDivider: {
+    height: 1,
+    backgroundColor: '#E5E7EB',
+    marginVertical: 24,
   },
 
   // Errors

@@ -7,7 +7,7 @@
  */
 
 import React, { useState, useEffect } from 'react';
-import { View, Text, StyleSheet } from 'react-native';
+import { View, Text, StyleSheet, Alert } from 'react-native';
 import StandardModal from '../StandardModal';
 import { Survey } from './Survey';
 import { SurveyTemplate, SurveyResponseData } from '../../types/survey';

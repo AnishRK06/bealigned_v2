@@ -77,6 +77,8 @@ export type Question =
 // SURVEY TEMPLATE TYPES
 // ================================================================
 
+export type SurveyDisplayMode = 'single-page' | 'multi-page';
+
 export interface SurveyTemplate {
   id: string;
   name: string;
@@ -85,6 +87,7 @@ export interface SurveyTemplate {
   questions: Question[];
   requires_auth: boolean;
   is_active: boolean;
+  display_mode?: SurveyDisplayMode; // Default: 'multi-page'
   created_at: string;
   updated_at: string;
 }

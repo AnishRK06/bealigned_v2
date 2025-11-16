@@ -50,3 +50,8 @@ supabase/.temp/
 supabase/.branches/
 supabase/functions/.env
 !supabase/functions/.env.example
+
+# Migration backups (local only)
+supabase/migrations_all_backup_*/
+supabase/migrations_backup/
+supabase/migrations_local_only/

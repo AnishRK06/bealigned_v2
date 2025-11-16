@@ -13,6 +13,7 @@ import {
   TouchableOpacity,
   StyleSheet,
 } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
 import {
   Question,
   RadioQuestion,
@@ -334,6 +335,43 @@ function ScaleQuestionRenderer({
     values.push(i);
   }
 
+  // Use droplet icons for 1-5 scales, numbers for others
+  const useDroplets = min === 1 && max === 5 && step === 1;
+
+  if (useDroplets) {
+    return (
+      <View style={styles.scaleContainer}>
+        <View style={styles.dropletContainer}>
+          {values.map((scaleValue) => (
+            <TouchableOpacity
+              key={scaleValue}
+              onPress={() => onChange(scaleValue)}
+              style={styles.dropletButton}
+            >
+              <Ionicons
+                name="water"
+                size={32}
+                color={
+                  value && scaleValue <= value
+                    ? '#3B82F6'
+                    : '#D1D5DB'
+                }
+              />
+            </TouchableOpacity>
+          ))}
+        </View>
+
+        {(minLabel || maxLabel) && (
+          <View style={styles.scaleLabels}>
+            {minLabel && <Text style={styles.scaleLabel}>{minLabel}</Text>}
+            <View style={{ flex: 1 }} />
+            {maxLabel && <Text style={styles.scaleLabel}>{maxLabel}</Text>}
+          </View>
+        )}
+      </View>
+    );
+  }
+
   return (
     <View style={styles.scaleContainer}>
       <View style={styles.scaleOptions}>
@@ -536,6 +574,18 @@ const styles = StyleSheet.create({
   scaleLabel: {
     fontSize: 13,
     color: '#6B7280',
+  },
+
+  // Droplet rating styles
+  dropletContainer: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    alignItems: 'center',
+    marginBottom: 6,
+  },
+  dropletButton: {
+    padding: 8,
+    marginHorizontal: 6,
   },
 
   // Follow-up styles
