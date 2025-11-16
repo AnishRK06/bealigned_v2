@@ -1,6 +1,10 @@
 import 'react-native-url-polyfill/auto'
 import AsyncStorage from '@react-native-async-storage/async-storage'
 import { createClient } from '@supabase/supabase-js'
+import { validateEnvironment } from './validateEnv'
+
+// Validate environment variables before proceeding
+validateEnvironment()
 
 // Environment toggle: 'local' or 'production'
 const environment = process.env.EXPO_PUBLIC_ENVIRONMENT || 'production'

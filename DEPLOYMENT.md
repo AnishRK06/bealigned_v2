@@ -1,105 +1,346 @@
-# Deployment Guide for bealigned.app
+# BeAligned Deployment Guide
 
-## Domain Configuration
-- **Production URL**: https://bealigned.app
-- **Platform**: Vercel
+Complete guide for deploying BeAligned to production using Vercel and Supabase.
 
-## Deployment Steps
+## Table of Contents
+- [Quick Reference](#quick-reference)
+- [Environment Setup](#environment-setup)
+- [Deployment Workflow](#deployment-workflow)
+- [Database Migrations](#database-migrations)
+- [Edge Functions](#edge-functions)
+- [Troubleshooting](#troubleshooting)
 
-### 1. Initial Deploy to Vercel
+---
+
+## Quick Reference
+
+**Production URL**: https://bealigned.com
+**Platform**: Vercel (Frontend) + Supabase (Backend)
+**Repository**: https://github.com/ksmotomann/bealigned_v2
+
+---
+
+## Environment Setup
+
+### Required Environment Variables
+
+#### Production (Vercel)
+Add these in **Vercel → Settings → Environment Variables** for **Production** environment:
+
 ```bash
-# From the root directory
-vercel --prod
+EXPO_PUBLIC_SUPABASE_PROD_URL=https://oohrdabehxzzwdmpmcfv.supabase.co
+EXPO_PUBLIC_SUPABASE_PROD_PUBLISHABLE_KEY=[your_anon_key]
+EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY=[your_stripe_key]
+EXPO_PUBLIC_BASE_URL=https://bealigned.com
+EXPO_PUBLIC_ADMIN_EDGE_KEY=[your_admin_key]
 ```
 
-### 2. Configure Domain
-In Vercel Dashboard:
-1. Go to Settings → Domains
-2. Add `bealigned.app`
-3. Follow DNS configuration instructions
+**⚠️ IMPORTANT**:
+- Use the **anon/publishable key**, NOT the service role key
+- Never set `EXPO_PUBLIC_ENVIRONMENT` in Vercel (defaults to production)
+- Secret keys (service role, API keys) go in Supabase Edge Function secrets, NOT Vercel
 
-### 3. Add Environment Variables
-In Vercel Dashboard → Settings → Environment Variables:
-- Copy all variables from `vercel-env-vars.txt`
-- Add them for Production, Preview, and Development environments
+#### Local Development
+See `.env.example` and copy to `.env` with your values.
 
-### 4. Update GitHub Webhook
-1. Go to: https://github.com/ksmotomann/bealigned/settings/webhooks
-2. Edit the existing webhook (or create new)
-3. Update configuration:
-   - **Payload URL**: `https://bealigned.app/api/github-sync/webhook`
-   - **Secret**: `bealigned-webhook-secret-2024`
-   - **Content type**: `application/json`
-   - **Events**: Issues, Issue comments
-   - **Active**: ✓
+---
 
-### 5. Verify Deployment
+## Deployment Workflow
 
-#### Check Frontend:
-- Visit: https://bealigned.app
-- Login with your credentials
-- Verify all pages load correctly
+### Standard Deployment Process
 
-#### Check Backend API:
-- Health check: https://bealigned.app/api/health
-- Should return: `{"status":"ok"}`
+```bash
+# 1. Test locally first
+npm run dev                           # Test the app
+npx supabase migration list           # Verify migrations
 
-#### Check GitHub Sync:
-1. Create a test issue on GitHub with "enhancement" label
-2. Verify it appears in BeAligned Issues Manager
-3. Add a comment on GitHub
-4. Verify comment syncs to BeAligned
+# 2. Commit changes
+git add .
+git commit -m "feat: Description"
+git push origin main
 
-## Important URLs
+# 3. Deploy database migrations
+npx supabase db push                  # Apply migrations to production
 
-### Production
-- **App**: https://bealigned.app
-- **API**: https://bealigned.app/api
-- **GitHub Webhook**: https://bealigned.app/api/github-sync/webhook
+# 4. Deploy edge functions (if changed)
+npx supabase functions deploy chat    # Deploy specific function
+# or
+npx supabase functions deploy --all   # Deploy all functions
 
-### GitHub Repository
-- **Code**: https://github.com/ksmotomann/bealigned
-- **Issues**: https://github.com/ksmotomann/bealigned/issues
-- **Webhook Settings**: https://github.com/ksmotomann/bealigned/settings/webhooks
+# 5. Verify deployment
+# Vercel auto-deploys on push to main (~2-3 minutes)
+# Check https://vercel.com for deployment status
+```
 
-### Vercel Dashboard
-- **Project**: https://vercel.com/your-username/bealigned
-- **Environment Variables**: https://vercel.com/your-username/bealigned/settings/environment-variables
+### Pre-Deployment Checklist
 
-## Monitoring
+Before deploying to production:
 
-### Check Webhook Deliveries
-1. Go to: https://github.com/ksmotomann/bealigned/settings/webhooks
-2. Click on your webhook
-3. Check "Recent Deliveries" tab
-4. Green checkmarks = successful delivery
-5. Red X = failed (click to see error details)
+- [ ] **Test locally** - Run app with `EXPO_PUBLIC_ENVIRONMENT=local`
+- [ ] **Verify migrations** - Check `supabase/migrations/` for new files
+- [ ] **Check environment variables** - Compare `.env` with `.env.example`
+- [ ] **Review code changes** - `git diff main`
+- [ ] **Run tests** (if available) - `npm test`
+- [ ] **Check Vercel environment variables** - Ensure all required vars are set
 
-### Check Vercel Logs
-1. Go to Vercel Dashboard
-2. Functions tab → View logs
-3. Monitor for any errors
+### Post-Deployment Verification
+
+After deployment completes:
+
+- [ ] **Check deployment status** - Vercel dashboard shows "Ready"
+- [ ] **Test production URL** - https://bealigned.com loads correctly
+- [ ] **Verify database connection** - Check console for Supabase logs
+- [ ] **Test core features**:
+  - [ ] User signup with alignment code
+  - [ ] Reflection creation
+  - [ ] Chat functionality
+  - [ ] Survey triggers (if applicable)
+- [ ] **Monitor error logs** - Vercel Functions logs for any issues
+
+---
+
+## Database Migrations
+
+### Creating Migrations
+
+```bash
+# Create new migration file
+npx supabase migration new descriptive_name
+
+# Edit the file: supabase/migrations/TIMESTAMP_descriptive_name.sql
+# Write idempotent SQL (use IF NOT EXISTS, etc.)
+```
+
+### Migration Best Practices
+
+✅ **DO**:
+- Use `IF NOT EXISTS` for safety
+- Include both schema changes AND data updates in one migration
+- Test locally before deploying: `npx supabase migration up`
+- Include comments explaining what the migration does
+- Use `ON CONFLICT DO NOTHING` for INSERT statements
+
+❌ **DON'T**:
+- Make destructive changes without confirmation
+- Skip local testing
+- Include sensitive data in migrations (use Edge Function secrets)
+- Create multiple migrations for one logical change
+
+### Example Migration
+
+```sql
+-- Add FRESHSTARTS alignment code
+-- Created: 2025-11-16
+-- Purpose: Add new promotional code for Fresh Starts program
+
+INSERT INTO alignment_codes (
+    code,
+    user_type,
+    trial_days,
+    conversion_price
+)
+VALUES (
+    'FRESHSTARTS',
+    'user',
+    30,
+    0.00
+)
+ON CONFLICT (code) DO NOTHING;
+```
+
+### Deploying Migrations
+
+```bash
+# Deploy all pending migrations to production
+npx supabase db push
+
+# Check migration status
+npx supabase migration list
+
+# Repair migration history if needed
+npx supabase migration repair --status reverted [migration_name]
+```
+
+### Migration Troubleshooting
+
+**"Migration already applied"**
+- Normal if migration was previously run
+- Check `supabase_migrations.schema_migrations` table
+- Use `npx supabase migration list` to see status
+
+**"Remote migration versions not found"**
+- Local migrations don't match production
+- Solution: `npx supabase migration repair` (see error message for exact command)
+
+---
+
+## Edge Functions
+
+### Deploying Functions
+
+```bash
+# Deploy single function
+npx supabase functions deploy chat
+
+# Deploy all functions
+npx supabase functions deploy --all
+
+# Test function locally
+npx supabase functions serve
+```
+
+### Function Secrets
+
+Configure sensitive variables in **Supabase Dashboard → Edge Functions → Secrets**:
+
+```bash
+OPENAI_API_KEY=[your_key]
+GROK_API_KEY=[your_key]
+RESEND_API_KEY=[your_key]
+STRIPE_SECRET_KEY=[your_key]
+```
+
+**Never** add these to Vercel - they're server-side only.
+
+---
 
 ## Troubleshooting
 
-### Webhook Not Working?
-1. Check Recent Deliveries in GitHub webhook settings
-2. Verify the URL is correct: `https://bealigned.app/api/github-sync/webhook`
-3. Check Vercel function logs for errors
-4. Ensure GITHUB_TOKEN is valid
+### Common Issues
 
-### Sync Issues?
-1. Verify GITHUB_TOKEN has repo permissions
-2. Check that issues have "enhancement" or "feature-request" labels
-3. Verify database has correct GitHub sync fields
+#### "supabaseUrl is required" Error
 
-### API Connection Issues?
-1. Check REACT_APP_API_URL is set to `https://bealigned.app`
-2. Verify CORS settings in backend
-3. Check Vercel function logs
+**Symptom**: App fails to load, console shows Supabase URL error
 
-## Security Notes
-- Keep GITHUB_TOKEN secure (regenerate if exposed)
-- Keep GITHUB_WEBHOOK_SECRET secret
-- Rotate Supabase service role key periodically
-- Monitor GitHub webhook deliveries for unauthorized attempts
+**Cause**: Missing environment variables in Vercel
+
+**Fix**:
+1. Go to Vercel → Settings → Environment Variables
+2. Ensure `EXPO_PUBLIC_SUPABASE_PROD_URL` and `EXPO_PUBLIC_SUPABASE_PROD_PUBLISHABLE_KEY` are set
+3. Redeploy from Deployments tab
+
+#### 401 Unauthorized on API Calls
+
+**Symptom**: Database queries return 401 errors
+
+**Cause**: Wrong Supabase key in Vercel (service role instead of anon key)
+
+**Fix**:
+1. Verify `EXPO_PUBLIC_SUPABASE_PROD_PUBLISHABLE_KEY` in Vercel
+2. Key should start with `eyJ...` and contain `"role":"anon"`
+3. Get correct key from Supabase Dashboard → Settings → API
+4. Update in Vercel and redeploy
+
+#### Environment Variable Changes Not Applied
+
+**Symptom**: Code changes work but environment variable changes don't
+
+**Cause**: Vercel only picks up env vars on deployment
+
+**Fix**:
+1. Add/update environment variables in Vercel
+2. Go to Deployments → Latest deployment → Redeploy
+3. Wait 2-3 minutes for deployment to complete
+
+#### Missing Reflections/Data
+
+**Symptom**: Production shows 0 reflections
+
+**Cause**: Database connection issue (usually env vars)
+
+**Fix**:
+1. Check browser console for connection errors
+2. Verify environment variables in Vercel
+3. Confirm data exists: `npx supabase db query "SELECT COUNT(*) FROM reflection_sessions"`
+
+### Validation System
+
+The app includes automatic environment validation (as of 2025-11-16):
+
+**On startup**, the app checks:
+- ✅ Required variables are present
+- ⚠️  Optional variables (warning only)
+- ❌ Throws clear error if required vars are missing
+
+See `lib/validateEnv.ts` for implementation.
+
+---
+
+## Emergency Procedures
+
+### Rollback a Bad Deployment
+
+```bash
+# In Vercel Dashboard:
+# 1. Go to Deployments tab
+# 2. Find last known good deployment
+# 3. Click "..." → "Promote to Production"
+
+# If database migration is the issue:
+# Contact Supabase support - migrations can't be auto-rolled back
+# Manual fix: Write inverse migration or restore from backup
+```
+
+### Production is Down
+
+1. **Check Vercel status**: https://vercel.com/[your-project]/deployments
+2. **Check Supabase status**: https://status.supabase.com
+3. **View error logs**: Vercel → Functions → Logs
+4. **Quick fixes**:
+   - Redeploy last known good version
+   - Check environment variables
+   - Verify Supabase connection
+   - Check database quotas/limits
+
+---
+
+## Monitoring & Maintenance
+
+### Regular Checks
+
+**Weekly**:
+- Review Vercel function logs for errors
+- Check Supabase database usage/limits
+- Monitor user signup patterns
+- Review survey response rates
+
+**Monthly**:
+- Rotate sensitive keys (service role, admin keys)
+- Review and cleanup old test data
+- Check for Supabase/Vercel billing changes
+- Update dependencies: `npm outdated`
+
+### Logs
+
+**Vercel Logs**:
+- Go to Vercel Dashboard → Functions → Logs
+- Filter by error level
+- Check for 500 errors or timeouts
+
+**Supabase Logs**:
+- Go to Supabase Dashboard → Logs
+- API logs show database queries
+- Edge Function logs show backend execution
+
+**Browser Console**:
+- Check for client-side errors
+- Look for connection issues
+- Monitor API response times
+
+---
+
+## Contact & Support
+
+**Vercel Support**: https://vercel.com/support
+**Supabase Support**: https://supabase.com/support
+**Project Documentation**: See `CLAUDE.md` for project-specific notes
+
+---
+
+## Changelog
+
+**2025-11-16**: Complete rewrite for BeAligned v2 architecture
+- Added migration workflow
+- Added environment validation system
+- Added comprehensive troubleshooting
+- Removed outdated GitHub webhook content

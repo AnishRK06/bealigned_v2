@@ -293,3 +293,121 @@ PGPASSWORD=YyHRGvAWqlnwjTEA psql -h db.oohrdabehxzzwdmpmcfv.supabase.co -p 5432 
 - never use precise chat examples as the trigger for phase advancement - they can be used as examples but not precise or near precise matching - we must program this to be guided not directed
 - if ever in doubt about the governance for this project, refer to the .md files in assets/master in this project folder
 - **CRITICAL SQL RULE:** Always escape apostrophes in PostgreSQL strings by doubling them ('It''s' not 'It's'). See SQL_CODING_STANDARDS.md for complete reference. NEVER write SQL INSERT statements without checking for unescaped apostrophes first.
+
+## DEPLOYMENT & ENVIRONMENT VARIABLES
+
+### Environment Variable Management (Updated November 16, 2025)
+
+**Critical Files:**
+- `.env` - Local development configuration (gitignored)
+- `.env.example` - Template showing all required variables (committed to git)
+- `lib/validateEnv.ts` - Automatic validation on app startup
+- `DEPLOYMENT.md` - Complete deployment guide
+
+**Environment Validation:**
+As of November 16, 2025, the app includes automatic environment variable validation that runs on startup. If required variables are missing, the app will:
+- ✅ Throw a clear error message listing missing variables
+- ✅ Reference .env.example for guidance
+- ✅ Provide specific fix instructions based on environment (local vs production)
+
+See `lib/validateEnv.ts` for implementation details.
+
+### Required Environment Variables
+
+**Production (Vercel):**
+```
+EXPO_PUBLIC_SUPABASE_PROD_URL           # Required - Supabase project URL
+EXPO_PUBLIC_SUPABASE_PROD_PUBLISHABLE_KEY  # Required - Anon key (NOT service role)
+EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY      # Required for payments
+EXPO_PUBLIC_BASE_URL                    # Required - https://bealigned.com
+EXPO_PUBLIC_ADMIN_EDGE_KEY             # Required for admin features
+```
+
+**Local Development:**
+```
+EXPO_PUBLIC_ENVIRONMENT=local           # Toggle for local/production
+EXPO_PUBLIC_SUPABASE_LOCAL_URL         # From npx supabase status
+EXPO_PUBLIC_SUPABASE_LOCAL_PUBLISHABLE_KEY  # From npx supabase status
+```
+
+**DO NOT Add to Vercel:**
+- `EXPO_PUBLIC_ENVIRONMENT` (defaults to 'production' in Vercel)
+- `SUPABASE_DB_PASSWORD` (server-side only)
+- `SUPABASE_SERVICE_ROLE_KEY` (server-side only)
+- `OPENAI_API_KEY` (use Supabase Edge Function secrets)
+- `GROK_API_KEY` (use Supabase Edge Function secrets)
+- Any other secrets (use Supabase Edge Function secrets instead)
+
+### Common Environment Issues & Fixes
+
+**Issue: "supabaseUrl is required" error**
+- Cause: Missing `EXPO_PUBLIC_SUPABASE_PROD_URL` in Vercel
+- Fix: Add variable in Vercel → Settings → Environment Variables → Redeploy
+
+**Issue: 401 Unauthorized on database calls**
+- Cause: Wrong key type (service role instead of anon/publishable key)
+- Fix: Verify `EXPO_PUBLIC_SUPABASE_PROD_PUBLISHABLE_KEY` is the anon key
+- Key should start with `eyJ...` and contain `"role":"anon"`
+
+**Issue: Environment changes not applied**
+- Cause: Vercel only picks up env vars on deployment
+- Fix: After updating variables, redeploy from Deployments tab
+
+**Issue: Production shows 0 reflections**
+- Cause: Database connection failure due to wrong/missing env vars
+- Fix: Check browser console logs, verify env vars, confirm data exists in DB
+
+### Deployment Workflow
+
+For complete deployment instructions, see `DEPLOYMENT.md`. Quick reference:
+
+```bash
+# 1. Test locally
+npm run dev
+npx supabase migration list
+
+# 2. Commit and push
+git add .
+git commit -m "feat: description"
+git push origin main
+
+# 3. Deploy migrations
+npx supabase db push
+
+# 4. Verify (Vercel auto-deploys on push)
+# Check https://vercel.com for status
+```
+
+### Migration Best Practices
+
+- Always test migrations locally first: `npx supabase migration up`
+- Use idempotent SQL (IF NOT EXISTS, ON CONFLICT DO NOTHING)
+- Include both schema changes AND data updates in one migration
+- Never skip migration files - they must be sequential
+- Document what each migration does in SQL comments
+
+**Creating Migrations:**
+```bash
+npx supabase migration new descriptive_name
+# Edit: supabase/migrations/TIMESTAMP_descriptive_name.sql
+# Test: npx supabase migration up
+# Deploy: npx supabase db push
+```
+
+### Production Deployment Checklist
+
+Before deploying:
+- [ ] Tested locally with `EXPO_PUBLIC_ENVIRONMENT=local`
+- [ ] All environment variables match `.env.example`
+- [ ] Migrations tested locally
+- [ ] Vercel environment variables verified
+- [ ] Code changes reviewed
+
+After deploying:
+- [ ] Vercel deployment status shows "Ready"
+- [ ] Production URL loads correctly
+- [ ] Database connection working (check console logs)
+- [ ] Core features tested (signup, reflection, chat, surveys)
+- [ ] Error logs monitored for issues
+
+See `DEPLOYMENT.md` for comprehensive deployment documentation.
