@@ -14,7 +14,7 @@ Complete guide for deploying BeAligned to production using Vercel and Supabase.
 
 ## Quick Reference
 
-**Production URL**: https://bealigned.com
+**Production URL**: https://bealigned.app
 **Platform**: Vercel (Frontend) + Supabase (Backend)
 **Repository**: https://github.com/ksmotomann/bealigned_v2
 
@@ -31,7 +31,7 @@ Add these in **Vercel → Settings → Environment Variables** for **Production*
 EXPO_PUBLIC_SUPABASE_PROD_URL=https://oohrdabehxzzwdmpmcfv.supabase.co
 EXPO_PUBLIC_SUPABASE_PROD_PUBLISHABLE_KEY=[your_anon_key]
 EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY=[your_stripe_key]
-EXPO_PUBLIC_BASE_URL=https://bealigned.com
+EXPO_PUBLIC_BASE_URL=https://bealigned.app
 EXPO_PUBLIC_ADMIN_EDGE_KEY=[your_admin_key]
 ```
 
@@ -88,7 +88,7 @@ Before deploying to production:
 After deployment completes:
 
 - [ ] **Check deployment status** - Vercel dashboard shows "Ready"
-- [ ] **Test production URL** - https://bealigned.com loads correctly
+- [ ] **Test production URL** - https://bealigned.app loads correctly
 - [ ] **Verify database connection** - Check console for Supabase logs
 - [ ] **Test core features**:
   - [ ] User signup with alignment code
