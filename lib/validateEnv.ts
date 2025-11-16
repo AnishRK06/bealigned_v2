@@ -33,25 +33,46 @@ const OPTIONAL_VARS = [
 /**
  * Validates environment variables based on current environment
  *
+ * Note: Uses static dot notation for process.env access because Expo's Metro
+ * bundler only inlines statically-referenced environment variables at build time.
+ * Dynamic access via process.env[varName] will not work in production builds.
+ *
  * @throws Error if required variables are missing
  */
 export function validateEnvironment(): void {
   const environment = process.env.EXPO_PUBLIC_ENVIRONMENT || 'production';
+  const missingRequired: string[] = [];
+  const missingOptional: string[] = [];
 
-  // Determine which variables are required based on environment
-  const requiredVars = environment === 'local'
-    ? REQUIRED_LOCAL_VARS
-    : REQUIRED_PRODUCTION_VARS;
+  // Check required variables based on environment (using static references)
+  if (environment === 'local') {
+    // Local environment - check local Supabase vars
+    if (!process.env.EXPO_PUBLIC_SUPABASE_LOCAL_URL) {
+      missingRequired.push('EXPO_PUBLIC_SUPABASE_LOCAL_URL');
+    }
+    if (!process.env.EXPO_PUBLIC_SUPABASE_LOCAL_PUBLISHABLE_KEY) {
+      missingRequired.push('EXPO_PUBLIC_SUPABASE_LOCAL_PUBLISHABLE_KEY');
+    }
+  } else {
+    // Production environment - check production Supabase vars
+    if (!process.env.EXPO_PUBLIC_SUPABASE_PROD_URL) {
+      missingRequired.push('EXPO_PUBLIC_SUPABASE_PROD_URL');
+    }
+    if (!process.env.EXPO_PUBLIC_SUPABASE_PROD_PUBLISHABLE_KEY) {
+      missingRequired.push('EXPO_PUBLIC_SUPABASE_PROD_PUBLISHABLE_KEY');
+    }
+  }
 
-  // Check for missing required variables
-  const missingRequired = requiredVars.filter(
-    varName => !process.env[varName]
-  );
-
-  // Check for missing optional variables (warning only)
-  const missingOptional = OPTIONAL_VARS.filter(
-    varName => !process.env[varName]
-  );
+  // Check optional variables (warnings only)
+  if (!process.env.EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY) {
+    missingOptional.push('EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY');
+  }
+  if (!process.env.EXPO_PUBLIC_BASE_URL) {
+    missingOptional.push('EXPO_PUBLIC_BASE_URL');
+  }
+  if (!process.env.EXPO_PUBLIC_ADMIN_EDGE_KEY) {
+    missingOptional.push('EXPO_PUBLIC_ADMIN_EDGE_KEY');
+  }
 
   // Throw error if required variables are missing
   if (missingRequired.length > 0) {
@@ -68,15 +89,9 @@ export function validateEnvironment(): void {
         : '3. Run `npx supabase start` to get local values',
       '',
       'See .env.example and DEPLOYMENT.md for more information.',
-      '',
-      '⚠️  TEMPORARILY ALLOWING APP TO CONTINUE FOR DEBUGGING',
     ].join('\n');
 
-    // Temporarily log as warning instead of throwing
-    console.error(errorMessage);
-    console.warn('⚠️  App will attempt to continue but may not function correctly');
-    // throw new Error(errorMessage);
-    return; // Allow app to continue
+    throw new Error(errorMessage);
   }
 
   // Warn about missing optional variables (non-blocking)
