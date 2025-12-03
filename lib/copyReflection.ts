@@ -7,7 +7,6 @@ import { Message } from '../types'
  */
 export function formatReflectionText(
   messages: Message[],
-  chatVersion: number,
   sessionId?: string,
   createdAt?: Date | string
 ): string {
@@ -61,13 +60,12 @@ export function formatReflectionText(
  */
 export async function copyReflectionToClipboard(
   messages: Message[],
-  chatVersion: number,
   sessionId?: string,
   createdAt?: Date | string
 ): Promise<{ success: boolean; error?: string }> {
   try {
     // Format the reflection text with metadata
-    const formattedText = formatReflectionText(messages, chatVersion, sessionId, createdAt)
+    const formattedText = formatReflectionText(messages, sessionId, createdAt)
 
     if (!formattedText) {
       return {

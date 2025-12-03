@@ -5,6 +5,7 @@ import { supabase } from '../../lib/supabase'
 import ds from '../../styles/design-system'
 import { exportChatPDF } from '../../lib/exportChatPDF'
 import AdminFeedbackButtons from '../AdminFeedbackButtons'
+import { anonymizeUserName, anonymizeEmail } from '../../lib/anonymization'
 
 interface Message {
   id: string
@@ -47,10 +48,11 @@ interface ReflectionDetail {
 interface ReflectionDetailModalProps {
   visible: boolean
   reflectionId: string | null
+  anonymized?: boolean
   onClose: () => void
 }
 
-export default function ReflectionDetailModal({ visible, reflectionId, onClose }: ReflectionDetailModalProps) {
+export default function ReflectionDetailModal({ visible, reflectionId, anonymized = false, onClose }: ReflectionDetailModalProps) {
   const [loading, setLoading] = useState(true)
   const [reflection, setReflection] = useState<ReflectionDetail | null>(null)
   const [messages, setMessages] = useState<Message[]>([])
@@ -317,11 +319,15 @@ export default function ReflectionDetailModal({ visible, reflectionId, onClose }
                 <Text style={styles.sectionTitle}>User Information</Text>
                 <View style={styles.infoRow}>
                   <Text style={styles.infoLabel}>Name:</Text>
-                  <Text style={styles.infoValue}>{reflection.user_name}</Text>
+                  <Text style={styles.infoValue}>
+                    {anonymized ? anonymizeUserName(reflection.id) : reflection.user_name}
+                  </Text>
                 </View>
                 <View style={styles.infoRow}>
                   <Text style={styles.infoLabel}>Email:</Text>
-                  <Text style={styles.infoValue}>{reflection.user_email}</Text>
+                  <Text style={styles.infoValue}>
+                    {anonymized ? anonymizeEmail(reflection.id) : reflection.user_email}
+                  </Text>
                 </View>
               </View>
 

@@ -51,6 +51,7 @@ export default function AdminPanel() {
     chatbotEnabled: true,
     reflectionLimit: 10,
     requireAlignmentCode: true,
+    anonymizeReflectionHistory: true,
   })
 
   const [chatConfig, setChatConfig] = useState({
@@ -129,19 +130,32 @@ export default function AdminPanel() {
   // Load system settings
   const loadSystemSettings = async () => {
     try {
+      // Load all system settings
       const { data, error } = await supabase
         .from('system_settings')
         .select('*')
-        .eq('setting_key', 'require_alignment_code')
-        .single()
+        .in('setting_key', ['require_alignment_code', 'anonymize_reflection_history'])
 
       if (error) throw error
 
-      if (data && data.setting_value) {
-        setAppConfig(prev => ({
-          ...prev,
-          requireAlignmentCode: data.setting_value.enabled ?? true
-        }))
+      if (data) {
+        const updates: Record<string, any> = {}
+
+        data.forEach(setting => {
+          if (setting.setting_key === 'require_alignment_code' && setting.setting_value) {
+            updates.requireAlignmentCode = setting.setting_value.enabled ?? true
+          }
+          if (setting.setting_key === 'anonymize_reflection_history' && setting.setting_value) {
+            updates.anonymizeReflectionHistory = setting.setting_value.enabled ?? true
+          }
+        })
+
+        if (Object.keys(updates).length > 0) {
+          setAppConfig(prev => ({
+            ...prev,
+            ...updates
+          }))
+        }
       }
     } catch (error) {
       console.error('Error loading system settings:', error)
@@ -151,16 +165,32 @@ export default function AdminPanel() {
   // Save system settings
   const saveSystemSettings = async () => {
     try {
-      const { error } = await supabase
+      const userId = (await supabase.auth.getUser()).data.user?.id
+      const now = new Date().toISOString()
+
+      // Update require_alignment_code setting
+      const { error: error1 } = await supabase
         .from('system_settings')
         .update({
           setting_value: { enabled: appConfig.requireAlignmentCode },
-          updated_at: new Date().toISOString(),
-          updated_by: (await supabase.auth.getUser()).data.user?.id
+          updated_at: now,
+          updated_by: userId
         })
         .eq('setting_key', 'require_alignment_code')
 
-      if (error) throw error
+      if (error1) throw error1
+
+      // Update anonymize_reflection_history setting
+      const { error: error2 } = await supabase
+        .from('system_settings')
+        .update({
+          setting_value: { enabled: appConfig.anonymizeReflectionHistory },
+          updated_at: now,
+          updated_by: userId
+        })
+        .eq('setting_key', 'anonymize_reflection_history')
+
+      if (error2) throw error2
 
       Alert.alert('Success', 'System settings updated successfully')
     } catch (error) {
@@ -943,6 +973,34 @@ export default function AdminPanel() {
         <Switch
           value={appConfig.analyticsEnabled}
           onValueChange={(value) => setAppConfig({...appConfig, analyticsEnabled: value})}
+          trackColor={{ false: ds.colors.neutral[300], true: ds.colors.primary.main }}
+        />
+      </View>
+
+      <View style={styles.configItem}>
+        <View style={styles.configInfo}>
+          <Text style={styles.configLabel}>Require Alignment Code for Signup</Text>
+          <Text style={styles.configDescription}>
+            Users must provide a valid alignment code to create an account
+          </Text>
+        </View>
+        <Switch
+          value={appConfig.requireAlignmentCode}
+          onValueChange={(value) => setAppConfig({...appConfig, requireAlignmentCode: value})}
+          trackColor={{ false: ds.colors.neutral[300], true: ds.colors.primary.main }}
+        />
+      </View>
+
+      <View style={styles.configItem}>
+        <View style={styles.configInfo}>
+          <Text style={styles.configLabel}>Anonymize Reflection History</Text>
+          <Text style={styles.configDescription}>
+            Hide user names and emails in reflection history (default for privacy during demos)
+          </Text>
+        </View>
+        <Switch
+          value={appConfig.anonymizeReflectionHistory}
+          onValueChange={(value) => setAppConfig({...appConfig, anonymizeReflectionHistory: value})}
           trackColor={{ false: ds.colors.neutral[300], true: ds.colors.primary.main }}
         />
       </View>

@@ -31,7 +31,6 @@ interface Step {
 interface Scenario {
   key: string
   title: string  // Short name for TEST prefix
-  version?: number  // Chat version (2 or 3), defaults to 3
   steps: Step[]  // Phase 1 → Phase 7 user inputs
 }
 
@@ -40,7 +39,6 @@ const SCENARIOS: Scenario[] = [
   {
     key: "custody_driving",
     title: "Custody & Driving",
-    version: 3,
     steps: [
       { user: "My ex refuses to drive the kids and says she's too tired.", expectedPhase: "issue" },
       { user: "I feel disrespected and like I'm carrying everything.", expectedPhase: "feelings" },
@@ -54,7 +52,6 @@ const SCENARIOS: Scenario[] = [
   {
     key: "adhd_support",
     title: "ADHD Support",
-    version: 3,
     steps: [
       { user: "My co-parent refuses ADHD testing while our son struggles." },
       { user: "Feeling: I'm angry but beneath it I'm worried about his future." },
@@ -68,7 +65,6 @@ const SCENARIOS: Scenario[] = [
   {
     key: "schedule_conflict",
     title: "Schedule Conflict",
-    version: 3,
     steps: [
       { user: "My co-parent changed the pickup time without asking me first." },
       { user: "I feel frustrated and like my time doesn't matter." },
@@ -86,18 +82,6 @@ const SCENARIOS: Scenario[] = [
  */
 function generateTestTitle(scenarioTitle: string): string {
   return `TEST: ${scenarioTitle}`
-}
-
-/**
- * Get chat function name by version
- */
-function getChatFunctionName(version: number): string {
-  const fnMap: Record<number, string> = {
-    1: "chat",
-    2: "chat-v2",
-    3: "chat-v3"
-  }
-  return fnMap[version] || "chat-v3"
 }
 
 serve(async (req) => {
@@ -119,8 +103,7 @@ serve(async (req) => {
     const body = await req.json()
     const {
       scenarioKey,
-      email = "ksmotomann@gmail.com",
-      version
+      email = "ksmotomann@gmail.com"
     } = body
 
     console.log(`🧪 Simulator started: scenario=${scenarioKey}, email=${email}`)
@@ -137,8 +120,7 @@ serve(async (req) => {
       throw new Error(`Unknown scenario: ${scenarioKey}. Available: ${SCENARIOS.map(s => s.key).join(', ')}`)
     }
 
-    const targetVersion = version ?? scenario.version ?? 3
-    console.log(`📋 Running scenario: ${scenario.title} (v${targetVersion})`)
+    console.log(`📋 Running scenario: ${scenario.title} (v7)`)
 
     // 2) Look up user by email
     const { data: userRow, error: userErr } = await supabase
