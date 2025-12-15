@@ -29,6 +29,7 @@ import FAQManager from '../../components/admin/FAQManager'
 import DeepThinkQueue from '../../components/admin/DeepThinkQueue'
 import ReflectionReviewPanel from '../../components/admin/ReflectionReviewPanel'
 import SurveyManagementPanel from '../../components/admin/SurveyManagementPanel'
+import CoachingRequestsPanel from '../../components/admin/CoachingRequestsPanel'
 import WaveCircle from '../../components/WaveCircle'
 import PulsatingHighlight from '../../components/PulsatingHighlight'
 import RippleBackground from '../../components/RippleBackground'
@@ -112,6 +113,7 @@ export default function AdminPanel() {
 
   const adminSections = [
     { id: 'reflection-review', title: 'Reflection Review', icon: 'analytics-outline' },
+    { id: 'coaching-requests', title: 'Coaching Requests', icon: 'people-outline' },
     { id: 'alignment-codes', title: 'Alignment Codes', icon: 'key-outline' },
     { id: 'deep-think', title: 'Deep Think Queue', icon: 'bulb-outline' },
     { id: 'seo', title: 'SEO Management', icon: 'search-outline' },
@@ -2198,11 +2200,14 @@ export default function AdminPanel() {
 
   const renderReflectionReviewSection = () => <ReflectionReviewPanel />
 
+  const renderCoachingRequestsSection = () => <CoachingRequestsPanel />
+
   const renderSurveyManagementSection = () => <SurveyManagementPanel />
 
   const renderActiveSection = () => {
     switch (activeSection) {
       case 'reflection-review': return renderReflectionReviewSection()
+      case 'coaching-requests': return renderCoachingRequestsSection()
       case 'alignment-codes': return renderAlignmentCodesSection()
       case 'deep-think': return renderDeepThinkSection()
       case 'seo': return renderSeoSection()

@@ -1,10 +1,11 @@
 import React, { useState, useEffect } from 'react'
-import { View, Text, ScrollView, TextInput, TouchableOpacity, StyleSheet, Alert } from 'react-native'
+import { View, Text, ScrollView, TextInput, TouchableOpacity, StyleSheet, Alert, ActivityIndicator } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { Ionicons } from '@expo/vector-icons'
 import { useRouter } from 'expo-router'
 import { supabase } from '../lib/supabase'
 import InAppNavigationHeader from '../components/InAppNavigationHeader'
+import CoachingRequestStatusView from '../components/CoachingRequestStatusView'
 import ds from '../styles/design-system'
 
 type ContactMethod = 'email' | 'text' | 'phone'
@@ -51,6 +52,59 @@ export default function FreeFirstWhyPage() {
   const [childrenAges, setChildrenAges] = useState<ChildrenAges[]>([])
   const [primaryFocus, setPrimaryFocus] = useState('')
   const [submitting, setSubmitting] = useState(false)
+
+  // Existing request tracking
+  const [existingRequest, setExistingRequest] = useState<any>(null)
+  const [checkingRequest, setCheckingRequest] = useState(true)
+  const [showStatusModal, setShowStatusModal] = useState(false)
+  const [showForm, setShowForm] = useState(false)
+
+  // Check for existing coaching request
+  useEffect(() => {
+    async function checkExistingRequest() {
+      try {
+        const { data: { user }, error: userError } = await supabase.auth.getUser()
+        if (userError || !user) {
+          setCheckingRequest(false)
+          setShowForm(true)
+          return
+        }
+
+        const { data: requests, error: requestError } = await supabase
+          .from('coaching_session_requests')
+          .select('*')
+          .eq('user_id', user.id)
+          .order('created_at', { ascending: false })
+          .limit(1)
+
+        if (requestError) throw requestError
+
+        if (requests && requests.length > 0) {
+          const latestRequest = requests[0]
+          // If request is not completed or cancelled, show status view
+          if (latestRequest.status !== 'completed' && latestRequest.status !== 'cancelled') {
+            setExistingRequest(latestRequest)
+            setShowStatusModal(true)
+            setShowForm(false)
+          } else {
+            // Completed or cancelled - allow new request
+            setShowForm(true)
+          }
+        } else {
+          // No previous requests - show form
+          setShowForm(true)
+        }
+      } catch (error) {
+        console.error('Error checking for existing request:', error)
+        // On error, show form
+        setShowForm(true)
+      } finally {
+        setCheckingRequest(false)
+      }
+    }
+
+    checkExistingRequest()
+  }, [])
 
   useEffect(() => {
     // Detect user's timezone and determine if they're in the US
@@ -108,6 +162,12 @@ export default function FreeFirstWhyPage() {
     }
   }
 
+  const handleRequestAnotherSession = () => {
+    setShowStatusModal(false)
+    setShowForm(true)
+    setExistingRequest(null)
+  }
+
   const handleSubmit = async () => {
     // Validation
     if (!firstName.trim()) {
@@ -163,7 +223,6 @@ export default function FreeFirstWhyPage() {
           contact_email: contactMethod === 'email' ? email.trim() : null,
           contact_phone: (contactMethod === 'text' || contactMethod === 'phone') ? phoneNumber.trim() : null,
           time_zone: detectedTimezone,
-          coparenting_situation: null, // Optional field
           coparenting_arrangement: coparentingArrangement || null,
           children_ages: childrenAges,
           primary_focus: primaryFocus,
@@ -266,8 +325,31 @@ Primary Focus: ${primaryFocus}`
         </TouchableOpacity>
       </View>
 
-      <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent}>
-        <View style={styles.content}>
+      {/* Loading State */}
+      {checkingRequest && (
+        <View style={styles.loadingContainer}>
+          <ActivityIndicator size="large" color={ds.colors.primary.main} />
+          <Text style={styles.loadingText}>Checking for existing requests...</Text>
+        </View>
+      )}
+
+      {/* Existing Request Status Modal */}
+      {existingRequest && (
+        <CoachingRequestStatusView
+          visible={showStatusModal}
+          onClose={() => {
+            setShowStatusModal(false)
+            router.push('/dashboard')
+          }}
+          request={existingRequest}
+          onRequestAnother={handleRequestAnotherSession}
+        />
+      )}
+
+      {/* Form - only show if we've checked and should show form */}
+      {!checkingRequest && showForm && (
+        <ScrollView style={styles.scrollView} contentContainerStyle={styles.scrollContent}>
+          <View style={styles.content}>
 
           {/* Header Card */}
           <View style={styles.headerCard}>
@@ -348,6 +430,56 @@ Primary Focus: ${primaryFocus}`
                   maxLength={14} // (XXX) XXX-XXXX = 14 characters
                 />
               )}
+            </View>
+
+            {/* Coparenting Arrangement */}
+            <View style={styles.formSection}>
+              <Text style={styles.label}>What best describes your coparenting arrangement?</Text>
+              <View style={styles.dropdownContainer}>
+                <TouchableOpacity
+                  style={styles.dropdownTrigger}
+                  onPress={() => setShowArrangementDropdown(!showArrangementDropdown)}
+                >
+                  <Text style={[
+                    styles.dropdownTriggerText,
+                    !coparentingArrangement && styles.dropdownPlaceholder
+                  ]}>
+                    {getArrangementLabel(coparentingArrangement)}
+                  </Text>
+                  <Ionicons
+                    name={showArrangementDropdown ? "chevron-up" : "chevron-down"}
+                    size={20}
+                    color={ds.colors.text.secondary}
+                  />
+                </TouchableOpacity>
+
+                {showArrangementDropdown && (
+                  <View style={styles.dropdownOptions}>
+                    <ScrollView style={styles.dropdownScroll}>
+                      {(['two_households', 'transitions_new', 'long_term', 'blended_family', 'other'] as const).map((arrangement, index, array) => (
+                        <TouchableOpacity
+                          key={arrangement}
+                          style={[
+                            styles.dropdownOption,
+                            index === array.length - 1 && styles.dropdownOptionLast
+                          ]}
+                          onPress={() => {
+                            setCoparentingArrangement(arrangement)
+                            setShowArrangementDropdown(false)
+                          }}
+                        >
+                          <Text style={styles.dropdownOptionText}>
+                            {getArrangementLabel(arrangement)}
+                          </Text>
+                          {coparentingArrangement === arrangement && (
+                            <Ionicons name="checkmark" size={20} color={ds.colors.primary.main} />
+                          )}
+                        </TouchableOpacity>
+                      ))}
+                    </ScrollView>
+                  </View>
+                )}
+              </View>
             </View>
 
             {/* Children's Ages */}
@@ -456,6 +588,7 @@ Primary Focus: ${primaryFocus}`
           </View>
         </View>
       </ScrollView>
+      )}
     </SafeAreaView>
   )
 }
@@ -464,6 +597,17 @@ const styles = StyleSheet.create({
   container: {
     flex: 1,
     backgroundColor: ds.colors.background.primary,
+  },
+  loadingContainer: {
+    flex: 1,
+    justifyContent: 'center',
+    alignItems: 'center',
+    padding: ds.spacing[6],
+  },
+  loadingText: {
+    marginTop: ds.spacing[4],
+    fontSize: ds.typography.fontSize.base.size,
+    color: ds.colors.text.secondary,
   },
   fixedBackButtonContainer: {
     position: 'absolute',

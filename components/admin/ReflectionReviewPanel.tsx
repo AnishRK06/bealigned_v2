@@ -748,22 +748,6 @@ export default function ReflectionReviewPanel() {
               </View>
             </Pressable>
 
-            {/* Anonymize Users Toggle */}
-            <Pressable
-              style={styles.excludeAdminToggle}
-              onPress={() => setAnonymizeUsers(!anonymizeUsers)}
-            >
-              <View style={styles.checkboxContainer}>
-                <Ionicons
-                  name={anonymizeUsers ? "eye-off" : "eye"}
-                  size={24}
-                  color={anonymizeUsers ? ds.colors.primary.main : ds.colors.text.tertiary}
-                />
-                <Text style={styles.checkboxLabel}>
-                  {anonymizeUsers ? 'User info anonymized' : 'Show user names'}
-                </Text>
-              </View>
-            </Pressable>
           </View>
 
           {/* Reflections List */}
