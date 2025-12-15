@@ -127,6 +127,19 @@ export default function Dashboard() {
     setEditingAnchor(null)
   }
 
+  // Generate "Your Commitment" statement from source fields
+  const generateCommitment = (reminder: any): string => {
+    if (!reminder.whyText || !reminder.cueDescription) {
+      return ''
+    }
+
+    const valuesText = reminder.values && reminder.values.length > 0
+      ? reminder.values.join(', ')
+      : 'my values'
+
+    return `When ${reminder.cueDescription}, I will pause and open BeAligned™, because my Why is: ${reminder.whyText}\n\nI want to lead with ${valuesText}—so my child feels safe and free.`
+  }
+
   const getStreakMessage = (streak: number, completedData: any[], weeklyGoal: number): string => {
     // Get start of current week (Monday)
     const now = new Date()
@@ -916,47 +929,16 @@ export default function Dashboard() {
                       {/* Expanded Content */}
                       {isExpanded && (
                         <View style={styles.anchorCardExpanded}>
-                          {/* MY CUE Section */}
-                          {reminder.cueDescription && (
-                            <View style={styles.anchorSection}>
-                              <View style={styles.anchorSectionLabel}>
-                                <Ionicons name="notifications-outline" size={16} color={ds.colors.primary.main} />
-                                <Text style={styles.anchorSectionLabelText}>MY CUE</Text>
-                              </View>
-                              <View style={styles.anchorSectionContent}>
-                                <Text style={styles.anchorSectionText}>{reminder.cueDescription}</Text>
-                              </View>
-                            </View>
-                          )}
-
-                          {/* MY WHY Section */}
+                          {/* YOUR COMMITMENT Section */}
                           <View style={styles.anchorSection}>
                             <View style={styles.anchorSectionLabel}>
                               <Ionicons name="heart-outline" size={16} color={ds.colors.primary.main} />
-                              <Text style={styles.anchorSectionLabelText}>MY WHY</Text>
+                              <Text style={styles.anchorSectionLabelText}>YOUR COMMITMENT</Text>
                             </View>
                             <View style={styles.anchorSectionContent}>
-                              <Text style={styles.anchorSectionText}>{reminder.whyText}</Text>
+                              <Text style={styles.anchorCommitmentText}>{generateCommitment(reminder)}</Text>
                             </View>
                           </View>
-
-                          {/* MY VALUES Section */}
-                          {reminder.values && reminder.values.length > 0 && (
-                            <View style={styles.anchorSection}>
-                              <View style={styles.anchorSectionLabel}>
-                                <Ionicons name="radio-button-on-outline" size={16} color={ds.colors.primary.main} />
-                                <Text style={styles.anchorSectionLabelText}>MY VALUES</Text>
-                              </View>
-                              <View style={styles.anchorValuesRow}>
-                                {reminder.values.map((value, idx) => (
-                                  <View key={idx} style={styles.anchorValueChip}>
-                                    <Ionicons name="diamond-outline" size={12} color={ds.colors.primary.main} />
-                                    <Text style={styles.anchorValueChipText}>{value}</Text>
-                                  </View>
-                                ))}
-                              </View>
-                            </View>
-                          )}
 
                           {/* Action Buttons */}
                           <View style={styles.anchorActionButtons}>
@@ -1996,6 +1978,12 @@ const styles = StyleSheet.create({
     fontSize: ds.typography.fontSize.base.size,
     lineHeight: ds.typography.fontSize.base.lineHeight * 1.4,
     color: ds.colors.text.primary,
+  },
+  anchorCommitmentText: {
+    fontSize: ds.typography.fontSize.base.size,
+    lineHeight: ds.typography.fontSize.base.lineHeight * 1.5,
+    color: ds.colors.text.primary,
+    fontStyle: 'italic',
   },
   anchorValuesRow: {
     flexDirection: 'row',
