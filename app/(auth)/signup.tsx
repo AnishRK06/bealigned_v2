@@ -189,7 +189,7 @@ export default function SignUp() {
             last_name: lastName,
             registration_code: registrationCode,
           },
-          emailRedirectTo: `${window.location.origin}/(auth)/email-verified`,
+          emailRedirectTo: `${window.location.origin}/welcome`,
         }
       })
       data = response.data
@@ -284,7 +284,7 @@ export default function SignUp() {
 
     setLoading(true)
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/(auth)/reset-password`,
+      redirectTo: `${window.location.origin}/login`,
     })
 
     if (error) {

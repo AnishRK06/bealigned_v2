@@ -9,11 +9,11 @@
       "destination": "/api/og/grounding"
     },
     {
-      "source": "/(login|signup|dashboard|chat|profile|settings|admin|history|subscription|welcome|session|faq|our-story)/:path*",
+      "source": "/(login|signup|confirm-email|email-verified|reset-password|dashboard|chat|profile|settings|admin|history|subscription|welcome|session|faq|our-story)/:path*",
       "destination": "/app.html"
     },
     {
-      "source": "/(login|signup|dashboard|chat|profile|settings|admin|history|subscription|welcome|session|faq|our-story)",
+      "source": "/(login|signup|confirm-email|email-verified|reset-password|dashboard|chat|profile|settings|admin|history|subscription|welcome|session|faq|our-story)",
       "destination": "/app.html"
     },
     {
