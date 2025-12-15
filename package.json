@@ -27,6 +27,8 @@
     "functions:deploy": "npx supabase functions deploy",
     "functions:deploy:chat-v7": "npx supabase functions deploy chat-v7",
     "db:push": "npx supabase db push",
+    "db:push:staging": "npx supabase db push --db-url postgresql://postgres:e2fvakH0sbuLuZBQ@db.jajqnjjyijbmthqplosj.supabase.co:5432/postgres",
+    "db:push:prod": "npx supabase db push --db-url postgresql://postgres:$SUPABASE_DB_PASSWORD@db.oohrdabehxzzwdmpmcfv.supabase.co:5432/postgres",
     "db:diff": "npx supabase db diff",
     "migration:new": "npx supabase migration new"
   },

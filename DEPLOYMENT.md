@@ -15,8 +15,17 @@ Complete guide for deploying BeAligned to production using Vercel and Supabase.
 ## Quick Reference
 
 **Production URL**: https://bealigned.app
+**Staging URL**: https://staging.bealigned.app
 **Platform**: Vercel (Frontend) + Supabase (Backend)
 **Repository**: https://github.com/ksmotomann/bealigned_v2
+
+### Environments
+
+| Environment | URL | Branch | Database | Purpose |
+|------------|-----|---------|----------|---------|
+| **Production** | bealigned.app | `main` | Production DB | Live app for all users |
+| **Staging** | staging.bealigned.app | `staging` | Staging DB | UAT testing before production |
+| **Local** | localhost:8081 | any | Local Supabase | Development |
 
 ---
 
@@ -37,8 +46,26 @@ EXPO_PUBLIC_ADMIN_EDGE_KEY=[your_admin_key]
 
 **⚠️ IMPORTANT**:
 - Use the **anon/publishable key**, NOT the service role key
-- Never set `EXPO_PUBLIC_ENVIRONMENT` in Vercel (defaults to production)
+- Never set `EXPO_PUBLIC_ENVIRONMENT` in Vercel production environment (defaults to production)
 - Secret keys (service role, API keys) go in Supabase Edge Function secrets, NOT Vercel
+
+#### Staging (Vercel Staging Branch)
+Add these in **Vercel → Settings → Environment Variables** for **Staging** branch only:
+
+```bash
+EXPO_PUBLIC_ENVIRONMENT=staging
+EXPO_PUBLIC_SUPABASE_STAGING_URL=https://jajqnjjyijbmthqplosj.supabase.co
+EXPO_PUBLIC_SUPABASE_STAGING_PUBLISHABLE_KEY=[staging_anon_key]
+EXPO_PUBLIC_STRIPE_PUBLISHABLE_KEY=[test_stripe_key]
+EXPO_PUBLIC_BASE_URL=https://staging.bealigned.app
+EXPO_PUBLIC_ADMIN_EDGE_KEY=[staging_admin_key]
+```
+
+**⚠️ Staging Notes**:
+- Staging uses a completely separate Supabase project
+- Test data only - may be reset periodically
+- Use test Stripe keys (not production)
+- See `STAGING.md` for UAT testing guidelines
 
 #### Local Development
 See `.env.example` and copy to `.env` with your values.
@@ -47,30 +74,72 @@ See `.env.example` and copy to `.env` with your values.
 
 ## Deployment Workflow
 
-### Standard Deployment Process
+### Three-Tier Workflow (Feature → Staging → Production)
+
+```
+Feature Branch → Preview Deployment (automatic)
+     ↓ PR review & approve
+Staging Branch → staging.bealigned.app (automatic)
+     ↓ UAT testing & approval
+Main Branch → bealigned.app (automatic)
+```
+
+### Deploying to Staging
 
 ```bash
-# 1. Test locally first
-npm run dev                           # Test the app
-npx supabase migration list           # Verify migrations
+# 1. Merge feature to staging branch
+git checkout staging
+git pull origin staging
+git merge feature/your-feature-name
 
-# 2. Commit changes
-git add .
-git commit -m "feat: Description"
+# 2. Push to trigger staging deployment
+git push origin staging
+
+# 3. Deploy database migrations to staging
+npm run db:push:staging
+
+# 4. Deployment happens automatically (~2-3 minutes)
+# Check https://staging.bealigned.app
+
+# 5. Notify UAT testers
+# See STAGING.md for UAT process
+```
+
+### Deploying to Production
+
+⚠️ **ONLY deploy to production after UAT approval on staging!**
+
+```bash
+# 1. Ensure staging has been tested and approved
+# Check STAGING.md for UAT checklist
+
+# 2. Merge staging to main
+git checkout main
+git pull origin main
+git merge staging
+
+# 3. Push to trigger production deployment
 git push origin main
 
-# 3. Deploy database migrations
-npx supabase db push                  # Apply migrations to production
+# 4. Deploy database migrations to production
+npm run db:push:prod
 
-# 4. Deploy edge functions (if changed)
-npx supabase functions deploy chat    # Deploy specific function
+# 5. Deploy edge functions (if changed)
+npx supabase functions deploy [function-name]
 # or
-npx supabase functions deploy --all   # Deploy all functions
+npx supabase functions deploy --all
 
-# 5. Verify deployment
-# Vercel auto-deploys on push to main (~2-3 minutes)
+# 6. Deployment happens automatically (~2-3 minutes)
 # Check https://vercel.com for deployment status
+
+# 7. Verify production deployment
+# Test https://bealigned.app
 ```
+
+**Migration Notes**:
+- `npm run db:push:staging` - Push to staging database
+- `npm run db:push:prod` - Push to production database
+- Always test migrations on staging first
 
 ### Pre-Deployment Checklist
 
@@ -338,6 +407,14 @@ See `lib/validateEnv.ts` for implementation.
 ---
 
 ## Changelog
+
+**2025-12-15**: Added staging environment support
+- Added three-tier deployment workflow (Feature → Staging → Production)
+- Added separate staging Supabase database
+- Added staging environment variables configuration
+- Added staging deployment workflow
+- Added npm scripts for staging database operations
+- Created STAGING.md for UAT testing guidelines
 
 **2025-11-16**: Complete rewrite for BeAligned v2 architecture
 - Added migration workflow
