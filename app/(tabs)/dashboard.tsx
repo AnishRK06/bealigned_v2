@@ -1049,7 +1049,7 @@ export default function Dashboard() {
                     style={styles.groundYourWhyButton}
                     onPress={() => setShowGroundYourWhyFlow(true)}
                   >
-                    <Text style={styles.groundYourWhyButtonText}>Ground Your Anchor →</Text>
+                    <Text style={styles.groundYourWhyButtonText}>Ground Your Why →</Text>
                   </TouchableOpacity>
                 </View>
               </>
