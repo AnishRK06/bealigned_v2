@@ -137,7 +137,17 @@ export default function Dashboard() {
       ? reminder.values.join(', ')
       : 'my values'
 
-    return `When ${reminder.cueDescription}, I will pause and open BeAligned™, because my Why is: ${reminder.whyText}\n\nI want to lead with ${valuesText}—so my child feels safe and free.`
+    // Smart handling of "When" - avoid duplication if cue already starts with "When"
+    const cueText = reminder.cueDescription.startsWith('When ') || reminder.cueDescription.startsWith('when ')
+      ? reminder.cueDescription.substring(5) // Remove "When " or "when " prefix
+      : reminder.cueDescription
+
+    // Ensure whyText flows naturally (lowercase first letter if it starts with "To")
+    const whyText = reminder.whyText.startsWith('To ')
+      ? reminder.whyText.substring(3).charAt(0).toLowerCase() + reminder.whyText.substring(4)
+      : reminder.whyText.charAt(0).toLowerCase() + reminder.whyText.substring(1)
+
+    return `When ${cueText}, I will pause and open BeAligned because I want to ${whyText}.\n\nI want to lead with ${valuesText}—so my child feels safe and free.`
   }
 
   const getStreakMessage = (streak: number, completedData: any[], weeklyGoal: number): string => {
