@@ -127,8 +127,14 @@ export default function Dashboard() {
     setEditingAnchor(null)
   }
 
-  // Generate "Your Commitment" statement from source fields
+  // Get "Your Commitment" statement - uses AI-generated if available, falls back to rule-based
   const generateCommitment = (reminder: any): string => {
+    // First, try to use stored AI-generated commitment
+    if (reminder.commitmentText) {
+      return reminder.commitmentText
+    }
+
+    // Fallback: Generate from source fields (rule-based)
     if (!reminder.whyText || !reminder.cueDescription) {
       return ''
     }

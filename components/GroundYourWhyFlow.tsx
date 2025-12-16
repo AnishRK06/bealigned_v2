@@ -19,6 +19,7 @@ import {
 } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 import ds from '../styles/design-system';
+import { supabase } from '../lib/supabase';
 
 interface GroundYourWhyFlowProps {
   visible: boolean;
@@ -38,6 +39,7 @@ export interface WhyFlowData {
   triggerType: 'time' | 'location' | 'action';
   triggerCategory?: 'time' | 'location' | 'action';
   cueDescription: string;
+  commitmentText?: string; // AI-generated commitment statement
   timePattern?: string;
   timeOfDay?: string;
   customDays?: number[];
@@ -123,6 +125,10 @@ export default function GroundYourWhyFlow({
   const [selectedCue, setSelectedCue] = useState(initialCue);
   const [customCue, setCustomCue] = useState('');
 
+  // Step 5: AI-generated commitment
+  const [commitmentText, setCommitmentText] = useState('');
+  const [generatingCommitment, setGeneratingCommitment] = useState(false);
+
   // Total steps: 0 (intro), 1 (values), 2 (why), 3 (trigger), 4 (cue), 5 (review)
   const totalSteps = 5;
 
@@ -158,6 +164,59 @@ export default function GroundYourWhyFlow({
     }
   };
 
+  // Generate AI commitment text from user's Why, values, and cue
+  const generateCommitment = async () => {
+    setGeneratingCommitment(true);
+    try {
+      const { data, error } = await supabase.functions.invoke('generate-commitment-text', {
+        body: {
+          whyText,
+          values: selectedValues,
+          cueDescription: customCue || selectedCue,
+        },
+      });
+
+      if (error) {
+        console.error('Failed to generate commitment:', error);
+        // Fallback to rule-based generation
+        const fallbackCommitment = generateFallbackCommitment();
+        setCommitmentText(fallbackCommitment);
+      } else if (data?.commitmentText) {
+        setCommitmentText(data.commitmentText);
+        console.log('✅ AI commitment generated:', data.commitmentText);
+      } else {
+        // No commitment returned, use fallback
+        const fallbackCommitment = generateFallbackCommitment();
+        setCommitmentText(fallbackCommitment);
+      }
+    } catch (err) {
+      console.error('Error calling commitment generation:', err);
+      // Fallback to rule-based generation
+      const fallbackCommitment = generateFallbackCommitment();
+      setCommitmentText(fallbackCommitment);
+    } finally {
+      setGeneratingCommitment(false);
+    }
+  };
+
+  // Fallback commitment generation (rule-based) if AI fails
+  const generateFallbackCommitment = (): string => {
+    const cueText = customCue || selectedCue;
+    const valuesText = selectedValues.join(', ');
+
+    // Smart handling of "When" - avoid duplication
+    const cueStart = cueText.startsWith('When ') || cueText.startsWith('when ')
+      ? cueText.substring(5)
+      : cueText;
+
+    // Ensure whyText flows naturally
+    const whyFlow = whyText.startsWith('To ')
+      ? whyText.substring(3).charAt(0).toLowerCase() + whyText.substring(4)
+      : whyText.charAt(0).toLowerCase() + whyText.substring(1);
+
+    return `When ${cueStart}, I will pause and open BeAligned because I want to ${whyFlow}.\n\nI want to lead with ${valuesText}—so my child feels safe and free.`;
+  };
+
   const handleNext = async () => {
     if (step === 1) {
       // Values step - can proceed if 2-3 values selected
@@ -175,6 +234,8 @@ export default function GroundYourWhyFlow({
     } else if (step === 4) {
       // Cue selection step (works for all trigger types)
       if (selectedCue || customCue.trim()) {
+        // Generate AI commitment before showing review
+        await generateCommitment();
         setStep(5); // Go to review
       }
     } else if (step === 5) {
@@ -187,6 +248,7 @@ export default function GroundYourWhyFlow({
           triggerType,
           triggerCategory: triggerType,
           cueDescription: customCue || selectedCue,
+          commitmentText, // Include AI-generated commitment
           timePattern: 'daily',
           timeOfDay: 'morning',
         });
@@ -649,20 +711,25 @@ export default function GroundYourWhyFlow({
 
     // Step 5: Review & Commitment
     if (step === 5) {
-      const commitmentText = `When ${customCue || selectedCue}, I will pause and open BeAligned™, because my Why is: ${whyText}\n\nI want to lead with ${selectedValues.join(', ')}—so my child feels safe and free.`;
-
       return (
         <View>
           <View style={styles.commitmentIcon}>
             <Ionicons name="checkmark-circle-outline" size={64} color={ds.colors.primary.main} />
           </View>
-          <Text style={styles.stepTitle}>Your Implementation Intention</Text>
+          <Text style={styles.stepTitle}>Your Commitment</Text>
           <Text style={styles.stepSubtitle}>Review your personalized commitment statement</Text>
 
-          <View style={styles.commitmentBox}>
-            <Text style={styles.commitmentLabel}>YOUR COMMITMENT</Text>
-            <Text style={styles.commitmentText}>{commitmentText}</Text>
-          </View>
+          {generatingCommitment ? (
+            <View style={styles.commitmentBox}>
+              <ActivityIndicator size="large" color={ds.colors.primary.main} />
+              <Text style={styles.generatingText}>Crafting your commitment...</Text>
+            </View>
+          ) : (
+            <View style={styles.commitmentBox}>
+              <Text style={styles.commitmentLabel}>YOUR COMMITMENT</Text>
+              <Text style={styles.commitmentText}>{commitmentText}</Text>
+            </View>
+          )}
 
           <View style={styles.reviewSection}>
             <View style={styles.reviewItem}>
@@ -1196,6 +1263,13 @@ const styles = StyleSheet.create({
     fontSize: ds.typography.fontSize.base.size,
     lineHeight: ds.typography.fontSize.base.lineHeight * 1.5,
     color: ds.colors.text.primary,
+  },
+  generatingText: {
+    fontSize: ds.typography.fontSize.sm.size,
+    color: ds.colors.text.secondary,
+    textAlign: 'center',
+    marginTop: ds.spacing[3],
+    fontStyle: 'italic',
   },
   reviewSection: {
     gap: ds.spacing[4],

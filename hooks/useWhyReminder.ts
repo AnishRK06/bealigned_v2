@@ -15,6 +15,7 @@ interface WhyReminderData {
   whyText: string | null;
   values: string[];
   cueDescription: string | null;
+  commitmentText?: string | null; // AI-generated commitment
   triggerType: 'time' | 'location' | 'action' | null;
   triggerCategory: 'time' | 'location' | 'action' | null;
   isActive: boolean;
@@ -69,6 +70,7 @@ export function useWhyReminder() {
             whyText: (templateData.whyText as string) || null,
             values: (templateData.values as string[]) || [],
             cueDescription: (templateData.cueDescription as string) || null,
+            commitmentText: (templateData.commitmentText as string) || null, // Include AI-generated commitment
             triggerType: notification.trigger_type as 'time' | 'location' | 'action',
             triggerCategory: notification.trigger_category as 'time' | 'location' | 'action',
             isActive: notification.status === 'active',
@@ -142,6 +144,7 @@ export function useWhyReminder() {
           whyText: data.whyText,
           values: data.values,
           cueDescription: data.cueDescription,
+          commitmentText: data.commitmentText, // Store AI-generated commitment
         };
 
         const { error: updateError } = await supabase
@@ -179,6 +182,31 @@ export function useWhyReminder() {
         if (rpcError) throw rpcError;
         result = recurringNotificationId;
         console.log('Why reminder created:', recurringNotificationId);
+
+        // Update template_data to include commitmentText if provided
+        if (data.commitmentText && recurringNotificationId) {
+          const { error: updateError } = await supabase
+            .from('recurring_notifications')
+            .update({
+              template_data: {
+                firstName: null, // Will be fetched from profile by RPC
+                whyText: data.whyText,
+                anchorName: null,
+                cueDescription: data.cueDescription,
+                values: data.values,
+                commitmentText: data.commitmentText, // Add AI-generated commitment
+              }
+            })
+            .eq('id', recurringNotificationId)
+            .eq('user_id', user.id);
+
+          if (updateError) {
+            console.error('Failed to update commitment text:', updateError);
+            // Don't throw - reminder is still created, just without commitment text
+          } else {
+            console.log('Commitment text stored:', data.commitmentText);
+          }
+        }
       }
 
       // Refresh data
