@@ -913,8 +913,8 @@ export default function Dashboard() {
                           <View style={styles.anchorCardHeaderIcon}>
                             <Ionicons name="water" size={24} color={ds.colors.primary.main} />
                           </View>
-                          <Text style={styles.anchorCardTitle} numberOfLines={1}>
-                            {reminder.whyText}
+                          <Text style={styles.anchorCardTitle} numberOfLines={3}>
+                            {generateCommitment(reminder)}
                           </Text>
                         </View>
                         <View style={styles.anchorCardHeaderRight}>
@@ -929,16 +929,47 @@ export default function Dashboard() {
                       {/* Expanded Content */}
                       {isExpanded && (
                         <View style={styles.anchorCardExpanded}>
-                          {/* YOUR COMMITMENT Section */}
+                          {/* MY CUE Section */}
+                          {reminder.cueDescription && (
+                            <View style={styles.anchorSection}>
+                              <View style={styles.anchorSectionLabel}>
+                                <Ionicons name="notifications-outline" size={16} color={ds.colors.primary.main} />
+                                <Text style={styles.anchorSectionLabelText}>MY CUE</Text>
+                              </View>
+                              <View style={styles.anchorSectionContent}>
+                                <Text style={styles.anchorSectionText}>{reminder.cueDescription}</Text>
+                              </View>
+                            </View>
+                          )}
+
+                          {/* MY WHY Section */}
                           <View style={styles.anchorSection}>
                             <View style={styles.anchorSectionLabel}>
                               <Ionicons name="heart-outline" size={16} color={ds.colors.primary.main} />
-                              <Text style={styles.anchorSectionLabelText}>YOUR COMMITMENT</Text>
+                              <Text style={styles.anchorSectionLabelText}>MY WHY</Text>
                             </View>
                             <View style={styles.anchorSectionContent}>
-                              <Text style={styles.anchorCommitmentText}>{generateCommitment(reminder)}</Text>
+                              <Text style={styles.anchorSectionText}>{reminder.whyText}</Text>
                             </View>
                           </View>
+
+                          {/* MY VALUES Section */}
+                          {reminder.values && reminder.values.length > 0 && (
+                            <View style={styles.anchorSection}>
+                              <View style={styles.anchorSectionLabel}>
+                                <Ionicons name="radio-button-on-outline" size={16} color={ds.colors.primary.main} />
+                                <Text style={styles.anchorSectionLabelText}>MY VALUES</Text>
+                              </View>
+                              <View style={styles.anchorValuesRow}>
+                                {reminder.values.map((value, idx) => (
+                                  <View key={idx} style={styles.anchorValueChip}>
+                                    <Ionicons name="diamond-outline" size={12} color={ds.colors.primary.main} />
+                                    <Text style={styles.anchorValueChipText}>{value}</Text>
+                                  </View>
+                                ))}
+                              </View>
+                            </View>
+                          )}
 
                           {/* Action Buttons */}
                           <View style={styles.anchorActionButtons}>
