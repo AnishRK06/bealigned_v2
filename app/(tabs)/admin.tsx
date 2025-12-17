@@ -114,7 +114,7 @@ export default function AdminPanel() {
   const adminSections = [
     { id: 'reflection-review', title: 'Reflection Review', icon: 'analytics-outline' },
     { id: 'coaching-requests', title: 'Coaching Requests', icon: 'people-outline' },
-    { id: 'alignment-codes', title: 'Alignment Codes', icon: 'key-outline' },
+    { id: 'alignment-codes', title: 'Promo Codes', icon: 'key-outline' },
     { id: 'deep-think', title: 'Deep Think Queue', icon: 'bulb-outline' },
     { id: 'seo', title: 'SEO Management', icon: 'search-outline' },
     { id: 'content', title: 'Content Management', icon: 'document-text-outline' },
@@ -360,14 +360,14 @@ export default function AdminPanel() {
 
       if (error) {
         if (error.code === '23505') {
-          Alert.alert('Error', 'This alignment code already exists')
+          Alert.alert('Error', 'This promo code already exists')
         } else {
           Alert.alert('Error', error.message)
         }
         return
       }
 
-      Alert.alert('Success', 'Alignment code created successfully!')
+      Alert.alert('Success', 'Promo code created successfully!')
       setNewCode('')
       setNewDescription('')
       setNewMaxUses('')
@@ -375,7 +375,7 @@ export default function AdminPanel() {
       setShowCreateForm(false)
       loadAlignmentCodes()
     } catch (err) {
-      Alert.alert('Error', 'Failed to create alignment code')
+      Alert.alert('Error', 'Failed to create promo code')
     } finally {
       setCreating(false)
     }
@@ -384,7 +384,7 @@ export default function AdminPanel() {
   const deactivateAlignmentCode = async (codeId: string) => {
     Alert.alert(
       'Deactivate Code',
-      'Are you sure you want to deactivate this alignment code?',
+      'Are you sure you want to deactivate this promo code?',
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -402,7 +402,7 @@ export default function AdminPanel() {
                 return
               }
 
-              Alert.alert('Success', 'Alignment code deactivated')
+              Alert.alert('Success', 'Promo code deactivated')
               loadAlignmentCodes()
             } catch (err) {
               Alert.alert('Error', 'Failed to deactivate code')
@@ -1037,9 +1037,9 @@ export default function AdminPanel() {
 
   const renderAnalyticsSection = () => (
     <View style={styles.sectionContent}>
-      <Text style={styles.sectionTitle}>Alignment Code Analytics</Text>
+      <Text style={styles.sectionTitle}>Promo Code Analytics</Text>
       <Text style={styles.subsectionDescription}>
-        Track performance, usage patterns, and effectiveness of your alignment codes
+        Track performance, usage patterns, and effectiveness of your promo codes
       </Text>
 
       {/* Analytics Tabs */}
@@ -1243,7 +1243,7 @@ export default function AdminPanel() {
     <View style={styles.sectionContent}>
       <Text style={styles.sectionTitle}>User Management</Text>
       <Text style={styles.subsectionDescription}>
-        Manage user accounts, view alignment codes, and update user roles
+        Manage user accounts, view promo codes, and update user roles
       </Text>
 
       {loadingUsers ? (
@@ -1290,7 +1290,7 @@ export default function AdminPanel() {
                 style={styles.searchInput}
                 value={userSearchQuery}
                 onChangeText={handleSearch}
-                placeholder="Search by name, email, or alignment code..."
+                placeholder="Search by name, email, or promo code..."
                 placeholderTextColor={ds.colors.text.secondary}
               />
             </View>
@@ -1418,7 +1418,7 @@ export default function AdminPanel() {
                           </Text>
                         </View>
                         <View style={styles.userDetailItem}>
-                          <Text style={styles.userDetailLabel}>Alignment Code</Text>
+                          <Text style={styles.userDetailLabel}>Promo Code</Text>
                           <Text style={styles.userDetailValue}>{user.alignment_code_used || 'None'}</Text>
                         </View>
                         <View style={styles.userDetailItem}>
@@ -1489,10 +1489,10 @@ export default function AdminPanel() {
                         </>
                       )}
 
-                      {/* Alignment Code History */}
-                      <Text style={styles.subsectionTitle}>Alignment Code History</Text>
+                      {/* Promo Code History */}
+                      <Text style={styles.subsectionTitle}>Promo Code History</Text>
                       {userAlignmentCodes.length === 0 ? (
-                        <Text style={styles.comingSoonDescription}>No alignment codes used</Text>
+                        <Text style={styles.comingSoonDescription}>No promo codes used</Text>
                       ) : (
                         <View style={styles.codesContainer}>
                           {userAlignmentCodes.map((userCode: any) => (

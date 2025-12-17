@@ -158,7 +158,7 @@ export default function AlignmentCodesPanel() {
     } catch (error) {
       console.error('Error loading alignment codes:', error)
       if (Platform.OS === 'web') {
-        window.alert('Failed to load alignment codes')
+        window.alert('Failed to load promo codes')
       }
     } finally {
       setLoading(false)
@@ -225,7 +225,7 @@ export default function AlignmentCodesPanel() {
       if (error) throw error
 
       if (Platform.OS === 'web') {
-        window.alert('Alignment code updated successfully!')
+        window.alert('Promo code updated successfully!')
       }
 
       setShowEditModal(false)
@@ -235,7 +235,7 @@ export default function AlignmentCodesPanel() {
     } catch (error) {
       console.error('Error updating alignment code:', error)
       if (Platform.OS === 'web') {
-        window.alert('Failed to update alignment code')
+        window.alert('Failed to update promo code')
       }
     } finally {
       setSaving(false)
@@ -266,7 +266,7 @@ export default function AlignmentCodesPanel() {
       {/* Header */}
       <View style={styles.header}>
         <View>
-          <Text style={styles.title}>Alignment Codes</Text>
+          <Text style={styles.title}>Promo Codes</Text>
           <Text style={styles.subtitle}>Manage access codes and track user engagement</Text>
         </View>
         <View style={styles.superAdminBadge}>
@@ -391,7 +391,7 @@ export default function AlignmentCodesPanel() {
       </View>
 
       {/* Data Table Header */}
-      <Text style={styles.sectionTitle}>Alignment Codes Overview</Text>
+      <Text style={styles.sectionTitle}>Promo Codes Overview</Text>
       <Text style={styles.sectionSubtitle}>
         Comprehensive tracking of all access codes and user engagement metrics. Click on any code row to view and manage its notification schedule.
       </Text>
@@ -514,7 +514,7 @@ export default function AlignmentCodesPanel() {
       {filteredCodes.length === 0 && (
         <View style={styles.emptyState}>
           <Ionicons name="search-outline" size={48} color={ds.colors.text.tertiary} />
-          <Text style={styles.emptyText}>No alignment codes found</Text>
+          <Text style={styles.emptyText}>No promo codes found</Text>
         </View>
       )}
 

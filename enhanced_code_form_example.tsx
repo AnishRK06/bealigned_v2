@@ -53,7 +53,7 @@ export default function EnhancedCodeForm() {
   return (
     <View style={{ padding: 20 }}>
       <Text style={{ fontSize: 18, fontWeight: 'bold', marginBottom: 20 }}>
-        Create Alignment Code
+        Create Promo Code
       </Text>
 
       {/* Basic Code Info */}
@@ -306,7 +306,7 @@ export default function EnhancedCodeForm() {
         }}
       >
         <Text style={{ color: 'white', fontWeight: 'bold', fontSize: 16 }}>
-          Create Alignment Code
+          Create Promo Code
         </Text>
       </Pressable>
     </View>

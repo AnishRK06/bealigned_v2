@@ -89,9 +89,9 @@ export default function AnalyticsPanel() {
 
   return (
     <View style={styles.container}>
-      <Text style={styles.title}>Alignment Code Analytics</Text>
+      <Text style={styles.title}>Promo Code Analytics</Text>
       <Text style={styles.subtitle}>
-        Track performance, usage patterns, and effectiveness of your alignment codes
+        Track performance, usage patterns, and effectiveness of your promo codes
       </Text>
 
       {/* Sub-tabs */}

@@ -18,9 +18,9 @@ export default function AlignmentAnalyticsManager() {
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <Text style={styles.title}>Alignment Codes</Text>
+        <Text style={styles.title}>Promo Codes</Text>
         <Text style={styles.subtitle}>
-          Manage alignment codes and view analytics
+          Manage promo codes and view analytics
         </Text>
       </View>
 
