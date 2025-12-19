@@ -37,6 +37,11 @@ export default function MarketingFooter({ activeLink, hideCTA = false }: Marketi
 
           <View style={styles.footerNav}>
             <Pressable
+              onPress={() => router.push('/(marketing)')}
+            >
+              <Text style={styles.footerLink}>Home</Text>
+            </Pressable>
+            <Pressable
               style={[styles.footerLinkContainer, activeLink === 'our-story' && styles.footerLinkContainerActive]}
               onPress={() => router.push('/(marketing)/our-story')}
             >

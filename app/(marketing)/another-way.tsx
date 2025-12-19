@@ -103,7 +103,7 @@ export default function AnotherWay() {
             <Text style={styles.cardDescription}>
               We include this option because children process change differently than adults—and narrative can be a protective bridge when framed with care.
             </Text>
-            <Pressable onPress={() => handleExternalLink('https://storytailor.ai/')}>
+            <Pressable onPress={() => handleExternalLink('https://www.storytailor.com/')}>
               <Text style={[styles.cardLink, styles.cardLinkCentered]}>Learn about Storytailor ↗</Text>
             </Pressable>
           </View>
@@ -239,7 +239,7 @@ const styles = StyleSheet.create({
   },
   logoImage: {
     width: '100%',
-    height: 80,
+    height: 160,
     marginBottom: ds.spacing[4],
   },
   cardTitle: {
@@ -288,8 +288,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   storytailorLogo: {
-    width: 200,
-    height: 60,
+    width: 280,
+    height: 80,
     marginBottom: ds.spacing[4],
   },
   storytailorTagline: {
