@@ -33,11 +33,9 @@ export default function WhyItWorks() {
         </View>
       </AnimatedWaveHero>
 
-      {/* Main Content */}
-      <View style={styles.contentWrapper}>
-
-        {/* The Reality Section */}
-        <View style={styles.section}>
+      {/* The Reality Section - Grey */}
+      <View style={styles.sectionGrey}>
+        <View style={styles.sectionInner}>
           <Text style={styles.sectionTitle}>The Reality</Text>
           <Text style={styles.text}>
             Years of work in family systems, courts, and high-conflict co-parenting revealed a consistent truth:
@@ -47,9 +45,11 @@ export default function WhyItWorks() {
           <Text style={styles.text}>More pressure doesn't help.</Text>
           <Text style={styles.blueItalic}>What helps is clarity — and clarity comes from alignment.</Text>
         </View>
+      </View>
 
-        {/* What the Research Shows Section */}
-        <View style={styles.section}>
+      {/* What the Research Shows Section - White */}
+      <View style={styles.sectionWhite}>
+        <View style={styles.sectionInner}>
           <Text style={styles.sectionTitle}>What the Research Shows</Text>
           <Text style={styles.text}>
             Across neuroscience, behavioral science, and conflict resolution, research points in the same direction:
@@ -57,15 +57,15 @@ export default function WhyItWorks() {
 
           <View style={styles.iconList}>
             <View style={styles.iconItem}>
-              <Ionicons name="fitness-outline" size={24} color="#5EC3EA" style={styles.icon} />
+              <Ionicons name="fitness-outline" size={24} color="#5B9BAE" style={styles.icon} />
               <Text style={styles.iconText}>Stress narrows attention and decision-making</Text>
             </View>
             <View style={styles.iconItem}>
-              <Ionicons name="refresh-outline" size={24} color="#5EC3EA" style={styles.icon} />
+              <Ionicons name="refresh-outline" size={24} color="#5B9BAE" style={styles.icon} />
               <Text style={styles.iconText}>Threat responses override long-term thinking</Text>
             </View>
             <View style={styles.iconItem}>
-              <Ionicons name="radio-button-on-outline" size={24} color="#5EC3EA" style={styles.icon} />
+              <Ionicons name="radio-button-on-outline" size={24} color="#5B9BAE" style={styles.icon} />
               <Text style={styles.iconText}>Reactivity increases as clarity decreases</Text>
             </View>
           </View>
@@ -86,11 +86,9 @@ export default function WhyItWorks() {
           <Text style={styles.text}>
             This is a core insight of decision science and is reflected in the work of Annie Duke.
           </Text>
-        </View>
 
-        {/* Continued Research Section */}
-        <View style={styles.section}>
-          <Text style={styles.text}>
+          {/* Continued Research - same white section */}
+          <Text style={[styles.text, { marginTop: ds.spacing[8] }]}>
             Lasting change also depends on follow-through. It sticks when the right choice is easier to act on, when timing is considered, and when short-term rewards aren't working against long-term goals.
           </Text>
 
@@ -108,9 +106,11 @@ export default function WhyItWorks() {
             BeAligned™ brings structure, behavior support, and values together in a guided process parents can actually use when emotions are high.
           </Text>
         </View>
+      </View>
 
-        {/* Designed for Integrity Section */}
-        <View style={styles.section}>
+      {/* Designed for Integrity Section - Grey */}
+      <View style={styles.sectionGrey}>
+        <View style={styles.sectionInner}>
           <Text style={styles.sectionTitle}>Designed for Integrity</Text>
           <Text style={styles.text}>BeAligned™ was built with clear boundaries.</Text>
           <Text style={styles.text}>It does not provide legal advice.</Text>
@@ -129,9 +129,11 @@ export default function WhyItWorks() {
             Everything is private, secure, and non-judgmental — because safety comes first.
           </Text>
         </View>
+      </View>
 
-        {/* Where BeH2O Fits Section */}
-        <View style={styles.section}>
+      {/* Where BeH2O Fits Section - White */}
+      <View style={styles.sectionWhite}>
+        <View style={styles.sectionInner}>
           <Text style={styles.sectionTitle}>Where BeH2O® Fits</Text>
           <Text style={styles.text}>
             BeAligned™ draws from BeH2O®, an evidence-based co-parenting system developed through years of work with families, courts, and professionals.
@@ -156,9 +158,11 @@ export default function WhyItWorks() {
             <Text style={styles.link}>Learn more about BeH2O® →</Text>
           </Pressable>
         </View>
+      </View>
 
-        {/* Why One Parent Is Enough Section */}
-        <View style={styles.section}>
+      {/* Why One Parent Is Enough Section - Grey */}
+      <View style={styles.sectionGrey}>
+        <View style={styles.sectionInner}>
           <Text style={styles.sectionTitle}>Why One Parent Is Enough</Text>
           <Text style={styles.text}>Progress doesn't require cooperation to begin.</Text>
           <Text style={styles.text}>
@@ -175,16 +179,17 @@ export default function WhyItWorks() {
           <Text style={styles.coralText}>This isn't about winning.</Text>
           <Text style={styles.coralText}>It's about shifting the system around the child.</Text>
         </View>
+      </View>
 
-        {/* Why This Matters Section */}
-        <View style={styles.section}>
+      {/* Why This Matters Section - White */}
+      <View style={styles.sectionWhite}>
+        <View style={styles.sectionInner}>
           <Text style={styles.sectionTitle}>Why This Matters</Text>
           <Text style={styles.text}>This is what makes alignment practical — not theoretical.</Text>
           <Text style={styles.text}>
             And why even one parent choosing differently can shift an entire system.
           </Text>
         </View>
-
       </View>
 
       {/* Footer */}
@@ -225,20 +230,25 @@ const styles = StyleSheet.create({
     fontFamily: ds.typography.fontFamily.base,
     lineHeight: ds.typography.fontSize.lg.lineHeight + 4,
   },
-  contentWrapper: {
+  sectionGrey: {
+    backgroundColor: '#F8F9FA',
+    paddingVertical: ds.spacing[12],
+    paddingHorizontal: ds.spacing[10],
+  },
+  sectionWhite: {
+    backgroundColor: '#FFFFFF',
+    paddingVertical: ds.spacing[12],
+    paddingHorizontal: ds.spacing[10],
+  },
+  sectionInner: {
     maxWidth: 900,
     width: '100%',
     alignSelf: 'center',
-    paddingHorizontal: ds.spacing[10],
-    paddingVertical: ds.spacing[16],
-  },
-  section: {
-    marginBottom: ds.spacing[12],
   },
   sectionTitle: {
     fontSize: ds.typography.fontSize['3xl'].size,
-    fontWeight: ds.typography.fontWeight.bold,
-    color: '#5EC3EA',
+    fontWeight: ds.typography.fontWeight.medium,
+    color: '#5B9BAE',
     marginBottom: ds.spacing[4],
     fontFamily: ds.typography.fontFamily.heading,
   },
@@ -259,7 +269,7 @@ const styles = StyleSheet.create({
   },
   blueItalic: {
     fontSize: ds.typography.fontSize.lg.size,
-    color: '#5EC3EA',
+    color: '#5B9BAE',
     fontStyle: 'italic',
     marginTop: ds.spacing[2],
     marginBottom: ds.spacing[4],
@@ -283,9 +293,9 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   quoteBox: {
-    backgroundColor: 'rgba(94, 195, 234, 0.08)',
+    backgroundColor: 'rgba(91, 155, 174, 0.08)',
     borderLeftWidth: 4,
-    borderLeftColor: '#5EC3EA',
+    borderLeftColor: '#5B9BAE',
     paddingVertical: ds.spacing[4],
     paddingHorizontal: ds.spacing[5],
     marginVertical: ds.spacing[4],
@@ -293,7 +303,7 @@ const styles = StyleSheet.create({
   },
   quoteText: {
     fontSize: ds.typography.fontSize.lg.size,
-    color: '#5EC3EA',
+    color: '#5B9BAE',
     fontFamily: ds.typography.fontFamily.base,
     lineHeight: ds.typography.fontSize.lg.lineHeight + 4,
   },
@@ -310,7 +320,7 @@ const styles = StyleSheet.create({
   },
   link: {
     fontSize: ds.typography.fontSize.base.size,
-    color: '#5EC3EA',
+    color: '#5B9BAE',
     fontWeight: ds.typography.fontWeight.medium,
     fontFamily: ds.typography.fontFamily.base,
     marginTop: ds.spacing[2],
