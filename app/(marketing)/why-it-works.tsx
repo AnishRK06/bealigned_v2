@@ -293,13 +293,12 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   quoteBox: {
-    backgroundColor: 'rgba(107, 197, 217, 0.08)',
-    borderLeftWidth: 4,
+    backgroundColor: 'rgba(107, 197, 217, 0.06)',
+    borderLeftWidth: 3,
     borderLeftColor: '#6BC5D9',
-    paddingVertical: ds.spacing[3],
-    paddingHorizontal: ds.spacing[4],
-    marginVertical: ds.spacing[3],
-    borderRadius: ds.borderRadius.md,
+    paddingVertical: ds.spacing[2],
+    paddingHorizontal: ds.spacing[3],
+    marginVertical: ds.spacing[2],
   },
   quoteText: {
     fontSize: ds.typography.fontSize.lg.size,

@@ -1,4 +1,4 @@
-import React from 'react'
+import React, { useState, useEffect } from 'react'
 import { View, StyleSheet, Platform } from 'react-native'
 import { LinearGradient } from 'expo-linear-gradient'
 import ds from '../styles/design-system'
@@ -16,7 +16,14 @@ export default function AnimatedWaveHero({
   baseColors = ds.gradients.hero,
   sunriseEffect = false,
 }: AnimatedWaveHeroProps) {
-  
+  // Unique animation ID that changes on mount to force CSS animation restart
+  const [animId, setAnimId] = useState(() => Date.now())
+
+  useEffect(() => {
+    // Generate new animation ID on mount to restart animations
+    setAnimId(Date.now())
+  }, [])
+
   // For native platforms, use LinearGradient
   if (Platform.OS !== 'web') {
     return (
@@ -92,20 +99,20 @@ export default function AnimatedWaveHero({
             width: '200%',
             height: '100%',
             left: '-50%',
-            animation: 'wave1 8s ease-in-out infinite',
+            animation: `wave1-${animId} 10s linear infinite`,
           }}
           viewBox="0 0 1440 320"
           preserveAspectRatio="none"
         >
           <defs>
-            <linearGradient id="wave1-gradient" x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stopColor="rgba(255,255,255,0.35)" />
+            <linearGradient id={`wave1-gradient-${animId}`} x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stopColor="rgba(255,255,255,0.15)" />
               <stop offset="100%" stopColor="rgba(255,255,255,0)" />
             </linearGradient>
           </defs>
           <path
-            fill="url(#wave1-gradient)"
-            d="M0,140 C320,260,640,60,960,140 C1280,260,1600,60,1920,140 L1920,320 L0,320 Z"
+            fill={`url(#wave1-gradient-${animId})`}
+            d="M0,160 C160,200,320,120,480,180 C640,240,800,100,960,160 C1120,220,1280,80,1440,140 C1600,200,1760,120,1920,160 L1920,320 L0,320 Z"
           />
         </svg>
 
@@ -116,75 +123,54 @@ export default function AnimatedWaveHero({
             width: '200%',
             height: '100%',
             left: '-50%',
-            animation: 'wave2 12s ease-in-out infinite',
-            animationDelay: '-2s',
+            animation: `wave2-${animId} 14s linear infinite`,
+            animationDelay: '-3s',
           }}
           viewBox="0 0 1440 320"
           preserveAspectRatio="none"
         >
           <defs>
-            <linearGradient id="wave2-gradient" x1="0%" y1="0%" x2="0%" y2="100%">
-              <stop offset="0%" stopColor="rgba(255,255,255,0.3)" />
+            <linearGradient id={`wave2-gradient-${animId}`} x1="0%" y1="0%" x2="0%" y2="100%">
+              <stop offset="0%" stopColor="rgba(255,255,255,0.12)" />
               <stop offset="100%" stopColor="rgba(255,255,255,0)" />
             </linearGradient>
           </defs>
           <path
-            fill="url(#wave2-gradient)"
-            d="M0,240 C320,200,640,280,960,240 C1280,200,1600,280,1920,240 L1920,320 L0,320 Z"
+            fill={`url(#wave2-gradient-${animId})`}
+            d="M0,200 C160,160,320,240,480,180 C640,120,800,260,960,200 C1120,140,1280,260,1440,180 C1600,120,1760,240,1920,200 L1920,320 L0,320 Z"
           />
         </svg>
 
       </div>
 
-      {/* CSS Animations */}
+      {/* CSS Animations - using dynamic names to force restart on navigation */}
       <style>{`
-        @keyframes wave1 {
-          0%, 100% {
+        @keyframes wave1-${animId} {
+          0% {
             transform: translateX(0) translateY(0);
-          }
-          25% {
-            transform: translateX(-10%) translateY(-10px);
           }
           50% {
-            transform: translateX(-20%) translateY(5px);
+            transform: translateX(-25%) translateY(-12px);
           }
-          75% {
-            transform: translateX(-10%) translateY(-5px);
+          100% {
+            transform: translateX(0) translateY(0);
           }
         }
 
-        @keyframes wave2 {
-          0%, 100% {
+        @keyframes wave2-${animId} {
+          0% {
             transform: translateX(0) translateY(0);
           }
-          33% {
-            transform: translateX(10%) translateY(10px);
+          50% {
+            transform: translateX(20%) translateY(-20px);
           }
-          66% {
-            transform: translateX(-5%) translateY(-8px);
-          }
-        }
-
-        @keyframes wave3 {
-          0%, 100% {
+          100% {
             transform: translateX(0) translateY(0);
-          }
-          20% {
-            transform: translateX(5%) translateY(12px);
-          }
-          40% {
-            transform: translateX(-10%) translateY(-6px);
-          }
-          60% {
-            transform: translateX(8%) translateY(8px);
-          }
-          80% {
-            transform: translateX(-3%) translateY(-10px);
           }
         }
 
         /* Shimmer effect */
-        @keyframes shimmer {
+        @keyframes shimmer-${animId} {
           0% {
             background-position: -1000px 0;
           }
@@ -202,9 +188,9 @@ export default function AnimatedWaveHero({
           left: 0,
           right: 0,
           bottom: 0,
-          background: 'linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.1) 50%, transparent 100%)',
+          background: 'linear-gradient(90deg, transparent 0%, rgba(255,255,255,0.05) 50%, transparent 100%)',
           backgroundSize: '1000px 100%',
-          animation: 'shimmer 8s linear infinite',
+          animation: `shimmer-${animId} 8s linear infinite`,
           zIndex: 2,
           pointerEvents: 'none',
         }}

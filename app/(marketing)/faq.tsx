@@ -47,50 +47,138 @@ export default function FAQ() {
   const [loading, setLoading] = useState(true)
 
   const renderAnswerText = (text: string) => {
-    // Check if text contains the special link format
-    if (text.includes('[LINK]') && text.includes('[/LINK]')) {
-      const beforeLink = text.split('[LINK]')[0]
-      const linkSection = text.split('[LINK]')[1].split('[/LINK]')[0]
-      const afterLink = text.split('[/LINK]')[1] || ''
+    // Split text into paragraphs
+    const paragraphs = text.split('\n\n')
 
-      // Parse link section: "Read our full [Privacy Policy] and [Terms]."
-      const parts = linkSection.split(/(\[.*?\])/)
+    const renderTextWithLinks = (content: string, key: string) => {
+      // Handle [LINK]...[/LINK] format for Privacy Policy and Terms
+      if (content.includes('[LINK]') && content.includes('[/LINK]')) {
+        const beforeLink = content.split('[LINK]')[0]
+        const linkSection = content.split('[LINK]')[1].split('[/LINK]')[0]
+        const afterLink = content.split('[/LINK]')[1] || ''
 
-      return (
-        <Text style={styles.answerText}>
-          {beforeLink}
-          {parts.map((part, index) => {
-            if (part === '[Privacy Policy]') {
-              return (
-                <Text
-                  key={index}
-                  style={styles.linkText}
-                  onPress={() => router.push('/(marketing)/privacy')}
-                >
-                  Privacy Policy
-                </Text>
-              )
-            } else if (part === '[Terms]') {
-              return (
-                <Text
-                  key={index}
-                  style={styles.linkText}
-                  onPress={() => router.push('/(marketing)/terms')}
-                >
-                  Terms
-                </Text>
-              )
-            } else {
-              return <Text key={index}>{part}</Text>
-            }
-          })}
-          {afterLink}
-        </Text>
-      )
+        const parts = linkSection.split(/(\[.*?\])/)
+
+        return (
+          <Text key={key} style={styles.answerText}>
+            {beforeLink}
+            {parts.map((part, index) => {
+              if (part === '[Privacy Policy]') {
+                return (
+                  <Text
+                    key={`${key}-link-${index}`}
+                    style={styles.linkText}
+                    onPress={() => router.push('/(marketing)/privacy')}
+                  >
+                    Privacy Policy
+                  </Text>
+                )
+              } else if (part === '[Terms]') {
+                return (
+                  <Text
+                    key={`${key}-link-${index}`}
+                    style={styles.linkText}
+                    onPress={() => router.push('/(marketing)/terms')}
+                  >
+                    Terms
+                  </Text>
+                )
+              } else {
+                return <Text key={`${key}-text-${index}`}>{part}</Text>
+              }
+            })}
+            {afterLink}
+          </Text>
+        )
+      }
+
+      // Handle [URL]...[/URL] format for external links
+      if (content.includes('[URL]') && content.includes('[/URL]')) {
+        const parts = content.split(/(\[URL\].*?\[\/URL\])/)
+        return (
+          <Text key={key} style={styles.answerText}>
+            {parts.map((part, index) => {
+              if (part.startsWith('[URL]') && part.endsWith('[/URL]')) {
+                const url = part.replace('[URL]', '').replace('[/URL]', '')
+                const fullUrl = url.startsWith('http') ? url : `https://${url}`
+                return (
+                  <Text
+                    key={`${key}-url-${index}`}
+                    style={styles.linkText}
+                    onPress={() => Linking.openURL(fullUrl)}
+                  >
+                    {url}
+                  </Text>
+                )
+              }
+              return <Text key={`${key}-text-${index}`}>{part}</Text>
+            })}
+          </Text>
+        )
+      }
+
+      return <Text key={key} style={styles.answerText}>{content}</Text>
     }
 
-    // No special formatting, return plain text
-    return <Text style={styles.answerText}>{text}</Text>
+    return (
+      <View>
+        {paragraphs.map((paragraph, pIndex) => {
+          const trimmedParagraph = paragraph.trim()
+
+          // Check if paragraph contains bullet points or numbered list
+          const lines = trimmedParagraph.split('\n')
+          const hasBullets = lines.some(line => line.trim().startsWith('•'))
+          const hasNumberedList = lines.some(line => /^\d+\.\s/.test(line.trim()))
+
+          if (hasBullets || hasNumberedList) {
+            return (
+              <View key={`p-${pIndex}`} style={styles.listContainer}>
+                {lines.map((line, lIndex) => {
+                  const trimmedLine = line.trim()
+
+                  // Bullet point
+                  if (trimmedLine.startsWith('•')) {
+                    return (
+                      <View key={`line-${pIndex}-${lIndex}`} style={styles.listItem}>
+                        <Text style={styles.bulletPoint}>•</Text>
+                        {renderTextWithLinks(trimmedLine.substring(1).trim(), `bullet-${pIndex}-${lIndex}`)}
+                      </View>
+                    )
+                  }
+
+                  // Numbered list
+                  const numberedMatch = trimmedLine.match(/^(\d+\.)\s(.*)/)
+                  if (numberedMatch) {
+                    return (
+                      <View key={`line-${pIndex}-${lIndex}`} style={styles.listItem}>
+                        <Text style={styles.listNumber}>{numberedMatch[1]}</Text>
+                        <Text style={styles.answerText}>{numberedMatch[2]}</Text>
+                      </View>
+                    )
+                  }
+
+                  // Regular text line within a list section
+                  if (trimmedLine) {
+                    return renderTextWithLinks(trimmedLine, `text-${pIndex}-${lIndex}`)
+                  }
+                  return null
+                })}
+              </View>
+            )
+          }
+
+          // Regular paragraph
+          if (trimmedParagraph) {
+            return (
+              <View key={`p-${pIndex}`} style={pIndex > 0 ? styles.paragraph : undefined}>
+                {renderTextWithLinks(trimmedParagraph, `para-${pIndex}`)}
+              </View>
+            )
+          }
+          return null
+        })}
+      </View>
+    )
   }
 
   useEffect(() => {
@@ -328,6 +416,33 @@ const styles = StyleSheet.create({
     color: '#5EC3EA',
     textDecorationLine: 'underline',
     cursor: 'pointer' as any,
+  },
+  paragraph: {
+    marginTop: ds.spacing[4],
+  },
+  listContainer: {
+    marginTop: ds.spacing[2],
+  },
+  listItem: {
+    flexDirection: 'row',
+    alignItems: 'flex-start',
+    marginBottom: ds.spacing[2],
+    paddingLeft: ds.spacing[2],
+  },
+  bulletPoint: {
+    fontSize: ds.typography.fontSize.base.size,
+    color: ds.colors.text.primary,
+    fontFamily: ds.typography.fontFamily.base,
+    marginRight: ds.spacing[2],
+    lineHeight: ds.typography.fontSize.lg.lineHeight,
+  },
+  listNumber: {
+    fontSize: ds.typography.fontSize.base.size,
+    color: ds.colors.text.primary,
+    fontFamily: ds.typography.fontFamily.base,
+    marginRight: ds.spacing[2],
+    minWidth: 24,
+    lineHeight: ds.typography.fontSize.lg.lineHeight,
   },
   contactSection: {
     paddingVertical: ds.spacing[16],
