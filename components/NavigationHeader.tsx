@@ -5,7 +5,7 @@ import { Ionicons } from '@expo/vector-icons'
 import ds from '../styles/design-system'
 
 interface NavigationHeaderProps {
-  activeLink?: 'home' | 'our-story' | 'another-way' | 'faq' | 'contact'
+  activeLink?: 'home' | 'why-it-works' | 'our-story' | 'another-way' | 'faq' | 'contact'
 }
 
 export default function NavigationHeader({ activeLink }: NavigationHeaderProps) {
@@ -44,6 +44,12 @@ export default function NavigationHeader({ activeLink }: NavigationHeaderProps) 
                 onPress={() => router.push('/(marketing)/our-story')}
               >
                 <Text style={[styles.navLink, activeLink === 'our-story' && styles.navLinkActive]}>Our Story</Text>
+              </Pressable>
+              <Pressable
+                style={[styles.navLinkContainer, activeLink === 'why-it-works' && styles.navLinkContainerActive]}
+                onPress={() => router.push('/(marketing)/why-it-works')}
+              >
+                <Text style={[styles.navLink, activeLink === 'why-it-works' && styles.navLinkActive]}>Why It Works</Text>
               </Pressable>
               <Pressable
                 style={[styles.navLinkContainer, activeLink === 'another-way' && styles.navLinkContainerActive]}
@@ -103,6 +109,13 @@ export default function NavigationHeader({ activeLink }: NavigationHeaderProps) 
               onPress={() => handleNavigation('/(marketing)/our-story')}
             >
               <Text style={[styles.mobileNavLinkText, activeLink === 'our-story' && styles.mobileNavLinkTextActive]}>Our Story</Text>
+            </Pressable>
+
+            <Pressable
+              style={[styles.mobileNavLink, activeLink === 'why-it-works' && styles.mobileNavLinkActive]}
+              onPress={() => handleNavigation('/(marketing)/why-it-works')}
+            >
+              <Text style={[styles.mobileNavLinkText, activeLink === 'why-it-works' && styles.mobileNavLinkTextActive]}>Why It Works</Text>
             </Pressable>
 
             <Pressable

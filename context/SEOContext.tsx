@@ -30,6 +30,9 @@ interface SEOData {
   anotherWayTitle: string
   anotherWayDescription: string
   anotherWayKeywords: string
+  whyItWorksTitle: string
+  whyItWorksDescription: string
+  whyItWorksKeywords: string
 
   // Open Graph / Social Media
   siteName: string
@@ -91,6 +94,9 @@ const defaultSEOData: SEOData = {
   anotherWayTitle: 'Another Way - Divorce Resources & Support | BeAligned™',
   anotherWayDescription: 'Explore trusted divorce resources and supports that help families move forward with clarity and less harm. Divorce doesn\'t have to be messy - discover another way.',
   anotherWayKeywords: 'divorce resources, divorce support, Hello Divorce, Divorce and Beyond podcast, Storytailor, children and divorce, divorce mediation, co-parenting resources',
+  whyItWorksTitle: 'Why It Works - The Science Behind BeAligned™',
+  whyItWorksDescription: 'Discover the research and principles behind BeAligned™. Learn how structure, behavior science, and values-based decision-making help parents make better choices when emotions are high.',
+  whyItWorksKeywords: 'co-parenting science, behavior change, decision science, Annie Duke, Katy Milkman, Emily Falk, BeH2O, parenting research, conflict resolution science',
 
   siteName: 'BeAligned™',
   siteUrl: 'https://bealigned.app',
@@ -184,6 +190,11 @@ export function SEOProvider({ children }: { children: React.ReactNode }) {
         title: seoData.anotherWayTitle,
         description: seoData.anotherWayDescription,
         keywords: seoData.anotherWayKeywords
+      },
+      'why-it-works': {
+        title: seoData.whyItWorksTitle,
+        description: seoData.whyItWorksDescription,
+        keywords: seoData.whyItWorksKeywords
       }
     }
     
