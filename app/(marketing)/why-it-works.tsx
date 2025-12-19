@@ -57,15 +57,15 @@ export default function WhyItWorks() {
 
           <View style={styles.iconList}>
             <View style={styles.iconItem}>
-              <Ionicons name="fitness-outline" size={24} color="#5B9BAE" style={styles.icon} />
+              <Ionicons name="fitness-outline" size={24} color="#6BC5D9" style={styles.icon} />
               <Text style={styles.iconText}>Stress narrows attention and decision-making</Text>
             </View>
             <View style={styles.iconItem}>
-              <Ionicons name="refresh-outline" size={24} color="#5B9BAE" style={styles.icon} />
+              <Ionicons name="refresh-outline" size={24} color="#6BC5D9" style={styles.icon} />
               <Text style={styles.iconText}>Threat responses override long-term thinking</Text>
             </View>
             <View style={styles.iconItem}>
-              <Ionicons name="radio-button-on-outline" size={24} color="#5B9BAE" style={styles.icon} />
+              <Ionicons name="radio-button-on-outline" size={24} color="#6BC5D9" style={styles.icon} />
               <Text style={styles.iconText}>Reactivity increases as clarity decreases</Text>
             </View>
           </View>
@@ -248,7 +248,7 @@ const styles = StyleSheet.create({
   sectionTitle: {
     fontSize: ds.typography.fontSize['3xl'].size,
     fontWeight: ds.typography.fontWeight.medium,
-    color: '#5B9BAE',
+    color: '#6BC5D9',
     marginBottom: ds.spacing[4],
     fontFamily: ds.typography.fontFamily.heading,
   },
@@ -269,7 +269,7 @@ const styles = StyleSheet.create({
   },
   blueItalic: {
     fontSize: ds.typography.fontSize.lg.size,
-    color: '#5B9BAE',
+    color: '#6BC5D9',
     fontStyle: 'italic',
     marginTop: ds.spacing[2],
     marginBottom: ds.spacing[4],
@@ -293,17 +293,17 @@ const styles = StyleSheet.create({
     flex: 1,
   },
   quoteBox: {
-    backgroundColor: 'rgba(91, 155, 174, 0.08)',
+    backgroundColor: 'rgba(107, 197, 217, 0.08)',
     borderLeftWidth: 4,
-    borderLeftColor: '#5B9BAE',
-    paddingVertical: ds.spacing[4],
-    paddingHorizontal: ds.spacing[5],
-    marginVertical: ds.spacing[4],
+    borderLeftColor: '#6BC5D9',
+    paddingVertical: ds.spacing[3],
+    paddingHorizontal: ds.spacing[4],
+    marginVertical: ds.spacing[3],
     borderRadius: ds.borderRadius.md,
   },
   quoteText: {
     fontSize: ds.typography.fontSize.lg.size,
-    color: '#5B9BAE',
+    color: '#6BC5D9',
     fontFamily: ds.typography.fontFamily.base,
     lineHeight: ds.typography.fontSize.lg.lineHeight + 4,
   },
@@ -320,7 +320,7 @@ const styles = StyleSheet.create({
   },
   link: {
     fontSize: ds.typography.fontSize.base.size,
-    color: '#5B9BAE',
+    color: '#6BC5D9',
     fontWeight: ds.typography.fontWeight.medium,
     fontFamily: ds.typography.fontFamily.base,
     marginTop: ds.spacing[2],
