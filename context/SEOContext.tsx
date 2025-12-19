@@ -27,7 +27,10 @@ interface SEOData {
   confirmEmailTitle: string
   confirmEmailDescription: string
   confirmEmailKeywords: string
-  
+  anotherWayTitle: string
+  anotherWayDescription: string
+  anotherWayKeywords: string
+
   // Open Graph / Social Media
   siteName: string
   siteUrl: string
@@ -85,7 +88,10 @@ const defaultSEOData: SEOData = {
   confirmEmailTitle: 'Confirm Your Email - BeAligned™',
   confirmEmailDescription: 'Please check your email and click the confirmation link to complete your BeAligned™ account setup and begin your child-centered co-parenting journey.',
   confirmEmailKeywords: 'email confirmation, BeAligned activation, account verification, co-parenting platform setup',
-  
+  anotherWayTitle: 'Another Way - Divorce Resources & Support | BeAligned™',
+  anotherWayDescription: 'Explore trusted divorce resources and supports that help families move forward with clarity and less harm. Divorce doesn\'t have to be messy - discover another way.',
+  anotherWayKeywords: 'divorce resources, divorce support, Hello Divorce, Divorce and Beyond podcast, Storytailor, children and divorce, divorce mediation, co-parenting resources',
+
   siteName: 'BeAligned™',
   siteUrl: 'https://bealigned.app',
   ogImage: 'https://bealigned.app/og-image.png',
@@ -173,6 +179,11 @@ export function SEOProvider({ children }: { children: React.ReactNode }) {
         title: seoData.confirmEmailTitle,
         description: seoData.confirmEmailDescription,
         keywords: seoData.confirmEmailKeywords
+      },
+      'another-way': {
+        title: seoData.anotherWayTitle,
+        description: seoData.anotherWayDescription,
+        keywords: seoData.anotherWayKeywords
       }
     }
     

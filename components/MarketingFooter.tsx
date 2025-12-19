@@ -4,7 +4,7 @@ import { Ionicons } from '@expo/vector-icons'
 import ds from '../styles/design-system'
 
 interface MarketingFooterProps {
-  activeLink?: 'our-story' | 'faq' | 'contact'
+  activeLink?: 'our-story' | 'another-way' | 'faq' | 'contact'
   hideCTA?: boolean  // Hide the signup CTA banner (for login/signup pages)
 }
 
@@ -45,6 +45,17 @@ export default function MarketingFooter({ activeLink, hideCTA = false }: Marketi
                 activeLink === 'our-story' && styles.footerLinkActive
               ]}>
                 Our Story
+              </Text>
+            </Pressable>
+            <Pressable
+              style={[styles.footerLinkContainer, activeLink === 'another-way' && styles.footerLinkContainerActive]}
+              onPress={() => router.push('/(marketing)/another-way')}
+            >
+              <Text style={[
+                styles.footerLink,
+                activeLink === 'another-way' && styles.footerLinkActive
+              ]}>
+                Another Way
               </Text>
             </Pressable>
             <Pressable
