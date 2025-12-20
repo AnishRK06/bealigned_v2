@@ -298,7 +298,8 @@ export default function LandingPage() {
             BeAligned™ doesn't speak for you.{'\n'}It steadies you.
           </Text>
           <Text style={styles.scaffoldingDescription}>
-            Like scaffolding, it provides structure while you build your own strength and voice — then adapts as your situation evolves.
+            Like scaffolding, it provides structure while you build your own strength and voice{'\n'}
+            — then adapts as your situation evolves.
           </Text>
         </View>
       </View>
@@ -348,10 +349,12 @@ export default function LandingPage() {
             Everything in BeAligned™ is designed to stay private and secure.
           </Text>
           <Text style={styles.safeDescription}>
-            BeAligned is designed with your privacy in mind. All data is encrypted in transit and at rest, with strict access controls and no sharing of personal information.
+            BeAligned is designed with your privacy in mind. All data is encrypted in transit{'\n'}
+            and at rest, with strict access controls and no sharing of personal information.
           </Text>
           <Text style={styles.safeDescription}>
-            You always have the option to generate a Proof of Reflection certificate that shows your progress — not your personal content.
+            You always have the option to generate a Proof of Reflection certificate that shows{'\n'}
+            your progress — not your personal content.
           </Text>
           <Pressable onPress={() => router.push('/(marketing)/privacy')}>
             <Text style={styles.safeLink}>Read our Full Privacy Policy & Terms</Text>
@@ -906,8 +909,8 @@ const styles = StyleSheet.create({
     zIndex: 2,
   },
   beh2oLogoImage: {
-    width: 450,
-    height: 180,
+    width: 550,
+    height: 220,
   },
   beh2oTitle: {
     fontSize: 36,

@@ -79,7 +79,9 @@ export default function WhyItWorks() {
 
           <View style={styles.quoteBox}>
             <Text style={styles.quoteText}>
-              Better decisions don't come from willpower. They come from having a process that makes the next step clear, breaks the moment into something manageable, and allows recovery instead of collapse.
+              Better decisions don't come from willpower. They come from having a process{'\n'}
+              that makes the next step clear, breaks the moment into something manageable,{'\n'}
+              and allows recovery instead of collapse.
             </Text>
           </View>
 
@@ -234,16 +236,20 @@ const styles = StyleSheet.create({
     backgroundColor: '#F8F9FA',
     paddingVertical: ds.spacing[12],
     paddingHorizontal: ds.spacing[10],
+    alignItems: 'center',
   },
   sectionWhite: {
     backgroundColor: '#FFFFFF',
     paddingVertical: ds.spacing[12],
     paddingHorizontal: ds.spacing[10],
+    alignItems: 'center',
   },
   sectionInner: {
-    maxWidth: 900,
-    width: '100%',
+    maxWidth: 800,
     alignSelf: 'center',
+    alignItems: 'flex-start',
+    width: '100%',
+    paddingLeft: ds.spacing[4],
   },
   sectionTitle: {
     fontSize: ds.typography.fontSize['3xl'].size,
@@ -281,7 +287,7 @@ const styles = StyleSheet.create({
   iconItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: ds.spacing[3],
+    marginBottom: ds.spacing[4],
   },
   icon: {
     marginRight: ds.spacing[3],
@@ -296,9 +302,9 @@ const styles = StyleSheet.create({
     backgroundColor: 'rgba(107, 197, 217, 0.06)',
     borderLeftWidth: 3,
     borderLeftColor: '#6BC5D9',
-    paddingVertical: ds.spacing[2],
+    paddingVertical: ds.spacing[4],
     paddingHorizontal: ds.spacing[3],
-    marginVertical: ds.spacing[2],
+    marginVertical: ds.spacing[4],
   },
   quoteText: {
     fontSize: ds.typography.fontSize.lg.size,
