@@ -941,6 +941,11 @@ export default function Dashboard() {
                   {whyReminders.length > 2 && (
                     <Text style={styles.moreAnchorsText}>+{whyReminders.length - 2} more</Text>
                   )}
+                  {/* Tagline */}
+                  <View style={styles.whyEmptyTagline}>
+                    <Ionicons name="water-outline" size={14} color={ds.colors.primary.main} />
+                    <Text style={styles.whyEmptyTaglineText}>Pause. Reflect. Align.</Text>
+                  </View>
                   {/* Action row */}
                   <View style={styles.tileActionsRow}>
                     {canAddNew && (
@@ -1040,18 +1045,6 @@ export default function Dashboard() {
                     <Text style={styles.sectionSubtitle}>{activeCount} of 3 active</Text>
                   )}
                 </View>
-                {whyReminders.length > 0 && canAddNew && (
-                  <TouchableOpacity
-                    style={styles.setupWhyButton}
-                    onPress={() => {
-                      setEditingAnchor(null)
-                      setShowGroundYourWhyFlow(true)
-                    }}
-                  >
-                    <Ionicons name="add-circle-outline" size={16} color={ds.colors.primary.main} />
-                    <Text style={styles.setupWhyButtonText}>Add Why</Text>
-                  </TouchableOpacity>
-                )}
               </View>
 
               {whyReminders.length > 0 ? (
