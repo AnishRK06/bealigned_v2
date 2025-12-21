@@ -151,7 +151,7 @@ export default function LandingPage() {
       <View style={styles.howItWorksSection}>
         <Text style={styles.howItWorksTitle}>How BeAligned™ Works</Text>
         <Text style={styles.howItWorksSubtitle}>
-          A simple, guided process to pause, reflect, and realign — before you respond.
+          A simple, guided process to pause, reflect, and realign —{'\n'}before you respond.
         </Text>
 
         {/* 7 Steps Row */}
@@ -625,7 +625,7 @@ const styles = StyleSheet.create({
     paddingVertical: 60,
     paddingHorizontal: 40,
     alignItems: 'center',
-    backgroundColor: '#F0F8FF',
+    backgroundColor: '#F8FBFF',
   },
   quoteText: {
     fontSize: 32,
@@ -740,7 +740,7 @@ const styles = StyleSheet.create({
     paddingVertical: 60,
     paddingHorizontal: 40,
     alignItems: 'center',
-    backgroundColor: '#FFFFFF',
+    backgroundColor: '#F8FBFF',
   },
   howItWorksTitle: {
     fontSize: 36,
@@ -815,7 +815,7 @@ const styles = StyleSheet.create({
     paddingVertical: 80,
     paddingHorizontal: 40,
     alignItems: 'center',
-    backgroundColor: '#F0F4F8',
+    backgroundColor: '#FFFFFF',
   },
   clarityCtaCard: {
     backgroundColor: '#FFFFFF',
@@ -882,7 +882,7 @@ const styles = StyleSheet.create({
     paddingVertical: 80,
     paddingHorizontal: 40,
     alignItems: 'center',
-    backgroundColor: '#F0F8FF',
+    backgroundColor: '#F8FBFF',
     position: 'relative',
     overflow: 'hidden',
   },
@@ -945,7 +945,7 @@ const styles = StyleSheet.create({
     paddingVertical: 40,
     paddingHorizontal: 40,
     alignItems: 'center',
-    backgroundColor: '#F9FAFB',
+    backgroundColor: '#FFFFFF',
   },
   scaffoldingCard: {
     backgroundColor: '#FFFFFF',
@@ -999,7 +999,7 @@ const styles = StyleSheet.create({
     paddingVertical: 40,
     paddingHorizontal: 40,
     alignItems: 'center',
-    backgroundColor: '#F9FAFB',
+    backgroundColor: '#F8FBFF',
   },
   safeCard: {
     backgroundColor: '#FFFFFF',
@@ -1060,7 +1060,7 @@ const styles = StyleSheet.create({
     paddingVertical: 60,
     paddingHorizontal: 40,
     alignItems: 'center',
-    backgroundColor: '#F3F4F6',
+    backgroundColor: '#FFFFFF',
   },
   comingSoonTitle: {
     fontSize: 42,
@@ -1082,7 +1082,7 @@ const styles = StyleSheet.create({
     justifyContent: 'center',
     paddingVertical: 40,
     paddingHorizontal: 40,
-    backgroundColor: '#F9FAFB',
+    backgroundColor: '#F8FBFF',
     gap: 32,
   },
   featureCardsSectionMobile: {
@@ -1166,7 +1166,7 @@ const styles = StyleSheet.create({
     paddingVertical: 60,
     paddingHorizontal: 40,
     alignItems: 'center',
-    backgroundColor: '#F3F4F6',
+    backgroundColor: '#FFFFFF',
   },
   buildingFutureTitle: {
     fontSize: 32,

@@ -296,7 +296,7 @@ export default function FAQ() {
       {/* Back to Home Button */}
       <View style={styles.backSection}>
         <Pressable style={styles.backButton} onPress={() => router.push('/')}>
-          <Text style={styles.backButtonText}>← Back to Home</Text>
+          <Text style={styles.backButtonText}>← Return to Home</Text>
         </Pressable>
       </View>
 
@@ -483,14 +483,18 @@ const styles = StyleSheet.create({
     fontFamily: ds.typography.fontFamily.base,
   },
   backSection: {
-    paddingVertical: ds.spacing[8],
+    maxWidth: 1000,
+    width: '100%',
+    alignSelf: 'center',
     paddingHorizontal: ds.spacing[10],
-    alignItems: 'center',
+    alignItems: 'flex-start',
+    marginTop: ds.spacing[8],
+    marginBottom: ds.spacing[8],
   },
   backButton: {
     backgroundColor: '#F5A893',
-    paddingHorizontal: 32,
-    paddingVertical: 10,
+    paddingHorizontal: ds.spacing[6],
+    paddingVertical: ds.spacing[3],
     borderRadius: ds.borderRadius.md,
     ...ds.shadows.base,
   },

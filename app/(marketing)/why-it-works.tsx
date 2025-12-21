@@ -79,9 +79,9 @@ export default function WhyItWorks() {
 
           <View style={styles.quoteBox}>
             <Text style={styles.quoteText}>
-              Better decisions don't come from willpower. They come from having a process{'\n'}
-              that makes the next step clear, breaks the moment into something manageable,{'\n'}
-              and allows recovery instead of collapse.
+              Better decisions don't come from willpower. They come from{'\n'}
+              having a process that makes the next step clear, breaks the moment{'\n'}
+              into something manageable, and allows recovery instead of collapse.
             </Text>
           </View>
 
@@ -194,6 +194,13 @@ export default function WhyItWorks() {
         </View>
       </View>
 
+      {/* Return to Home Button */}
+      <View style={styles.returnSection}>
+        <Pressable style={styles.returnButton} onPress={() => router.push('/')}>
+          <Text style={styles.returnButtonText}>← Return to Home</Text>
+        </Pressable>
+      </View>
+
       {/* Footer */}
       <MarketingFooter activeLink="why-it-works" />
     </ScrollView>
@@ -222,7 +229,6 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginBottom: ds.spacing[4],
     fontFamily: ds.typography.fontFamily.heading,
-    fontStyle: 'italic',
   },
   heroSubtitle: {
     fontSize: ds.typography.fontSize.lg.size,
@@ -255,14 +261,14 @@ const styles = StyleSheet.create({
     fontSize: ds.typography.fontSize['3xl'].size,
     fontWeight: ds.typography.fontWeight.medium,
     color: '#6BC5D9',
-    marginBottom: ds.spacing[4],
+    marginBottom: ds.spacing[6],
     fontFamily: ds.typography.fontFamily.heading,
   },
   text: {
     fontSize: ds.typography.fontSize.base.size + 1,
     color: ds.colors.text.secondary,
     lineHeight: ds.typography.fontSize.lg.lineHeight + 2,
-    marginBottom: ds.spacing[4],
+    marginBottom: ds.spacing[2],
     fontFamily: ds.typography.fontFamily.base,
   },
   textBold: {
@@ -283,11 +289,12 @@ const styles = StyleSheet.create({
   },
   iconList: {
     marginVertical: ds.spacing[4],
+    paddingLeft: ds.spacing[6],
   },
   iconItem: {
     flexDirection: 'row',
     alignItems: 'center',
-    marginBottom: ds.spacing[4],
+    marginBottom: ds.spacing[3],
   },
   icon: {
     marginRight: ds.spacing[3],
@@ -303,8 +310,11 @@ const styles = StyleSheet.create({
     borderLeftWidth: 3,
     borderLeftColor: '#6BC5D9',
     paddingVertical: ds.spacing[4],
-    paddingHorizontal: ds.spacing[3],
+    paddingHorizontal: ds.spacing[5],
     marginVertical: ds.spacing[4],
+    marginLeft: ds.spacing[6],
+    borderRadius: ds.borderRadius.md,
+    width: '100%',
   },
   quoteText: {
     fontSize: ds.typography.fontSize.lg.size,
@@ -314,7 +324,7 @@ const styles = StyleSheet.create({
   },
   bulletList: {
     marginVertical: ds.spacing[3],
-    paddingLeft: ds.spacing[4],
+    paddingLeft: ds.spacing[6],
   },
   bulletItem: {
     fontSize: ds.typography.fontSize.base.size + 1,
@@ -335,5 +345,27 @@ const styles = StyleSheet.create({
     color: '#F5A893',
     fontFamily: ds.typography.fontFamily.base,
     marginBottom: ds.spacing[1],
+  },
+  returnSection: {
+    maxWidth: 1000,
+    width: '100%',
+    alignSelf: 'center',
+    paddingHorizontal: ds.spacing[10],
+    alignItems: 'flex-start',
+    marginTop: ds.spacing[8],
+    marginBottom: ds.spacing[8],
+  },
+  returnButton: {
+    backgroundColor: '#F5A893',
+    paddingHorizontal: ds.spacing[6],
+    paddingVertical: ds.spacing[3],
+    borderRadius: ds.borderRadius.md,
+    ...ds.shadows.base,
+  },
+  returnButtonText: {
+    color: '#FFFFFF',
+    fontSize: ds.typography.fontSize.base.size,
+    fontWeight: ds.typography.fontWeight.semibold,
+    fontFamily: ds.typography.fontFamily.base,
   },
 })

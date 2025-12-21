@@ -81,8 +81,8 @@ const TIME_BASED_CUES = [
 const LOCATION_BASED_CUES = [
   { label: 'At the front door', description: 'When I\'m at the front door' },
   { label: 'In the car before drop-off', description: 'When I\'m in the car before drop-off' },
-  { label: 'Outside the courthouse', description: 'When I\'m outside the courthouse' },
-  { label: 'At the park pickup spot', description: 'When I\'m at the park pickup spot' },
+  { label: 'School parking lot', description: 'When I\'m in the school parking lot' },
+  { label: 'At a court related appointment', description: 'When I\'m at a court related appointment' },
   { label: 'At their house', description: 'When I\'m at their house' },
   { label: 'In the parking lot', description: 'When I\'m in the parking lot' },
 ];
@@ -93,7 +93,7 @@ const ACTION_BASED_CUES = [
   { label: 'When I feel tension in my chest', description: 'When I feel tension in my chest' },
   { label: 'After I drop the kids off', description: 'After I drop the kids off' },
   { label: 'Before a difficult conversation', description: 'Before a difficult conversation' },
-  { label: 'When I notice I\'m triggered', description: 'When I notice I\'m triggered' },
+  { label: 'When I feel overwhelmed', description: 'When I feel overwhelmed' },
 ];
 
 export default function GroundYourWhyFlow({
@@ -328,7 +328,7 @@ export default function GroundYourWhyFlow({
             When things get hard, your child needs your calm, not your conflict.
           </Text>
           <Text style={styles.introBody}>
-            Let's take 60 seconds to name what drives you—so you can come back to it when it matters most.
+            Let's take a few minutes to name what drives you—so you can come back to it when it matters most.
           </Text>
           <TouchableOpacity style={styles.primaryButton} onPress={() => setStep(1)}>
             <Text style={styles.primaryButtonText}>Start →</Text>
@@ -545,7 +545,7 @@ export default function GroundYourWhyFlow({
       return (
         <View>
           <Text style={styles.stepTitle}>Time-based Cues</Text>
-          <Text style={styles.stepSubtitle}>Select or create the specific moment that will trigger you to pause.</Text>
+          <Text style={styles.stepSubtitle}>Select or create the specific moment of intention to pause.</Text>
 
           <View style={styles.cueList}>
             {TIME_BASED_CUES.map((cue, index) => (
@@ -602,7 +602,7 @@ export default function GroundYourWhyFlow({
       return (
         <View>
           <Text style={styles.stepTitle}>Location-based Cues</Text>
-          <Text style={styles.stepSubtitle}>Select or create the specific place that will trigger you to pause.</Text>
+          <Text style={styles.stepSubtitle}>Select or create the specific place of intention to pause.</Text>
 
           <View style={styles.cueList}>
             {LOCATION_BASED_CUES.map((cue, index) => (
@@ -658,7 +658,7 @@ export default function GroundYourWhyFlow({
       return (
         <View>
           <Text style={styles.stepTitle}>Action-based Cues</Text>
-          <Text style={styles.stepSubtitle}>Select or create the specific action that will trigger you to pause.</Text>
+          <Text style={styles.stepSubtitle}>Select or create the specific action of intention to pause.</Text>
 
           <View style={styles.cueList}>
             {ACTION_BASED_CUES.map((cue, index) => (
@@ -784,6 +784,11 @@ export default function GroundYourWhyFlow({
     >
       <View style={styles.overlay}>
         <View style={styles.container}>
+          {/* Close Button */}
+          <Pressable style={styles.closeButton} onPress={onClose}>
+            <Ionicons name="close" size={24} color={ds.colors.text.secondary} />
+          </Pressable>
+
           {/* Progress Bar */}
           {step > 0 && renderProgressBar()}
 
@@ -860,6 +865,13 @@ const styles = StyleSheet.create({
     backgroundColor: ds.colors.background.primary,
     borderRadius: ds.borderRadius['3xl'],
     ...ds.shadows.lg,
+  },
+  closeButton: {
+    position: 'absolute',
+    top: ds.spacing[4],
+    right: ds.spacing[4],
+    zIndex: 10,
+    padding: ds.spacing[2],
   },
   progressContainer: {
     flexDirection: 'row',

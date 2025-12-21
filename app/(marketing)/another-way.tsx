@@ -83,10 +83,10 @@ export default function AnotherWay() {
         <View style={styles.sectionContainer}>
           <Text style={styles.sectionTitle}>Supporting Children Through Change</Text>
           <Text style={styles.sectionIntro}>
-            Children don't need adult details. They need reassurance, consistency, and language that helps them feel safe.
+            Children don't need adult details.{'\n'}They need reassurance, consistency, and language that helps them feel safe.
           </Text>
           <Text style={styles.sectionIntro}>
-            Thoughtfully chosen tools can help children make sense of big transitions without placing them in the middle.
+            Thoughtfully chosen tools can help children make sense{'\n'}of big transitions without placing them in the middle.
           </Text>
 
           {/* Storytailor Card - Full Width */}
@@ -168,7 +168,6 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginBottom: ds.spacing[4],
     fontFamily: ds.typography.fontFamily.heading,
-    fontStyle: 'italic',
   },
   heroSubtitle: {
     fontSize: ds.typography.fontSize.lg.size,
@@ -195,6 +194,8 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     marginBottom: ds.spacing[4],
     fontFamily: ds.typography.fontFamily.heading,
+    maxWidth: 800,
+    alignSelf: 'center',
   },
   sectionIntro: {
     fontSize: ds.typography.fontSize.base.size + 1,

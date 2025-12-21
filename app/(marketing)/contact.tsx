@@ -258,10 +258,14 @@ export default function Contact() {
           <Text style={styles.ctaTitle}>
             Your voice matters. Your child's childhood matters. Let's align them, together.
           </Text>
-          <Pressable style={styles.ctaButton} onPress={() => router.push('/')}>
-            <Text style={styles.ctaButtonText}>← Back to Home</Text>
-          </Pressable>
         </View>
+      </View>
+
+      {/* Return to Home Button */}
+      <View style={styles.returnSection}>
+        <Pressable style={styles.returnButton} onPress={() => router.push('/')}>
+          <Text style={styles.returnButtonText}>← Return to Home</Text>
+        </Pressable>
       </View>
 
       {/* Contact Form Modal */}
@@ -635,14 +639,23 @@ const styles = StyleSheet.create({
     maxWidth: 700,
     fontFamily: ds.typography.fontFamily.heading,
   },
-  ctaButton: {
+  returnSection: {
+    maxWidth: 1000,
+    width: '100%',
+    alignSelf: 'center',
+    paddingHorizontal: ds.spacing[10],
+    alignItems: 'flex-start',
+    marginTop: ds.spacing[8],
+    marginBottom: ds.spacing[8],
+  },
+  returnButton: {
     backgroundColor: '#F5A893',
-    paddingHorizontal: 32,
-    paddingVertical: 10,
+    paddingHorizontal: ds.spacing[6],
+    paddingVertical: ds.spacing[3],
     borderRadius: ds.borderRadius.md,
     ...ds.shadows.base,
   },
-  ctaButtonText: {
+  returnButtonText: {
     color: '#FFFFFF',
     fontSize: ds.typography.fontSize.base.size,
     fontWeight: ds.typography.fontWeight.semibold,

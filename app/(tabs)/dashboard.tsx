@@ -88,6 +88,9 @@ export default function Dashboard() {
   const [editingAnchor, setEditingAnchor] = useState<any>(null)
   const [archivedExpanded, setArchivedExpanded] = useState(false)
 
+  // Tile expand/collapse state
+  const [whyTileExpanded, setWhyTileExpanded] = useState(false)
+
   // Why Reminder hook (now supports multiple anchors)
   const {
     whyReminders,
@@ -883,207 +886,327 @@ export default function Dashboard() {
             </View>
           </View>
 
-          {/* Your Anchors Section */}
-          <View style={styles.yourCoreWhyCard}>
-            <View style={styles.sectionHeader}>
-              <View style={styles.targetIconContainer}>
-                <Target size={20} color={ds.colors.primary.main} strokeWidth={2} />
-              </View>
-              <View style={styles.sectionTitleContainer}>
-                <Text style={styles.sectionTitle}>
-                  My BeAligned™ Why
-                </Text>
-                {whyReminders.length > 0 && (
-                  <Text style={styles.sectionSubtitle}>{activeCount} of 3 active</Text>
+          {/* Why & Grounding Tiles Row */}
+          <View style={[styles.tilesRow, isMobile && styles.tilesRowMobile]}>
+            {/* My BeAligned™ Why Tile */}
+            <View style={styles.tile}>
+              <View style={styles.tileHeader}>
+                <View style={styles.tileIconContainer}>
+                  <Target size={18} color={ds.colors.primary.main} strokeWidth={2} />
+                </View>
+                <Text style={styles.tileTitle}>My BeAligned™ Why</Text>
+                {whyReminders.length > 0 && canAddNew && (
+                  <TouchableOpacity
+                    onPress={() => {
+                      setEditingAnchor(null)
+                      setShowGroundYourWhyFlow(true)
+                    }}
+                  >
+                    <Ionicons name="add-circle-outline" size={20} color={ds.colors.primary.main} />
+                  </TouchableOpacity>
                 )}
               </View>
-              {whyReminders.length > 0 && canAddNew && (
-                <TouchableOpacity
-                  style={styles.setupWhyButton}
-                  onPress={() => {
-                    setEditingAnchor(null)
-                    setShowGroundYourWhyFlow(true)
-                  }}
-                >
-                  <Ionicons name="add-circle-outline" size={16} color={ds.colors.primary.main} />
-                  <Text style={styles.setupWhyButtonText}>Add Why</Text>
-                </TouchableOpacity>
+
+              {whyReminders.length > 0 ? (
+                <>
+                  <Text style={styles.tileSubtitle}>{activeCount} of 3 active</Text>
+                  {/* Mini anchor cards */}
+                  {whyReminders.slice(0, 2).map((reminder) => (
+                    <View key={reminder.id} style={styles.miniAnchorCard}>
+                      {/* Cue */}
+                      {reminder.cueDescription && (
+                        <Text style={styles.miniAnchorCue} numberOfLines={1}>
+                          {reminder.cueDescription}
+                        </Text>
+                      )}
+                      {/* Why preview */}
+                      <Text style={styles.miniAnchorWhy} numberOfLines={2}>
+                        {reminder.whyText}
+                      </Text>
+                      {/* Values */}
+                      <View style={styles.miniAnchorValues}>
+                        {(reminder.values || []).slice(0, 3).map((v, i) => (
+                          <Text key={i} style={styles.miniValueChip}>{v}</Text>
+                        ))}
+                      </View>
+                    </View>
+                  ))}
+                  {whyReminders.length > 2 && (
+                    <Text style={styles.moreAnchorsText}>+{whyReminders.length - 2} more</Text>
+                  )}
+                  {/* Action row */}
+                  <View style={styles.tileActionsRow}>
+                    {canAddNew && (
+                      <Pressable
+                        style={styles.addAnotherWhyButton}
+                        onPress={() => {
+                          setEditingAnchor(null)
+                          setShowGroundYourWhyFlow(true)
+                        }}
+                      >
+                        <Ionicons name="add-circle-outline" size={16} color={ds.colors.primary.main} />
+                        <Text style={styles.addAnotherWhyText}>Add Why</Text>
+                      </Pressable>
+                    )}
+                    <Pressable
+                      style={styles.tileActionButton}
+                      onPress={() => setWhyTileExpanded(!whyTileExpanded)}
+                    >
+                      <Text style={styles.tileActionButtonText}>
+                        {whyTileExpanded ? 'Collapse' : 'Details'}
+                      </Text>
+                      <Ionicons
+                        name={whyTileExpanded ? 'chevron-up' : 'chevron-down'}
+                        size={14}
+                        color={ds.colors.primary.main}
+                      />
+                    </Pressable>
+                  </View>
+                </>
+              ) : (
+                <>
+                  <Text style={styles.tileSubtitle}>Ground yourself in what matters most</Text>
+                  <Pressable
+                    style={styles.groundYourWhyTileButton}
+                    onPress={() => setShowGroundYourWhyFlow(true)}
+                  >
+                    <Text style={styles.groundYourWhyTileButtonText}>Ground Your Why →</Text>
+                  </Pressable>
+                </>
               )}
             </View>
 
-            {whyReminders.length > 0 ? (
-              <>
-                {/* Display all active anchors as collapsible cards */}
-                {whyReminders.map((reminder, index) => {
-                  const isExpanded = expandedAnchors.has(reminder.id)
+            {/* Weekly Grounding Tile */}
+            <View style={styles.tile}>
+              <View style={styles.tileHeader}>
+                <View style={styles.tileIconContainer}>
+                  <Ionicons name="leaf" size={18} color={ds.colors.primary.main} />
+                </View>
+                <Text style={styles.tileTitle}>Weekly Grounding</Text>
+              </View>
 
-                  return (
-                    <View key={reminder.id} style={[styles.anchorCard, index > 0 && styles.anchorCardSpacing]}>
-                      {/* Card Header */}
-                      <TouchableOpacity
-                        style={styles.anchorCardHeader}
-                        onPress={() => toggleAnchor(reminder.id)}
-                        activeOpacity={0.7}
-                      >
-                        <View style={styles.anchorCardHeaderLeft}>
-                          <View style={styles.anchorCardHeaderIcon}>
-                            <Ionicons name="water" size={24} color={ds.colors.primary.main} />
+              <Text style={styles.tileSubtitle}>Week {currentWeekNumber}</Text>
+
+              {/* Grounding image */}
+              <Image
+                source={getGroundingImageSource()}
+                style={styles.groundingTileImage}
+                resizeMode="contain"
+              />
+
+              {/* Share buttons */}
+              <View style={styles.groundingTileButtons}>
+                <Pressable style={styles.groundingShareButton} onPress={handleSocialMediaShare}>
+                  <Ionicons name="share-social" size={16} color={ds.colors.text.inverse} />
+                  <Text style={styles.groundingShareButtonText}>Share</Text>
+                </Pressable>
+              </View>
+            </View>
+          </View>
+
+          {/* Expanded Why Section */}
+          {whyTileExpanded && (
+            <View style={styles.yourCoreWhyCard}>
+              <View style={styles.sectionHeader}>
+                <View style={styles.targetIconContainer}>
+                  <Target size={20} color={ds.colors.primary.main} strokeWidth={2} />
+                </View>
+                <View style={styles.sectionTitleContainer}>
+                  <Text style={styles.sectionTitle}>
+                    My BeAligned™ Why
+                  </Text>
+                  {whyReminders.length > 0 && (
+                    <Text style={styles.sectionSubtitle}>{activeCount} of 3 active</Text>
+                  )}
+                </View>
+                {whyReminders.length > 0 && canAddNew && (
+                  <TouchableOpacity
+                    style={styles.setupWhyButton}
+                    onPress={() => {
+                      setEditingAnchor(null)
+                      setShowGroundYourWhyFlow(true)
+                    }}
+                  >
+                    <Ionicons name="add-circle-outline" size={16} color={ds.colors.primary.main} />
+                    <Text style={styles.setupWhyButtonText}>Add Why</Text>
+                  </TouchableOpacity>
+                )}
+              </View>
+
+              {whyReminders.length > 0 ? (
+                <>
+                  {/* Display all active anchors as collapsible cards */}
+                  {whyReminders.map((reminder, index) => {
+                    const isExpanded = expandedAnchors.has(reminder.id)
+
+                    return (
+                      <View key={reminder.id} style={[styles.anchorCard, index > 0 && styles.anchorCardSpacing]}>
+                        {/* Card Header */}
+                        <TouchableOpacity
+                          style={styles.anchorCardHeader}
+                          onPress={() => toggleAnchor(reminder.id)}
+                          activeOpacity={0.7}
+                        >
+                          <View style={styles.anchorCardHeaderLeft}>
+                            <View style={styles.anchorCardHeaderIcon}>
+                              <Ionicons name="water" size={24} color={ds.colors.primary.main} />
+                            </View>
+                            <Text style={styles.anchorCardTitle} numberOfLines={3}>
+                              {generateCommitment(reminder)}
+                            </Text>
                           </View>
-                          <Text style={styles.anchorCardTitle} numberOfLines={3}>
-                            {generateCommitment(reminder)}
-                          </Text>
-                        </View>
-                        <View style={styles.anchorCardHeaderRight}>
-                          <Ionicons
-                            name={isExpanded ? 'chevron-up' : 'chevron-down'}
-                            size={20}
-                            color={ds.colors.text.secondary}
-                          />
-                        </View>
-                      </TouchableOpacity>
+                          <View style={styles.anchorCardHeaderRight}>
+                            <Ionicons
+                              name={isExpanded ? 'chevron-up' : 'chevron-down'}
+                              size={20}
+                              color={ds.colors.text.secondary}
+                            />
+                          </View>
+                        </TouchableOpacity>
 
-                      {/* Expanded Content */}
-                      {isExpanded && (
-                        <View style={styles.anchorCardExpanded}>
-                          {/* MY CUE Section */}
-                          {reminder.cueDescription && (
+                        {/* Expanded Content */}
+                        {isExpanded && (
+                          <View style={styles.anchorCardExpanded}>
+                            {/* MY CUE Section */}
+                            {reminder.cueDescription && (
+                              <View style={styles.anchorSection}>
+                                <View style={styles.anchorSectionLabel}>
+                                  <Ionicons name="notifications-outline" size={16} color={ds.colors.primary.main} />
+                                  <Text style={styles.anchorSectionLabelText}>MY CUE</Text>
+                                </View>
+                                <View style={styles.anchorSectionContent}>
+                                  <Text style={styles.anchorSectionText}>{reminder.cueDescription}</Text>
+                                </View>
+                              </View>
+                            )}
+
+                            {/* MY WHY Section */}
                             <View style={styles.anchorSection}>
                               <View style={styles.anchorSectionLabel}>
-                                <Ionicons name="notifications-outline" size={16} color={ds.colors.primary.main} />
-                                <Text style={styles.anchorSectionLabelText}>MY CUE</Text>
+                                <Ionicons name="heart-outline" size={16} color={ds.colors.primary.main} />
+                                <Text style={styles.anchorSectionLabelText}>MY WHY</Text>
                               </View>
                               <View style={styles.anchorSectionContent}>
-                                <Text style={styles.anchorSectionText}>{reminder.cueDescription}</Text>
+                                <Text style={styles.anchorSectionText}>{reminder.whyText}</Text>
                               </View>
                             </View>
-                          )}
 
-                          {/* MY WHY Section */}
-                          <View style={styles.anchorSection}>
-                            <View style={styles.anchorSectionLabel}>
-                              <Ionicons name="heart-outline" size={16} color={ds.colors.primary.main} />
-                              <Text style={styles.anchorSectionLabelText}>MY WHY</Text>
-                            </View>
-                            <View style={styles.anchorSectionContent}>
-                              <Text style={styles.anchorSectionText}>{reminder.whyText}</Text>
+                            {/* MY VALUES Section */}
+                            {reminder.values && reminder.values.length > 0 && (
+                              <View style={styles.anchorSection}>
+                                <View style={styles.anchorSectionLabel}>
+                                  <Ionicons name="radio-button-on-outline" size={16} color={ds.colors.primary.main} />
+                                  <Text style={styles.anchorSectionLabelText}>MY VALUES</Text>
+                                </View>
+                                <View style={styles.anchorValuesRow}>
+                                  {reminder.values.map((value, idx) => (
+                                    <View key={idx} style={styles.anchorValueChip}>
+                                      <Ionicons name="diamond-outline" size={12} color={ds.colors.primary.main} />
+                                      <Text style={styles.anchorValueChipText}>{value}</Text>
+                                    </View>
+                                  ))}
+                                </View>
+                              </View>
+                            )}
+
+                            {/* Action Buttons */}
+                            <View style={styles.anchorActionButtons}>
+                              <TouchableOpacity
+                                style={styles.updateWhyButton}
+                                onPress={() => handleEditAnchor(reminder)}
+                              >
+                                <Text style={styles.updateWhyButtonText}>Update My Why</Text>
+                              </TouchableOpacity>
+                              <TouchableOpacity
+                                style={styles.archiveWhyButton}
+                                onPress={() => {
+                                  if (confirm('Archive this Why? You can restore it later from the archived section.')) {
+                                    archiveReminder(reminder.id)
+                                    setEditingAnchor(null)
+                                  }
+                                }}
+                              >
+                                <Text style={styles.archiveWhyButtonText}>Archive</Text>
+                              </TouchableOpacity>
                             </View>
                           </View>
+                        )}
+                      </View>
+                    )
+                  })}
 
-                          {/* MY VALUES Section */}
-                          {reminder.values && reminder.values.length > 0 && (
-                            <View style={styles.anchorSection}>
-                              <View style={styles.anchorSectionLabel}>
-                                <Ionicons name="radio-button-on-outline" size={16} color={ds.colors.primary.main} />
-                                <Text style={styles.anchorSectionLabelText}>MY VALUES</Text>
-                              </View>
-                              <View style={styles.anchorValuesRow}>
-                                {reminder.values.map((value, idx) => (
-                                  <View key={idx} style={styles.anchorValueChip}>
-                                    <Ionicons name="diamond-outline" size={12} color={ds.colors.primary.main} />
-                                    <Text style={styles.anchorValueChipText}>{value}</Text>
-                                  </View>
-                                ))}
-                              </View>
-                            </View>
-                          )}
-
-                          {/* Action Buttons */}
-                          <View style={styles.anchorActionButtons}>
+                  {/* Archived anchors (collapsible) */}
+                  {archivedReminders.length > 0 && (
+                    <View style={styles.archivedSection}>
+                      <TouchableOpacity
+                        style={styles.archivedHeader}
+                        onPress={() => setArchivedExpanded(!archivedExpanded)}
+                        activeOpacity={0.7}
+                      >
+                        <Text style={styles.archivedTitle}>
+                          Archived Whys ({archivedReminders.length})
+                        </Text>
+                        <Ionicons
+                          name={archivedExpanded ? 'chevron-up' : 'chevron-down'}
+                          size={20}
+                          color={ds.colors.text.secondary}
+                        />
+                      </TouchableOpacity>
+                      {archivedExpanded && archivedReminders.map(reminder => (
+                        <View key={reminder.id} style={styles.archivedAnchorRow}>
+                          <Text style={styles.archivedAnchorName} numberOfLines={2}>
+                            {reminder.whyText}
+                          </Text>
+                          <View style={styles.archivedAnchorActions}>
                             <TouchableOpacity
-                              style={styles.updateWhyButton}
-                              onPress={() => handleEditAnchor(reminder)}
+                              onPress={() => restoreReminder(reminder.id)}
+                              disabled={!canAddNew}
                             >
-                              <Text style={styles.updateWhyButtonText}>Update My Why</Text>
+                              <Text style={[
+                                styles.restoreButtonText,
+                                !canAddNew && styles.restoreButtonTextDisabled
+                              ]}>
+                                Restore
+                              </Text>
                             </TouchableOpacity>
                             <TouchableOpacity
-                              style={styles.archiveWhyButton}
                               onPress={() => {
-                                if (confirm('Archive this Why? You can restore it later from the archived section.')) {
-                                  archiveReminder(reminder.id)
-                                  setEditingAnchor(null)
+                                if (confirm('Permanently remove this Why? This action cannot be undone.')) {
+                                  deleteReminder(reminder.id)
                                 }
                               }}
                             >
-                              <Text style={styles.archiveWhyButtonText}>Archive</Text>
+                              <Text style={styles.removeButtonText}>
+                                Remove
+                              </Text>
                             </TouchableOpacity>
                           </View>
                         </View>
-                      )}
+                      ))}
                     </View>
-                  )
-                })}
-
-                {/* Archived anchors (collapsible) */}
-                {archivedReminders.length > 0 && (
-                  <View style={styles.archivedSection}>
+                  )}
+                </>
+              ) : (
+                <>
+                  {/* Empty state - prompt to ground Why */}
+                  <View style={styles.emptyWhyState}>
+                    <View style={styles.emptyWhyIconCircle}>
+                      <Target size={48} color={ds.colors.primary.main} strokeWidth={2} />
+                    </View>
+                    <Text style={styles.emptyWhyTitle}>
+                      Ground yourself in what matters most. Take a few minutes to define your parenting Why and set an intention that keeps you aligned.
+                    </Text>
                     <TouchableOpacity
-                      style={styles.archivedHeader}
-                      onPress={() => setArchivedExpanded(!archivedExpanded)}
-                      activeOpacity={0.7}
+                      style={styles.groundYourWhyButton}
+                      onPress={() => setShowGroundYourWhyFlow(true)}
                     >
-                      <Text style={styles.archivedTitle}>
-                        Archived Whys ({archivedReminders.length})
-                      </Text>
-                      <Ionicons
-                        name={archivedExpanded ? 'chevron-up' : 'chevron-down'}
-                        size={20}
-                        color={ds.colors.text.secondary}
-                      />
+                      <Text style={styles.groundYourWhyButtonText}>Ground Your Why →</Text>
                     </TouchableOpacity>
-                    {archivedExpanded && archivedReminders.map(reminder => (
-                      <View key={reminder.id} style={styles.archivedAnchorRow}>
-                        <Text style={styles.archivedAnchorName} numberOfLines={2}>
-                          {reminder.whyText}
-                        </Text>
-                        <View style={styles.archivedAnchorActions}>
-                          <TouchableOpacity
-                            onPress={() => restoreReminder(reminder.id)}
-                            disabled={!canAddNew}
-                          >
-                            <Text style={[
-                              styles.restoreButtonText,
-                              !canAddNew && styles.restoreButtonTextDisabled
-                            ]}>
-                              Restore
-                            </Text>
-                          </TouchableOpacity>
-                          <TouchableOpacity
-                            onPress={() => {
-                              if (confirm('Permanently remove this Why? This action cannot be undone.')) {
-                                deleteReminder(reminder.id)
-                              }
-                            }}
-                          >
-                            <Text style={styles.removeButtonText}>
-                              Remove
-                            </Text>
-                          </TouchableOpacity>
-                        </View>
-                      </View>
-                    ))}
                   </View>
-                )}
-              </>
-            ) : (
-              <>
-                {/* Empty state - prompt to ground Why */}
-                <View style={styles.emptyWhyState}>
-                  <View style={styles.emptyWhyIconCircle}>
-                    <Target size={48} color={ds.colors.primary.main} strokeWidth={2} />
-                  </View>
-                  <Text style={styles.emptyWhyTitle}>
-                    Ground yourself in what matters most. Take 3-5 minutes to define your parenting Why and set a trigger that keeps you aligned.
-                  </Text>
-                  <TouchableOpacity
-                    style={styles.groundYourWhyButton}
-                    onPress={() => setShowGroundYourWhyFlow(true)}
-                  >
-                    <Text style={styles.groundYourWhyButtonText}>Ground Your Why →</Text>
-                  </TouchableOpacity>
-                </View>
-              </>
-            )}
-          </View>
+                </>
+              )}
+            </View>
+          )}
 
           {/* Past Reflections Section */}
           <View style={styles.sectionCard}>
@@ -1138,48 +1261,6 @@ export default function Dashboard() {
                   </Text>
                 </View>
               )}
-            </View>
-          </View>
-
-          {/* Weekly Grounding Section */}
-          <View style={styles.sectionCard}>
-            <View style={styles.groundingHeader}>
-              <View style={styles.groundingTitleRow}>
-                <View style={styles.quickAccessIconContainer}>
-                  <Ionicons name="leaf" size={20} color={ds.colors.primary.main} />
-                </View>
-                <Text style={styles.quickAccessCardTitle}>Weekly Grounding</Text>
-              </View>
-              <Text style={styles.quickAccessCardDescription}>Inspiration for your journey</Text>
-            </View>
-
-            {/* Weekly Grounding Image */}
-            <View style={styles.groundingImageCard}>
-              <View style={styles.groundingImageContainer}>
-                <Image
-                  source={getGroundingImageSource()}
-                  style={styles.groundingWeeklyImage}
-                  resizeMode="contain"
-                />
-              </View>
-
-              <View style={styles.groundingShareContainer}>
-                <Pressable style={styles.socialMediaPrimaryButton} onPress={handleSocialMediaShare}>
-                  <Ionicons name="logo-twitter" size={20} color={ds.colors.text.inverse} />
-                  <Text style={styles.socialMediaPrimaryText}>Share on Social Media</Text>
-                </Pressable>
-
-                <Pressable style={styles.shareGroundingSecondaryButton} onPress={async () => {
-                  try {
-                    const message = `Week ${currentWeekNumber} Grounding from BeAligned™\n\nBe grounded. Be clear. BeAligned.™\n\n#BeAligned #Mindfulness #CoParenting`
-                    await shareImageWithMessage(message)
-                  } catch (error) {
-                    console.error('Error sharing:', error)
-                  }
-                }}>
-                  <Ionicons name="share-outline" size={20} color={ds.colors.primary.main} />
-                </Pressable>
-              </View>
             </View>
           </View>
 
@@ -1727,6 +1808,206 @@ const styles = StyleSheet.create({
     color: ds.colors.text.secondary,
     lineHeight: ds.typography.fontSize.base.lineHeight + 4,
     fontFamily: ds.typography.fontFamily.base,
+  },
+
+  // Tiles Row - Side by Side Layout
+  tilesRow: {
+    flexDirection: 'row',
+    gap: ds.spacing[4],
+    marginHorizontal: ds.spacing[4],
+    marginBottom: ds.spacing[6],
+  },
+  tilesRowMobile: {
+    flexDirection: 'column',
+  },
+  tile: {
+    flex: 1,
+    backgroundColor: ds.colors.background.primary,
+    borderRadius: ds.borderRadius.xl,
+    padding: ds.spacing[5],
+    minHeight: 480,
+    borderWidth: 1,
+    borderColor: ds.colors.neutral[200],
+    ...ds.shadows.lg,
+  },
+  tileExpanded: {
+    flex: 'none' as any,
+    width: '100%',
+  },
+  tileHeader: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: ds.spacing[2],
+    marginBottom: ds.spacing[3],
+  },
+  tileIconContainer: {
+    width: 36,
+    height: 36,
+    borderRadius: ds.borderRadius.full,
+    backgroundColor: ds.colors.primary.lightest,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  tileTitle: {
+    fontSize: ds.typography.fontSize.base.size,
+    fontWeight: ds.typography.fontWeight.semibold,
+    color: ds.colors.text.primary,
+    flex: 1,
+  },
+  tileSubtitle: {
+    fontSize: ds.typography.fontSize.sm.size,
+    color: ds.colors.text.secondary,
+    marginBottom: ds.spacing[3],
+  },
+  tileValuesRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: ds.spacing[2],
+    marginTop: ds.spacing[2],
+  },
+  tileValueChip: {
+    backgroundColor: ds.colors.primary.lightest,
+    paddingVertical: ds.spacing[1],
+    paddingHorizontal: ds.spacing[3],
+    borderRadius: ds.borderRadius.full,
+    borderWidth: 1,
+    borderColor: ds.colors.primary.light,
+  },
+  tileValueChipText: {
+    fontSize: ds.typography.fontSize.xs.size,
+    color: ds.colors.primary.dark,
+    fontWeight: ds.typography.fontWeight.medium,
+  },
+  tileExpandButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: ds.spacing[1],
+    marginTop: 'auto',
+    paddingTop: ds.spacing[3],
+  },
+  tileExpandButtonText: {
+    fontSize: ds.typography.fontSize.sm.size,
+    color: ds.colors.primary.main,
+    fontWeight: ds.typography.fontWeight.medium,
+  },
+  groundingThumbnail: {
+    width: '100%',
+    height: 100,
+    borderRadius: ds.borderRadius.lg,
+    marginTop: ds.spacing[2],
+  },
+  groundingTileImage: {
+    width: '100%',
+    height: 360,
+    borderRadius: ds.borderRadius.lg,
+    marginTop: ds.spacing[2],
+    marginBottom: ds.spacing[3],
+  },
+  groundingTileButtons: {
+    flexDirection: 'row',
+    justifyContent: 'center',
+    marginTop: 'auto',
+  },
+  groundingShareButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'center',
+    gap: ds.spacing[2],
+    backgroundColor: ds.colors.primary.main,
+    paddingVertical: ds.spacing[2],
+    paddingHorizontal: ds.spacing[4],
+    borderRadius: ds.borderRadius.lg,
+  },
+  groundingShareButtonText: {
+    fontSize: ds.typography.fontSize.sm.size,
+    fontWeight: ds.typography.fontWeight.medium,
+    color: ds.colors.text.inverse,
+  },
+  tileActionButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: ds.spacing[1],
+    paddingVertical: ds.spacing[1],
+  },
+  tileActionButtonText: {
+    fontSize: ds.typography.fontSize.xs.size,
+    color: ds.colors.primary.main,
+    fontWeight: ds.typography.fontWeight.medium,
+  },
+  // Mini anchor card styles for tile
+  miniAnchorCard: {
+    backgroundColor: ds.colors.neutral[50],
+    borderRadius: ds.borderRadius.lg,
+    padding: ds.spacing[3],
+    marginTop: ds.spacing[2],
+    borderLeftWidth: 3,
+    borderLeftColor: ds.colors.primary.main,
+  },
+  miniAnchorCue: {
+    fontSize: ds.typography.fontSize.xs.size,
+    color: ds.colors.primary.main,
+    fontWeight: ds.typography.fontWeight.medium,
+    marginBottom: ds.spacing[1],
+  },
+  miniAnchorWhy: {
+    fontSize: ds.typography.fontSize.sm.size,
+    color: ds.colors.text.primary,
+    lineHeight: 18,
+  },
+  miniAnchorValues: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    gap: ds.spacing[1],
+    marginTop: ds.spacing[2],
+  },
+  miniValueChip: {
+    fontSize: ds.typography.fontSize.xs.size,
+    color: ds.colors.primary.dark,
+    backgroundColor: ds.colors.primary.lightest,
+    paddingHorizontal: ds.spacing[2],
+    paddingVertical: 2,
+    borderRadius: ds.borderRadius.full,
+    overflow: 'hidden',
+  },
+  moreAnchorsText: {
+    fontSize: ds.typography.fontSize.xs.size,
+    color: ds.colors.text.secondary,
+    marginTop: ds.spacing[2],
+    textAlign: 'center',
+  },
+  tileActionsRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    justifyContent: 'space-between',
+    marginTop: 'auto',
+    paddingTop: ds.spacing[3],
+    borderTopWidth: 1,
+    borderTopColor: ds.colors.neutral[100],
+  },
+  addAnotherWhyButton: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: ds.spacing[1],
+    paddingVertical: ds.spacing[1],
+  },
+  addAnotherWhyText: {
+    fontSize: ds.typography.fontSize.xs.size,
+    color: ds.colors.primary.main,
+    fontWeight: ds.typography.fontWeight.medium,
+  },
+  groundYourWhyTileButton: {
+    backgroundColor: ds.colors.primary.main,
+    paddingVertical: ds.spacing[3],
+    paddingHorizontal: ds.spacing[5],
+    borderRadius: ds.borderRadius.lg,
+    alignItems: 'center',
+    marginTop: 'auto',
+  },
+  groundYourWhyTileButtonText: {
+    fontSize: ds.typography.fontSize.base.size,
+    fontWeight: ds.typography.fontWeight.semibold,
+    color: ds.colors.text.inverse,
   },
 
   // Your Core Why Section - White with Grey Border

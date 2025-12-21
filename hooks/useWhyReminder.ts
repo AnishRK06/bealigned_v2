@@ -102,21 +102,37 @@ export function useWhyReminder() {
 
   // Save Why reminder (create or update)
   const saveWhyReminder = async (data: WhyFlowData, anchorId?: string) => {
+    console.log('=== SAVE WHY REMINDER START ===');
+    console.log('Input data:', JSON.stringify(data, null, 2));
+    console.log('Anchor ID (editing):', anchorId);
+
     try {
       setSaving(true);
       setError(null);
 
+      console.log('Step 1: Getting user...');
       const { data: { user }, error: userError } = await supabase.auth.getUser();
-      if (userError) throw userError;
-      if (!user) throw new Error('No user logged in');
+      if (userError) {
+        console.error('Step 1 FAILED - User error:', userError);
+        throw userError;
+      }
+      if (!user) {
+        console.error('Step 1 FAILED - No user');
+        throw new Error('No user logged in');
+      }
+      console.log('Step 1 OK - User ID:', user.id);
 
       // Check if user is trying to create 4th anchor
+      console.log('Step 2: Checking anchor count...', { activeCount, anchorId });
       if (!anchorId && activeCount >= 3) {
+        console.error('Step 2 FAILED - Too many anchors');
         throw new Error('You already have 3 active anchors. Archive one before creating a new anchor.');
       }
+      console.log('Step 2 OK - Anchor count check passed');
 
       // Check for duplicate why text (only when creating new, not updating)
       if (!anchorId) {
+        console.log('Step 3: Checking for duplicates...');
         const normalizedNewWhy = data.whyText.trim().toLowerCase();
 
         // Check active whys
@@ -124,6 +140,7 @@ export function useWhyReminder() {
           reminder => reminder.whyText?.trim().toLowerCase() === normalizedNewWhy
         );
         if (duplicateActive) {
+          console.error('Step 3 FAILED - Duplicate active why');
           throw new Error('You already have a Why with this exact description. Please create a unique Why or edit your existing one.');
         }
 
@@ -132,8 +149,10 @@ export function useWhyReminder() {
           reminder => reminder.whyText?.trim().toLowerCase() === normalizedNewWhy
         );
         if (duplicateArchived) {
+          console.error('Step 3 FAILED - Duplicate archived why');
           throw new Error('You have an archived Why with this description. Please restore it from the archived section instead of creating a duplicate.');
         }
+        console.log('Step 3 OK - No duplicates found');
       }
 
       let result;
@@ -162,60 +181,95 @@ export function useWhyReminder() {
         console.log('Why reminder updated:', anchorId);
       } else {
         // Create new anchor using RPC function
+        console.log('Step 4: Calling RPC create_why_reminder...');
+        const rpcParams = {
+          p_user_id: user.id,
+          p_why_text: data.whyText,
+          p_time_pattern: (data.timePattern as any) || 'daily',
+          p_time_of_day: (data.timeOfDay as any) || 'morning',
+          p_custom_time: null,
+          p_custom_days: data.customDays || null,
+          p_user_timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/New_York',
+          p_anchor_name: null,
+          p_trigger_category: data.triggerCategory || 'time',
+          p_cue_description: data.cueDescription || null,
+          p_values: data.values || null,
+        };
+        console.log('RPC params:', JSON.stringify(rpcParams, null, 2));
+
         const { data: recurringNotificationId, error: rpcError } = await supabase.rpc(
           'create_why_reminder',
-          {
-            p_user_id: user.id,
-            p_why_text: data.whyText,
-            p_time_pattern: (data.timePattern as any) || 'daily',
-            p_time_of_day: (data.timeOfDay as any) || 'morning',
-            p_custom_time: null,
-            p_custom_days: data.customDays || null,
-            p_user_timezone: Intl.DateTimeFormat().resolvedOptions().timeZone || 'America/New_York',
-            p_anchor_name: null,
-            p_trigger_category: data.triggerCategory || 'time',
-            p_cue_description: data.cueDescription || null,
-            p_values: data.values || null,
-          }
+          rpcParams
         );
 
-        if (rpcError) throw rpcError;
+        if (rpcError) {
+          console.error('Step 4 FAILED - RPC error:', {
+            message: rpcError.message,
+            code: rpcError.code,
+            details: rpcError.details,
+            hint: rpcError.hint,
+          });
+          throw rpcError;
+        }
         result = recurringNotificationId;
-        console.log('Why reminder created:', recurringNotificationId);
+        console.log('Step 4 OK - Why reminder created:', recurringNotificationId);
 
         // Update template_data to include commitmentText if provided
+        // This is optional - don't fail the whole save if this part fails
         if (data.commitmentText && recurringNotificationId) {
-          const { error: updateError } = await supabase
-            .from('recurring_notifications')
-            .update({
-              template_data: {
-                firstName: null, // Will be fetched from profile by RPC
-                whyText: data.whyText,
-                anchorName: null,
-                cueDescription: data.cueDescription,
-                values: data.values,
-                commitmentText: data.commitmentText, // Add AI-generated commitment
-              }
-            })
-            .eq('id', recurringNotificationId)
-            .eq('user_id', user.id);
+          try {
+            // Fetch existing template_data to preserve RPC-set values
+            const { data: existingRecord } = await supabase
+              .from('recurring_notifications')
+              .select('template_data')
+              .eq('id', recurringNotificationId)
+              .single();
 
-          if (updateError) {
-            console.error('Failed to update commitment text:', updateError);
-            // Don't throw - reminder is still created, just without commitment text
-          } else {
-            console.log('Commitment text stored:', data.commitmentText);
+            if (existingRecord) {
+              const existingTemplateData = (existingRecord.template_data as Record<string, unknown>) || {};
+              const mergedTemplateData = {
+                ...existingTemplateData,
+                commitmentText: data.commitmentText,
+              };
+
+              const { error: updateError } = await supabase
+                .from('recurring_notifications')
+                .update({ template_data: mergedTemplateData })
+                .eq('id', recurringNotificationId);
+
+              if (updateError) {
+                console.error('Failed to update commitment text:', updateError);
+              } else {
+                console.log('Commitment text stored:', data.commitmentText);
+              }
+            }
+          } catch (commitmentErr) {
+            // Don't fail the main save - commitment text is optional
+            console.error('Error storing commitment text:', commitmentErr);
           }
         }
       }
 
       // Refresh data
+      console.log('Step 5: Refreshing data...');
       await fetchWhyReminders();
+      console.log('Step 5 OK - Data refreshed');
+      console.log('=== SAVE WHY REMINDER SUCCESS ===');
 
       return result;
     } catch (err) {
-      console.error('Error saving Why reminder:', err);
-      setError(err instanceof Error ? err.message : 'Failed to save Why reminder');
+      // Detailed error logging for debugging
+      const errorDetails = {
+        message: err instanceof Error ? err.message : String(err),
+        code: (err as any)?.code,
+        details: (err as any)?.details,
+        hint: (err as any)?.hint,
+        status: (err as any)?.status,
+        statusText: (err as any)?.statusText,
+      };
+      console.error('Error saving Why reminder - FULL DETAILS:', errorDetails);
+      console.error('Raw error object:', err);
+      setError(errorDetails.message || 'Failed to save Why reminder');
       throw err;
     } finally {
       setSaving(false);

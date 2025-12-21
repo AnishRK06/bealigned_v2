@@ -150,7 +150,7 @@ export default function OurStory() {
               style={styles.ctaButton}
               onPress={() => router.push('/')}
             >
-              <Text style={styles.ctaButtonText}>Back to Home</Text>
+              <Text style={styles.ctaButtonText}>← Return to Home</Text>
             </Pressable>
           </View>
 
@@ -356,19 +356,20 @@ const styles = StyleSheet.create({
     fontFamily: ds.typography.fontFamily.heading,
   },
   ctaContainer: {
-    alignItems: 'center',
+    alignItems: 'flex-start',
     marginTop: ds.spacing[8],
+    marginBottom: ds.spacing[8],
   },
   ctaButton: {
     backgroundColor: '#F5A893',
-    paddingHorizontal: 48,
-    paddingVertical: 14,
+    paddingHorizontal: ds.spacing[6],
+    paddingVertical: ds.spacing[3],
     borderRadius: ds.borderRadius.md,
     ...ds.shadows.base,
   },
   ctaButtonText: {
     color: '#FFFFFF',
-    fontSize: ds.typography.fontSize.lg.size,
+    fontSize: ds.typography.fontSize.base.size,
     fontWeight: ds.typography.fontWeight.semibold,
     fontFamily: ds.typography.fontFamily.base,
   },
