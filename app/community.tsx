@@ -3,12 +3,11 @@ import { View, Text, ScrollView, Pressable, StyleSheet, Image, Alert, Modal, Ani
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useRouter } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
-import { Heart, MessageCircle, Sparkles, X, AlertCircle } from 'lucide-react-native'
+import { Heart, Sparkles, X, AlertCircle } from 'lucide-react-native'
 import InAppNavigationHeader from '../components/InAppNavigationHeader'
 import WaveCircle from '../components/WaveCircle'
 import ShareYourWhyModal from '../components/ShareYourWhyModal'
 import PostDetailModal from '../components/PostDetailModal'
-import ReplyModal from '../components/ReplyModal'
 import LikeButton from '../components/LikeButton'
 import { supabase } from '../lib/supabase'
 import ds from '../styles/design-system'
@@ -40,8 +39,6 @@ export default function Community() {
   const [showPostDetail, setShowPostDetail] = useState(false)
   const [likedPosts, setLikedPosts] = useState<Set<string>>(new Set())
   const [likingPost, setLikingPost] = useState<string | null>(null)
-  const [showReplyModal, setShowReplyModal] = useState(false)
-  const [replyToPost, setReplyToPost] = useState<{ id: string; author: string } | null>(null)
   const [foundersVideos, setFoundersVideos] = useState<any[]>([])
   const [coachWisdomItems, setCoachWisdomItems] = useState<any[]>([])
 
@@ -79,10 +76,10 @@ export default function Community() {
 
       if (error) throw error
 
-      // Transform database posts to match Post interface
+      // Transform database posts to match Post interface (anonymous authors)
       const transformedPosts: Post[] = (data || []).map((post) => ({
         id: post.id,
-        author: post.author_name,
+        author: 'Community Member',
         badge: post.badge || 'Community',
         content: post.content,
         likes: post.likes || 0,
@@ -211,17 +208,11 @@ export default function Community() {
     }
   }
 
-  function handleReply(postId: string, postAuthor: string, e: any) {
-    e.stopPropagation()
-    setReplyToPost({ id: postId, author: postAuthor })
-    setShowReplyModal(true)
-  }
-
   // Fallback posts if database is empty
   const fallbackPosts: Post[] = [
     {
       id: '1',
-      author: 'Sarah M.',
+      author: 'Community Member',
       badge: 'Hero',
       content: 'Reflection is creating a peaceful home where my children can flourish without feeling caught in the middle...',
       likes: 23,
@@ -229,7 +220,7 @@ export default function Community() {
     },
     {
       id: '2',
-      author: 'Michael R.',
+      author: 'Community Member',
       badge: 'Growth',
       content: 'Learning to pause before reacting has transformed how my kids see conflict resolution. My why is showing them a better way...',
       likes: 18,
@@ -237,7 +228,7 @@ export default function Community() {
     },
     {
       id: '3',
-      author: 'Jessica L.',
+      author: 'Community Member',
       badge: 'Champion',
       content: 'This 7-step process helped me find clarity in chaos. My why is breaking generational patterns of reactive communication...',
       likes: 31,
@@ -245,7 +236,7 @@ export default function Community() {
     },
     {
       id: '4',
-      author: 'David K.',
+      author: 'Community Member',
       badge: 'Hero',
       content: 'Co-parenting doesn\'t have to be a battle. My why is proving that separated parents can still be a united front for our children...',
       likes: 27,
@@ -253,7 +244,7 @@ export default function Community() {
     },
     {
       id: '5',
-      author: 'Amanda T.',
+      author: 'Community Member',
       badge: 'Reflection',
       content: 'Reflection has become my superpower. When I pause and align, I show up as the parent my children deserve...',
       likes: 19,
@@ -261,7 +252,7 @@ export default function Community() {
     },
     {
       id: '6',
-      author: 'Carlos H.',
+      author: 'Community Member',
       badge: 'Impact',
       content: 'My children deserve to see their parents working together with respect, even when we\'re apart. That\'s my why...',
       likes: 25,
@@ -359,13 +350,6 @@ export default function Community() {
                           onPress={(e) => handleLike(post.id, e)}
                           isAnimating={likingPost === post.id}
                         />
-                        <Pressable
-                          style={styles.postAction}
-                          onPress={(e) => handleReply(post.id, post.author, e)}
-                        >
-                          <MessageCircle size={14} color="#FF8A65" strokeWidth={2} />
-                          <Text style={styles.actionText}>Reply</Text>
-                        </Pressable>
                       </View>
                     </Pressable>
                   </View>
@@ -393,13 +377,13 @@ export default function Community() {
 
         {/* Content Columns */}
         <View style={styles.columnsContainer}>
-          {/* Founder's Voice */}
+          {/* Founder's Soundbite */}
           <View style={styles.columnWrapper}>
             <View style={styles.column}>
               <View style={styles.columnIconBox}>
                 <Ionicons name="play-outline" size={32} color="#FF8A65" />
               </View>
-              <Text style={styles.columnTitle}>Founder's Voice</Text>
+              <Text style={styles.columnTitle}>Founder's Soundbite</Text>
               <Text style={styles.columnSubtitle}>Answers to your questions</Text>
 
               {foundersVideos.map((video) => (
@@ -452,18 +436,6 @@ export default function Community() {
 
       {/* Post Detail Modal */}
       <PostDetailModal visible={showPostDetail} onClose={closePostDetail} postId={selectedPostId} />
-
-      {/* Reply Modal */}
-      <ReplyModal
-        visible={showReplyModal}
-        onClose={() => {
-          setShowReplyModal(false)
-          setReplyToPost(null)
-          loadPosts() // Refresh to show new reply
-        }}
-        postId={replyToPost?.id || null}
-        postAuthor={replyToPost?.author || ''}
-      />
 
       {/* Delete Confirmation Modal */}
       <Modal visible={showDeleteConfirm} transparent animationType="fade" onRequestClose={cancelDelete}>

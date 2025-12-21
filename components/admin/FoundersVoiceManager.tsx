@@ -183,7 +183,7 @@ export default function FoundersVoiceManager() {
   return (
     <View style={styles.container}>
       <View style={styles.header}>
-        <Text style={styles.title}>Founder's Voice Videos</Text>
+        <Text style={styles.title}>Founder's Soundbite Videos</Text>
         <Pressable style={styles.addButton} onPress={openAddModal}>
           <Plus size={20} color="#FFFFFF" strokeWidth={2} />
           <Text style={styles.addButtonText}>Add Video</Text>

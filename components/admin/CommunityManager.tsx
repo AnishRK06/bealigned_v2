@@ -15,7 +15,7 @@ export default function CommunityManager() {
   const tabs = [
     { id: 'stats' as TabType, label: 'Dashboard', icon: BarChart3 },
     { id: 'approvals' as TabType, label: 'Post Approvals', icon: CheckCircle },
-    { id: 'videos' as TabType, label: "Founder's Voice", icon: Play },
+    { id: 'videos' as TabType, label: "Founder's Soundbite", icon: Play },
     { id: 'wisdom' as TabType, label: 'Coach Wisdom', icon: Lightbulb },
   ]
 
