@@ -1025,8 +1025,8 @@ export default function Dashboard() {
             </View>
           </View>
 
-          {/* Expanded Why Section */}
-          {whyTileExpanded && (
+          {/* Expanded Why Section - only show when there are reminders */}
+          {whyTileExpanded && whyReminders.length > 0 && (
             <View style={styles.yourCoreWhyCard}>
               <View style={styles.sectionHeader}>
                 <View style={styles.targetIconContainer}>
