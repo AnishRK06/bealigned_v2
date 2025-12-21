@@ -964,15 +964,28 @@ export default function Dashboard() {
                   </View>
                 </>
               ) : (
-                <>
-                  <Text style={styles.tileSubtitle}>Ground yourself in what matters most</Text>
+                <View style={styles.whyEmptyState}>
+                  <View style={styles.whyEmptyIconCircle}>
+                    <Ionicons name="radio-button-on" size={40} color={ds.colors.primary.main} />
+                  </View>
+                  <Text style={styles.whyEmptyTitle}>Ground in Your Why</Text>
+                  <Text style={styles.whyEmptyBody}>
+                    When things get hard, your child needs your calm, not your conflict.
+                  </Text>
+                  <Text style={styles.whyEmptyBody}>
+                    Take a few minutes to name what drives you—so you can come back to it when it matters most.
+                  </Text>
+                  <View style={styles.whyEmptyTagline}>
+                    <Ionicons name="water-outline" size={14} color={ds.colors.primary.main} />
+                    <Text style={styles.whyEmptyTaglineText}>Pause. Reflect. Align.</Text>
+                  </View>
                   <Pressable
                     style={styles.groundYourWhyTileButton}
                     onPress={() => setShowGroundYourWhyFlow(true)}
                   >
                     <Text style={styles.groundYourWhyTileButtonText}>Ground Your Why →</Text>
                   </Pressable>
-                </>
+                </View>
               )}
             </View>
 
@@ -988,13 +1001,14 @@ export default function Dashboard() {
               <Text style={styles.tileSubtitle}>Week {currentWeekNumber}</Text>
 
               {/* Grounding image */}
-              <Image
-                source={getGroundingImageSource()}
-                style={styles.groundingTileImage}
-                resizeMode="contain"
-              />
-
-              {/* Share buttons */}
+              <View style={styles.groundingImageWrapper}>
+                <Image
+                  source={getGroundingImageSource()}
+                  style={styles.groundingTileImage}
+                  resizeMode="contain"
+                />
+              </View>
+              {/* Share button - below image */}
               <View style={styles.groundingTileButtons}>
                 <Pressable style={styles.groundingShareButton} onPress={handleSocialMediaShare}>
                   <Ionicons name="share-social" size={16} color={ds.colors.text.inverse} />
@@ -1897,17 +1911,18 @@ const styles = StyleSheet.create({
     borderRadius: ds.borderRadius.lg,
     marginTop: ds.spacing[2],
   },
+  groundingImageWrapper: {
+    position: 'relative',
+  },
   groundingTileImage: {
     width: '100%',
     height: 360,
     borderRadius: ds.borderRadius.lg,
-    marginTop: ds.spacing[2],
-    marginBottom: ds.spacing[3],
   },
   groundingTileButtons: {
     flexDirection: 'row',
     justifyContent: 'center',
-    marginTop: 'auto',
+    marginTop: ds.spacing[3],
   },
   groundingShareButton: {
     flexDirection: 'row',
@@ -2008,6 +2023,47 @@ const styles = StyleSheet.create({
     fontSize: ds.typography.fontSize.base.size,
     fontWeight: ds.typography.fontWeight.semibold,
     color: ds.colors.text.inverse,
+  },
+  whyEmptyState: {
+    flex: 1,
+    alignItems: 'center',
+    justifyContent: 'center',
+    paddingVertical: ds.spacing[4],
+  },
+  whyEmptyIconCircle: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    backgroundColor: ds.colors.primary.lightest,
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: ds.spacing[4],
+  },
+  whyEmptyTitle: {
+    fontSize: ds.typography.fontSize['2xl'].size,
+    fontWeight: ds.typography.fontWeight.bold,
+    color: ds.colors.text.primary,
+    textAlign: 'center',
+    marginBottom: ds.spacing[3],
+  },
+  whyEmptyBody: {
+    fontSize: ds.typography.fontSize.base.size,
+    color: ds.colors.text.secondary,
+    textAlign: 'center',
+    marginBottom: ds.spacing[2],
+    paddingHorizontal: ds.spacing[2],
+  },
+  whyEmptyTagline: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: ds.spacing[1],
+    marginTop: ds.spacing[2],
+    marginBottom: ds.spacing[4],
+  },
+  whyEmptyTaglineText: {
+    fontSize: ds.typography.fontSize.sm.size,
+    color: ds.colors.primary.main,
+    fontStyle: 'italic',
   },
 
   // Your Core Why Section - White with Grey Border

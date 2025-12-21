@@ -1,5 +1,5 @@
 import React, { useState, useEffect } from 'react'
-import { View, StyleSheet, Platform } from 'react-native'
+import { View, StyleSheet, Platform, useWindowDimensions } from 'react-native'
 import { LinearGradient } from 'expo-linear-gradient'
 import ds from '../styles/design-system'
 
@@ -18,6 +18,22 @@ export default function AnimatedWaveHero({
 }: AnimatedWaveHeroProps) {
   // Unique animation ID that changes on mount to force CSS animation restart
   const [animId, setAnimId] = useState(() => Date.now())
+
+  // Mobile detection for reduced wave amplitude
+  const { width } = useWindowDimensions()
+  const isMobile = width < 768
+
+  // Wave displacement values - no movement on mobile for stable appearance
+  const wave1Displacement = isMobile ? '0' : '-12px'
+  const wave2Displacement = isMobile ? '0' : '-20px'
+
+  // Wave paths - flatter on mobile (Y variance: 50px vs 160px)
+  const wave1Path = isMobile
+    ? "M0,200 C160,220,320,180,480,210 C640,230,800,175,960,200 C1120,225,1280,175,1440,195 C1600,220,1760,180,1920,200 L1920,320 L0,320 Z"
+    : "M0,160 C160,200,320,120,480,180 C640,240,800,100,960,160 C1120,220,1280,80,1440,140 C1600,200,1760,120,1920,160 L1920,320 L0,320 Z"
+  const wave2Path = isMobile
+    ? "M0,210 C160,190,320,220,480,200 C640,180,800,225,960,205 C1120,185,1280,225,1440,200 C1600,180,1760,220,1920,205 L1920,320 L0,320 Z"
+    : "M0,200 C160,160,320,240,480,180 C640,120,800,260,960,200 C1120,140,1280,260,1440,180 C1600,120,1760,240,1920,200 L1920,320 L0,320 Z"
 
   useEffect(() => {
     // Generate new animation ID on mount to restart animations
@@ -112,7 +128,7 @@ export default function AnimatedWaveHero({
           </defs>
           <path
             fill={`url(#wave1-gradient-${animId})`}
-            d="M0,160 C160,200,320,120,480,180 C640,240,800,100,960,160 C1120,220,1280,80,1440,140 C1600,200,1760,120,1920,160 L1920,320 L0,320 Z"
+            d={wave1Path}
           />
         </svg>
 
@@ -123,8 +139,7 @@ export default function AnimatedWaveHero({
             width: '200%',
             height: '100%',
             left: '-50%',
-            animation: `wave2-${animId} 14s linear infinite`,
-            animationDelay: '-3s',
+            animation: `wave2-${animId} 14s linear -3s infinite`,
           }}
           viewBox="0 0 1440 320"
           preserveAspectRatio="none"
@@ -137,7 +152,7 @@ export default function AnimatedWaveHero({
           </defs>
           <path
             fill={`url(#wave2-gradient-${animId})`}
-            d="M0,200 C160,160,320,240,480,180 C640,120,800,260,960,200 C1120,140,1280,260,1440,180 C1600,120,1760,240,1920,200 L1920,320 L0,320 Z"
+            d={wave2Path}
           />
         </svg>
 
@@ -150,7 +165,7 @@ export default function AnimatedWaveHero({
             transform: translateX(0) translateY(0);
           }
           50% {
-            transform: translateX(-25%) translateY(-12px);
+            transform: translateX(-25%) translateY(${wave1Displacement});
           }
           100% {
             transform: translateX(0) translateY(0);
@@ -162,7 +177,7 @@ export default function AnimatedWaveHero({
             transform: translateX(0) translateY(0);
           }
           50% {
-            transform: translateX(20%) translateY(-20px);
+            transform: translateX(20%) translateY(${wave2Displacement});
           }
           100% {
             transform: translateX(0) translateY(0);

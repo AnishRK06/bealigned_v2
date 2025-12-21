@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef } from 'react'
-import { View, Text, ScrollView, Pressable, StyleSheet, Image, Alert, Modal, Animated } from 'react-native'
+import { View, Text, ScrollView, Pressable, StyleSheet, Image, Alert, Modal, Animated, useWindowDimensions } from 'react-native'
 import { SafeAreaView } from 'react-native-safe-area-context'
 import { useRouter } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
@@ -29,6 +29,8 @@ interface Article {
 
 export default function Community() {
   const router = useRouter()
+  const { width } = useWindowDimensions()
+  const isMobile = width < 768
   const [showShareModal, setShowShareModal] = useState(false)
   const [communityPosts, setCommunityPosts] = useState<Post[]>([])
   const [loading, setLoading] = useState(true)
@@ -281,7 +283,7 @@ export default function Community() {
         </Pressable>
 
         {/* Header */}
-        <View style={styles.header}>
+        <View style={[styles.header, isMobile && styles.headerMobile]}>
           <View style={styles.logoContainer}>
             <Image
               source={require('../assets/be_logo.png')}
@@ -297,7 +299,7 @@ export default function Community() {
         </View>
 
         {/* Community Wall */}
-        <View style={styles.section}>
+        <View style={[styles.section, isMobile && styles.sectionMobile]}>
           <View style={styles.communityWallContainer}>
             <Text style={styles.sectionTitle}>Community Wall</Text>
             <Text style={styles.sectionSubtitle}>
@@ -307,9 +309,9 @@ export default function Community() {
             {loading ? (
               <Text style={styles.loadingText}>Loading posts...</Text>
             ) : (
-              <View style={styles.postsGrid}>
+              <View style={[styles.postsGrid, isMobile && styles.postsGridMobile]}>
                 {(communityPosts.length > 0 ? communityPosts : fallbackPosts).map((post) => (
-                  <View key={post.id} style={styles.postCard}>
+                  <View key={post.id} style={[styles.postCard, isMobile && styles.postCardMobile]}>
                     {isAdmin && communityPosts.length > 0 && (
                       <Pressable
                         style={styles.deleteButton}
@@ -360,7 +362,7 @@ export default function Community() {
         </View>
 
         {/* Share Your Why */}
-        <View style={styles.section}>
+        <View style={[styles.section, isMobile && styles.sectionMobile]}>
           <View style={styles.shareContainer}>
             <View style={styles.shareIcon}>
               <Sparkles size={32} color={ds.colors.primary.main} strokeWidth={2} />
@@ -376,7 +378,7 @@ export default function Community() {
         </View>
 
         {/* Content Columns */}
-        <View style={styles.columnsContainer}>
+        <View style={[styles.columnsContainer, isMobile && styles.columnsContainerMobile]}>
           {/* Founder's Soundbite */}
           <View style={styles.columnWrapper}>
             <View style={styles.column}>
@@ -489,6 +491,9 @@ const styles = StyleSheet.create({
     paddingHorizontal: ds.spacing[40],
     marginTop: ds.spacing[6],
   },
+  headerMobile: {
+    paddingHorizontal: ds.spacing[4],
+  },
   logoContainer: {
     width: 56,
     height: 56,
@@ -515,6 +520,7 @@ const styles = StyleSheet.create({
     color: ds.colors.text.primary,
     fontFamily: ds.typography.fontFamily.heading,
     marginBottom: ds.spacing[2],
+    textAlign: 'center',
   },
   trademark: {
     fontSize: ds.typography.fontSize.sm.size,
@@ -538,6 +544,9 @@ const styles = StyleSheet.create({
   section: {
     paddingHorizontal: ds.spacing[40],
     marginBottom: ds.spacing[8],
+  },
+  sectionMobile: {
+    paddingHorizontal: ds.spacing[4],
   },
   sectionTitle: {
     fontSize: ds.typography.fontSize.xl.size * 1.32,
@@ -565,6 +574,9 @@ const styles = StyleSheet.create({
     flexWrap: 'wrap',
     gap: ds.spacing[6],
   },
+  postsGridMobile: {
+    flexDirection: 'column',
+  },
   postCard: {
     position: 'relative',
     backgroundColor: ds.colors.background.primary,
@@ -573,6 +585,9 @@ const styles = StyleSheet.create({
     borderWidth: 1,
     borderColor: ds.colors.neutral[200],
     ...ds.shadows.md,
+  },
+  postCardMobile: {
+    width: '100%',
   },
   postCardContent: {
     padding: ds.spacing[4],
@@ -684,6 +699,10 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: ds.spacing[6],
     marginBottom: ds.spacing[8],
+  },
+  columnsContainerMobile: {
+    flexDirection: 'column',
+    paddingHorizontal: ds.spacing[4],
   },
   columnWrapper: {
     flex: 1,

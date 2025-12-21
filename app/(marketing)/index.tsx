@@ -102,8 +102,8 @@ export default function LandingPage() {
 
       {/* 3. Breakthrough Section */}
       <View style={styles.breakthroughSection}>
-        <View style={styles.breakthroughHeader}>
-          <Text style={styles.breakthroughTitle}>BeAligned™ Breakthrough:</Text>
+        <View style={[styles.breakthroughHeader, isMobile && styles.breakthroughHeaderMobile]}>
+          <Text style={[styles.breakthroughTitle, isMobile && styles.breakthroughTitleMobile]}>BeAligned™ Breakthrough:</Text>
           <Text style={styles.breakthroughSubtitle}>It Only Takes One</Text>
         </View>
 
@@ -363,9 +363,9 @@ export default function LandingPage() {
       </View>
 
       {/* 9. Coming Soon Header */}
-      <View style={styles.comingSoonHeader}>
-        <Text style={styles.comingSoonTitle}>Coming Soon to BeAligned™</Text>
-        <Text style={styles.comingSoonSubtitle}>
+      <View style={[styles.comingSoonHeader, isMobile && styles.comingSoonHeaderMobile]}>
+        <Text style={[styles.comingSoonTitle, isMobile && styles.comingSoonTitleMobile]}>Coming Soon to BeAligned™</Text>
+        <Text style={[styles.comingSoonSubtitle, isMobile && styles.comingSoonSubtitleMobile]}>
           Expanding alignment from the home to the community.
         </Text>
       </View>
@@ -386,7 +386,7 @@ export default function LandingPage() {
               </View>
             </View>
           </View>
-          <Text style={styles.featureCardDescription}>
+          <Text style={[styles.featureCardDescription, isMobile && styles.featureCardDescriptionMobile]}>
             With BeAligned™, one parent can begin the process and invite the other to collaborate — no joint sign-up required. Each parent reflects privately, while BeAligned™ serves as the collaborator that brings both perspectives forward. The system then generates child-centered options that parents can anonymously rank, reducing the need for direct back-and-forth and making agreements easier to reach. The result is a calmer, safer path to resolution that supports even the most difficult dynamics while keeping the focus on children.
           </Text>
           <Pressable
@@ -414,7 +414,7 @@ export default function LandingPage() {
               </View>
             </View>
           </View>
-          <Text style={styles.featureCardDescription}>
+          <Text style={[styles.featureCardDescription, isMobile && styles.featureCardDescriptionMobile]}>
             Schools, childcare providers, courts, and healthcare teams can use BeAligned™ to invite parents into structured collaboration. Each parent keeps their private reflection space, while BeAligned™ gathers both perspectives, highlights shared purpose, and generates child-centered options. Parents can then anonymously rank solutions, making agreements easier to reach and reducing pressure on professionals. The result is a clearer process, stronger alignment, and healthier systems of support for children.
           </Text>
           <Pressable
@@ -1075,6 +1075,16 @@ const styles = StyleSheet.create({
     color: '#6B7280',
     textAlign: 'center',
   },
+  comingSoonHeaderMobile: {
+    paddingVertical: 40,
+    paddingHorizontal: 16,
+  },
+  comingSoonTitleMobile: {
+    fontSize: 28,
+  },
+  comingSoonSubtitleMobile: {
+    fontSize: 16,
+  },
 
   // Feature Cards Styles
   featureCardsSection: {
@@ -1087,7 +1097,11 @@ const styles = StyleSheet.create({
   },
   featureCardsSectionMobile: {
     flexDirection: 'column',
-    alignItems: 'center',
+    justifyContent: 'flex-start',
+    alignItems: 'stretch',
+    paddingHorizontal: 16,
+    paddingVertical: 24,
+    gap: 0,
   },
   featureCard: {
     backgroundColor: '#FFFFFF',
@@ -1096,6 +1110,7 @@ const styles = StyleSheet.create({
     maxWidth: 500,
     flex: 1,
     justifyContent: 'flex-start',
+    position: 'relative',
     ...createShadow({
       color: '#000',
       offset: { width: 0, height: 2 },
@@ -1106,8 +1121,14 @@ const styles = StyleSheet.create({
   },
   featureCardMobile: {
     flex: 0,
+    flexBasis: 'auto',
+    flexShrink: 0,
+    flexGrow: 0,
+    alignSelf: 'stretch',
     width: '100%',
-    maxWidth: 500,
+    maxWidth: '100%',
+    padding: 20,
+    marginBottom: 24,
   },
   featureCardHeader: {
     flexDirection: 'row',
@@ -1147,6 +1168,21 @@ const styles = StyleSheet.create({
     lineHeight: 22,
     marginBottom: 24,
     flex: 1,
+  },
+  featureCardDescriptionMobile: {
+    flex: 0,
+    flexGrow: 0,
+    flexShrink: 0,
+    flexBasis: 'auto',
+  },
+  // Breakthrough Section Mobile Styles
+  breakthroughHeaderMobile: {
+    flexDirection: 'column',
+    alignItems: 'center',
+  },
+  breakthroughTitleMobile: {
+    textAlign: 'center',
+    width: '100%',
   },
   waitlistButton: {
     backgroundColor: '#5BA4CF',
