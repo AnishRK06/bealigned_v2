@@ -1922,7 +1922,7 @@ const styles = StyleSheet.create({
   groundingTileButtons: {
     flexDirection: 'row',
     justifyContent: 'center',
-    marginTop: ds.spacing[3],
+    marginTop: 'auto',
   },
   groundingShareButton: {
     flexDirection: 'row',
