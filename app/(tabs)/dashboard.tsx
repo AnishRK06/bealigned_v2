@@ -105,6 +105,13 @@ export default function Dashboard() {
     refresh: refreshWhyReminders
   } = useWhyReminder()
 
+  // Auto-collapse Why tile expanded section when no reminders remain
+  useEffect(() => {
+    if (whyReminders.length === 0) {
+      setWhyTileExpanded(false)
+    }
+  }, [whyReminders.length])
+
   // Toggle anchor card expansion
   const toggleAnchor = (id: string) => {
     setExpandedAnchors(prev => {
