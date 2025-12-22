@@ -55,7 +55,7 @@ export default function AnotherWay() {
               <Text style={styles.cardDescription}>
                 Hosted by Susan Guthrie, Esq., this podcast offers thoughtful conversations about the legal, emotional, and personal realities of divorce. It helps people feel informed and less alone when uncertainty is high.
               </Text>
-              <Pressable onPress={() => handleExternalLink('https://www.divorceandbeyondpod.com/')}>
+              <Pressable onPress={() => handleExternalLink('https://divorceandbeyondpod.com/')}>
                 <Text style={styles.cardLink}>Listen to Divorce & Beyond® ↗</Text>
               </Pressable>
             </View>

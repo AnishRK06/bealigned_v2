@@ -259,11 +259,7 @@ export default function LandingPage() {
 
         <Pressable
           style={styles.beh2oButton}
-          onPress={() => {
-            if (typeof window !== 'undefined') {
-              window.open('https://www.beh2ocoparenting.com/', '_blank')
-            }
-          }}
+          onPress={() => router.push('/why-it-works')}
         >
           <Text style={styles.beh2oButtonText}>Behind BeAligned™</Text>
         </Pressable>
