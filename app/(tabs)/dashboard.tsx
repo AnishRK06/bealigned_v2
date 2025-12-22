@@ -1316,9 +1316,12 @@ export default function Dashboard() {
               </Pressable>
 
               <Pressable
-                style={styles.quickAccessCard}
-                onPress={() => setShowProofOfReflection(true)}
+                style={[styles.quickAccessCard, styles.quickAccessCardDisabled]}
+                disabled={true}
               >
+                <View style={styles.comingSoonBadge}>
+                  <Text style={styles.comingSoonText}>Coming Soon!</Text>
+                </View>
                 <View style={styles.quickAccessIconContainer}>
                   <Ionicons name="document-text" size={24} color={ds.colors.primary.main} />
                 </View>
@@ -1337,7 +1340,10 @@ export default function Dashboard() {
                 <Text style={styles.quickAccessCardDescription}>Request personalized guidance</Text>
               </Pressable>
 
-              <Pressable style={styles.quickAccessCard} onPress={() => router.push('/community')}>
+              <Pressable style={[styles.quickAccessCard, styles.quickAccessCardDisabled]} disabled={true}>
+                <View style={styles.comingSoonBadge}>
+                  <Text style={styles.comingSoonText}>Coming Soon!</Text>
+                </View>
                 <View style={styles.quickAccessIconContainer}>
                   <Ionicons name="people" size={24} color={ds.colors.primary.main} />
                 </View>
@@ -2663,6 +2669,27 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     ...ds.shadows.sm,
     minHeight: 120,
+    position: 'relative',
+  },
+  quickAccessCardDisabled: {
+    opacity: 0.6,
+  },
+  comingSoonBadge: {
+    position: 'absolute',
+    top: 8,
+    right: 8,
+    backgroundColor: ds.colors.warning,
+    paddingHorizontal: 8,
+    paddingVertical: 4,
+    borderRadius: ds.borderRadius.full,
+    zIndex: 10,
+  },
+  comingSoonText: {
+    color: '#FFFFFF',
+    fontSize: ds.typography.fontSize.xs.size,
+    fontWeight: ds.typography.fontWeight.bold,
+    textTransform: 'uppercase',
+    letterSpacing: 0.5,
   },
   quickAccessIconContainer: {
     width: 48,
