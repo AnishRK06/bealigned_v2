@@ -1492,7 +1492,6 @@ const styles = StyleSheet.create({
     marginBottom: ds.spacing[6],
     marginHorizontal: ds.spacing[4], // Now inside content wrapper, match other cards
     ...ds.shadows.lg,
-    overflow: 'visible', // DEBUG: Ensure counter not clipped
   },
   welcomeRow: {
     marginBottom: ds.spacing[4],
@@ -1538,9 +1537,6 @@ const styles = StyleSheet.create({
   statsRowMobile: {
     flexDirection: 'column',
     alignItems: 'stretch',
-    overflow: 'visible', // DEBUG: Ensure counter not clipped
-    borderWidth: 3, // DEBUG: Orange border
-    borderColor: '#FFA500',
   },
   statsCircle: {
     width: 60,
@@ -1594,11 +1590,8 @@ const styles = StyleSheet.create({
   statsNumberContainerMobile: {
     marginLeft: 0,
     marginTop: 0,
-    minHeight: 120, // DEBUG: Increased from 60 to ensure visible
+    minHeight: 60,
     width: '100%',
-    borderWidth: 3, // DEBUG: Blue border
-    borderColor: '#0000FF',
-    overflow: 'visible',
   },
   statsNumberContainerRow: {
     flexDirection: 'row',
@@ -1619,10 +1612,6 @@ const styles = StyleSheet.create({
   statsNumberAndLabelMobile: {
     flexDirection: 'column',
     gap: ds.spacing[2],
-    backgroundColor: '#FFFF00', // DEBUG: Yellow background to verify mobile styles apply
-    borderWidth: 5,
-    borderColor: '#FF00FF', // DEBUG: Magenta border
-    padding: ds.spacing[4],
   },
   statsNumber: {
     fontSize: ds.typography.fontSize['4xl'].size * 1.2,
@@ -1652,8 +1641,6 @@ const styles = StyleSheet.create({
     flex: 1,
     minWidth: 0,
     width: '100%',
-    borderWidth: 3, // DEBUG: Cyan border
-    borderColor: '#00FFFF',
   },
   statsTitle: {
     fontSize: ds.typography.fontSize.base.size,

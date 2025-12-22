@@ -46,16 +46,14 @@ export default function LandingPage() {
       {/* 1. Hero Section with Animated Wave Background */}
       <View style={styles.heroWrapper}>
         {/* Community Reflections Counter - Top Right of Header */}
-        {!isMobile && (
-          <View style={styles.communityCounterTopRight}>
-            <View style={styles.communityLabelContainer}>
-              <View style={styles.communityDot} />
-              <Text style={styles.communityLabel}>COMMUNITY REFLECTIONS</Text>
-            </View>
-            <Text style={styles.communityCount}>{reflectionCount.toLocaleString()}</Text>
-            <Text style={styles.communitySubtext}>and growing...</Text>
+        <View style={[styles.communityCounterTopRight, isMobile && styles.communityCounterTopRightMobile]}>
+          <View style={styles.communityLabelContainer}>
+            <View style={styles.communityDot} />
+            <Text style={styles.communityLabel}>COMMUNITY REFLECTIONS</Text>
           </View>
-        )}
+          <Text style={styles.communityCount}>{reflectionCount.toLocaleString()}</Text>
+          <Text style={styles.communitySubtext}>and growing...</Text>
+        </View>
 
         <AnimatedWaveHero style={styles.hero}>
           <View style={styles.heroContent}>
@@ -509,6 +507,14 @@ const styles = StyleSheet.create({
       radius: 12,
       elevation: 4,
     }),
+  },
+  communityCounterTopRightMobile: {
+    position: 'relative',
+    top: 'auto',
+    right: 'auto',
+    alignSelf: 'center',
+    marginTop: 16,
+    marginBottom: 16,
   },
   communityLabelContainer: {
     flexDirection: 'row',
