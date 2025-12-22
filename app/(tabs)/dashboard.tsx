@@ -1612,6 +1612,10 @@ const styles = StyleSheet.create({
   statsNumberAndLabelMobile: {
     flexDirection: 'column',
     gap: ds.spacing[2],
+    backgroundColor: '#FFFF00', // DEBUG: Yellow background to verify mobile styles apply
+    borderWidth: 5,
+    borderColor: '#FF00FF', // DEBUG: Magenta border
+    padding: ds.spacing[4],
   },
   statsNumber: {
     fontSize: ds.typography.fontSize['4xl'].size * 1.2,

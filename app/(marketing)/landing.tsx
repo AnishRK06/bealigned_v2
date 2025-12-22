@@ -64,6 +64,13 @@ export default function ModernLandingPage() {
         </View>
       </View>
 
+      {/* DEBUG: Viewport Width Display */}
+      <View style={{backgroundColor: '#000', padding: 10, alignItems: 'center'}}>
+        <Text style={{color: '#FFF', fontSize: 20, fontWeight: 'bold'}}>
+          DEBUG: Width={width}px | isDesktop={isDesktop ? 'YES' : 'NO'} | isTablet={isTablet ? 'YES' : 'NO'}
+        </Text>
+      </View>
+
       {/* Temporary Promotional Banner */}
       <View style={styles.promoBanner}>
         <View style={styles.promoBannerContent}>
@@ -512,6 +519,9 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     width: '100%',
     maxWidth: 300,
+    backgroundColor: '#FF0000', // DEBUG: Red background to verify mobile styles apply
+    borderWidth: 3,
+    borderColor: '#00FF00', // DEBUG: Green border
   },
   promoBannerButtonText: {
     color: '#fff',

@@ -873,6 +873,9 @@ const styles = StyleSheet.create({
     alignSelf: 'center',
     width: '100%',
     maxWidth: 300,
+    backgroundColor: '#FF0000', // DEBUG: Red background to verify mobile styles apply
+    borderWidth: 3,
+    borderColor: '#00FF00', // DEBUG: Green border
   },
   clarityCtaButtonText: {
     color: '#FFFFFF',
