@@ -1590,6 +1590,8 @@ const styles = StyleSheet.create({
   statsNumberContainerMobile: {
     marginLeft: 0,
     marginTop: 0,
+    minHeight: 60,
+    width: '100%',
   },
   statsNumberContainerRow: {
     flexDirection: 'row',
@@ -1605,6 +1607,7 @@ const styles = StyleSheet.create({
     alignItems: 'flex-start',
     gap: ds.spacing[6],
     flex: 1,
+    minWidth: 0,
   },
   statsNumber: {
     fontSize: ds.typography.fontSize['4xl'].size * 1.2,
@@ -1612,6 +1615,7 @@ const styles = StyleSheet.create({
     color: ds.colors.primary.main,
     fontFamily: ds.typography.fontFamily.heading,
     lineHeight: ds.typography.fontSize['4xl'].size * 1.2,
+    minWidth: 40,
   },
   statsLabelContainer: {
     flex: 1,

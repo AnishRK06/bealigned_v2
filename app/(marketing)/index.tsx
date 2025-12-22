@@ -866,6 +866,8 @@ const styles = StyleSheet.create({
     paddingHorizontal: 48,
     paddingVertical: 14,
     borderRadius: 8,
+    alignItems: 'center',
+    justifyContent: 'center',
   },
   clarityCtaButtonText: {
     color: '#FFFFFF',
