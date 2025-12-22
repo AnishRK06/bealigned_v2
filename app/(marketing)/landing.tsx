@@ -75,7 +75,7 @@ export default function ModernLandingPage() {
               No credit card. No strings. Just choice. Together we're learning, growing, and safeguarding childhoods.
             </Text>
             <Pressable
-              style={styles.promoBannerButton}
+              style={[styles.promoBannerButton, !isDesktop && styles.promoBannerButtonMobile]}
               onPress={() => router.push('/(auth)/signup')}
             >
               <Text style={styles.promoBannerButtonText}>Start Free Trial</Text>
@@ -507,6 +507,11 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  promoBannerButtonMobile: {
+    alignSelf: 'center',
+    width: '100%',
+    maxWidth: 300,
   },
   promoBannerButtonText: {
     color: '#fff',

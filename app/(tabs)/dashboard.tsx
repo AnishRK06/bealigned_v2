@@ -743,7 +743,7 @@ export default function Dashboard() {
             <View style={[styles.statsRow, isMobile && styles.statsRowMobile]}>
               <View style={[styles.statsTextContainer, isMobile && styles.statsTextContainerMobile]}>
                 <View style={[styles.statsNumberContainer, isMobile && styles.statsNumberContainerMobile, !hasCompletedFirstReflection && (isMobile ? styles.statsNumberContainerColumn : styles.statsNumberContainerRow)]}>
-                  <View style={styles.statsNumberAndLabel}>
+                  <View style={[styles.statsNumberAndLabel, isMobile && styles.statsNumberAndLabelMobile]}>
                     <Text style={styles.statsNumber}>{completedReflections}</Text>
                     <View style={styles.statsLabelContainer}>
                       <Text style={styles.statsLabel}>Reflections Completed</Text>
@@ -1608,6 +1608,10 @@ const styles = StyleSheet.create({
     gap: ds.spacing[6],
     flex: 1,
     minWidth: 0,
+  },
+  statsNumberAndLabelMobile: {
+    flexDirection: 'column',
+    gap: ds.spacing[2],
   },
   statsNumber: {
     fontSize: ds.typography.fontSize['4xl'].size * 1.2,

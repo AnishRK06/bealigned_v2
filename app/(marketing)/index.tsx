@@ -203,7 +203,7 @@ export default function LandingPage() {
           </Text>
 
           <Pressable
-            style={styles.clarityCtaButton}
+            style={[styles.clarityCtaButton, isMobile && styles.clarityCtaButtonMobile]}
             onPress={() => router.push('/(auth)/signup')}
           >
             <Text style={styles.clarityCtaButtonText}>Start Free Trial</Text>
@@ -868,6 +868,11 @@ const styles = StyleSheet.create({
     borderRadius: 8,
     alignItems: 'center',
     justifyContent: 'center',
+  },
+  clarityCtaButtonMobile: {
+    alignSelf: 'center',
+    width: '100%',
+    maxWidth: 300,
   },
   clarityCtaButtonText: {
     color: '#FFFFFF',
