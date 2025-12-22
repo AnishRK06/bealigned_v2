@@ -1330,9 +1330,12 @@ export default function Dashboard() {
               </Pressable>
 
               <Pressable
-                style={styles.quickAccessCard}
-                onPress={() => setShowFounderSoundbite(true)}
+                style={[styles.quickAccessCard, styles.quickAccessCardDisabled]}
+                disabled={true}
               >
+                <View style={styles.comingSoonBadge}>
+                  <Text style={styles.comingSoonText}>Coming Soon!</Text>
+                </View>
                 <View style={styles.quickAccessIconContainer}>
                   <Ionicons name="mic" size={24} color={ds.colors.primary.main} />
                 </View>
