@@ -2681,7 +2681,7 @@ const styles = StyleSheet.create({
     position: 'absolute',
     top: 8,
     right: 8,
-    backgroundColor: ds.colors.warning,
+    backgroundColor: '#F4A582',
     paddingHorizontal: 8,
     paddingVertical: 4,
     borderRadius: ds.borderRadius.full,
