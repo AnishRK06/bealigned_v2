@@ -1,20 +1,18 @@
 import React, { useState, useEffect } from 'react'
-import { View, Text, ScrollView, Pressable, StyleSheet, useWindowDimensions, Platform, Image } from 'react-native'
+import { View, Text, ScrollView, Pressable, StyleSheet, useWindowDimensions, Image } from 'react-native'
 import { useRouter } from 'expo-router'
-import { LinearGradient } from 'expo-linear-gradient'
 import { Ionicons } from '@expo/vector-icons'
-import { Compass, Target, Heart, Lightbulb, Eye, Star, Check, MessageCircle } from 'lucide-react-native'
+import { Target, Heart, Lightbulb, Eye, Star, Check, MessageCircle } from 'lucide-react-native'
 import { supabase } from '../../lib/supabase'
 import ds from '../../styles/design-system'
 import AnimatedWaveHero from '../../components/AnimatedWaveHero'
-import RippleBackground from '../../components/RippleBackground'
 import NavigationHeader from '../../components/NavigationHeader'
 import SEOHead from '../../components/SEOHead'
 import { createShadow, createTextShadow } from '../../utils/platformStyles'
 import MarketingFooter from '../../components/MarketingFooter'
-import PulsatingHighlight from '../../components/PulsatingHighlight'
 import JoinWaitlistModal from '../../components/JoinWaitlistModal'
-import Svg, { Polygon, Text as SvgText, TSpan, Circle, Path } from 'react-native-svg'
+import WaterRipple from '../../components/WaterRipple'
+import Svg, { Polygon, Text as SvgText, TSpan, Circle, Path, Rect, Defs, LinearGradient, Stop } from 'react-native-svg'
 
 export default function LandingPage() {
   const router = useRouter()
@@ -45,61 +43,22 @@ export default function LandingPage() {
       {/* Navigation Header */}
       <NavigationHeader activeLink="home" />
 
-      {/* Temporary Promotional Banner */}
-      <View style={styles.promoBanner}>
-        {isMobile ? (
-          // Simplified mobile version
-          <View style={styles.promoBannerMobileSimple}>
-            <Text style={styles.promoBannerTitleMobile}>
-              Free 7-Day Trial
-            </Text>
-            <View style={styles.promoBannerCodeBox}>
-              <Text style={styles.promoBannerCodeLabel}>Code: </Text>
-              <Text style={styles.promoBannerCodeHighlight}>BeBetaUser</Text>
+      {/* 1. Hero Section with Animated Wave Background */}
+      <View style={styles.heroWrapper}>
+        {/* Community Reflections Counter - Top Right of Header */}
+        {!isMobile && (
+          <View style={styles.communityCounterTopRight}>
+            <View style={styles.communityLabelContainer}>
+              <View style={styles.communityDot} />
+              <Text style={styles.communityLabel}>COMMUNITY REFLECTIONS</Text>
             </View>
-            <Pressable
-              style={styles.promoBannerButtonMobile}
-              onPress={() => router.push('/(auth)/signup')}
-            >
-              <Text style={styles.promoBannerButtonText}>Get Started</Text>
-            </Pressable>
-            <Text style={styles.promoBannerSubtextMobile}>No credit card required</Text>
-          </View>
-        ) : (
-          // Desktop version
-          <View style={styles.promoBannerContent}>
-            <View style={styles.promoBannerLeft}>
-              <Text style={styles.promoBannerTitle}>
-                Join the BeAligned™ Community — free for 7 days with code <Text style={styles.promoBannerCode}>BeBetaUser</Text>
-              </Text>
-              <Text style={styles.promoBannerSubtitle}>
-                No credit card. No strings. Just choice. Together we're learning, growing, and safeguarding childhoods.
-              </Text>
-              <Pressable
-                style={({ hovered }) => [
-                  styles.promoBannerButton,
-                  hovered && styles.promoBannerButtonHovered
-                ]}
-                onPress={() => router.push('/(auth)/signup')}
-              >
-                <Text style={styles.promoBannerButtonText}>Start Free Trial</Text>
-              </Pressable>
-            </View>
-            <View style={styles.promoBannerRight}>
-              <View style={styles.communityLabelContainer}>
-                <View style={styles.communityDot} />
-                <Text style={styles.communityLabel}>COMMUNITY REFLECTIONS</Text>
-              </View>
-              <Text style={styles.communityCount}>{reflectionCount.toLocaleString()}</Text>
-              <Text style={styles.communitySubtext}>and growing...</Text>
-            </View>
+            <Text style={styles.communityCount}>{reflectionCount.toLocaleString()}</Text>
+            <Text style={styles.communitySubtext}>and growing...</Text>
           </View>
         )}
-      </View>
 
-      {/* Hero Section with Animated Wave Background */}
-      <AnimatedWaveHero style={styles.hero}>
-        <View style={styles.heroContent}>
+        <AnimatedWaveHero style={styles.hero}>
+          <View style={styles.heroContent}>
           <View style={styles.logoHeroContainer}>
             <Image
               source={require('../../assets/be_logo.png')}
@@ -107,451 +66,362 @@ export default function LandingPage() {
               resizeMode="contain"
             />
           </View>
-          
-          <Text style={styles.heroQuote}>
-            "Some days it just feels like{'\n'}too much"
+
+          <Text style={styles.heroHeadline}>
+            Clarity comes from choosing.
           </Text>
 
           <Text style={styles.heroDescription}>
-            BeAligned™ meets you there — helping you sort through the noise and find words that give your child room to just be a kid.
+            A private, guided process to help parents pause, reflect, and realign — when it matters most.
           </Text>
 
-          <View style={[styles.ctaButtons, isMobile && styles.ctaButtonsMobile]}>
-            <Pressable
-              style={({ hovered }) => [
-                styles.primaryButton,
-                hovered && styles.primaryButtonHovered,
-                isMobile && styles.buttonMobile
-              ]}
-              onPress={() => router.push('/(auth)/signup')}
-            >
-              <Text style={styles.primaryButtonText}>Start Using BeAligned™</Text>
-            </Pressable>
-
-            <Pressable
-              style={[styles.secondaryButton, isMobile && styles.buttonMobile]}
-              onPress={() => router.push('/(marketing)/hear-the-why')}
-            >
-              <Text style={styles.secondaryButtonText}>Hear the Why</Text>
-            </Pressable>
-          </View>
+          <Pressable
+            style={({ hovered }) => [
+              styles.heroButton,
+              hovered && styles.heroButtonHovered,
+              isMobile && styles.buttonMobile
+            ]}
+            onPress={() => router.push('/(marketing)/why-it-works')}
+          >
+            <Text style={styles.heroButtonText}>Why It Works →</Text>
+          </Pressable>
         </View>
-      </AnimatedWaveHero>
+        </AnimatedWaveHero>
+      </View>
 
-      {/* BeAligned™ Breakthrough Section */}
-      <View style={{ backgroundColor: '#F0F8FF', width: '100%' }}>
-        <View style={styles.section}>
-          <Text style={styles.sectionTitle}>BeAligned™ Breakthrough</Text>
-          <Text style={styles.sectionSubtitle}>"It Only Takes One"</Text>
+      {/* 2. Quote Section */}
+      <View style={styles.quoteSection}>
+        <Text style={styles.quoteText}>
+          "Some days it just feels like too much."
+        </Text>
+        <Text style={styles.quoteDescription}>
+          <Text style={styles.quoteBold}>BeAligned™</Text> helps you sort through the noise and choose words that give your child room to{' '}
+          <Text style={styles.quoteBold}>be a kid again</Text>.
+        </Text>
+      </View>
 
-          {/* Content Box/Panel */}
-          <View style={{
-            backgroundColor: '#FFFFFF',
-            borderRadius: 16,
-            padding: 32,
-            marginTop: 24,
-            shadowColor: '#000',
-            shadowOffset: { width: 0, height: 2 },
-            shadowOpacity: 0.1,
-            shadowRadius: 8,
-            elevation: 3,
-          }}>
-          {/* First paragraph with tapered underline - Combined SVG graphic */}
-          <View style={{ marginBottom: 24, alignItems: 'center' }}>
-            <Svg
-              height={isMobile ? "190" : "50"}
-              width="100%"
-              viewBox={isMobile ? "0 0 700 190" : "0 0 700 50"}
-              style={{ maxWidth: 700 }}
-            >
-              {isMobile ? (
-                <>
-                  {/* Mobile: Two lines */}
-                  <SvgText
-                    x="350"
-                    y="48"
-                    fontSize="52"
-                    fontFamily="system-ui, -apple-system, sans-serif"
-                    textAnchor="middle"
-                    fill="#374151"
-                  >
-                    Most platforms track conflict.
-                  </SvgText>
-                  <SvgText
-                    x="350"
-                    y="120"
-                    fontSize="52"
-                    fontFamily="system-ui, -apple-system, sans-serif"
-                    textAnchor="middle"
-                    fill="#5EC3EA"
-                    fontWeight="600"
-                  >
-                    BeAligned™ transforms it.
-                  </SvgText>
-                  {/* Tapered wedge underline positioned exactly under "BeAligned™ transforms it." */}
-                  <Polygon
-                    points="100,142 600,148 600,154 100,154"
-                    fill="#F5A893"
-                    opacity="0.85"
-                  />
-                </>
-              ) : (
-                <>
-                  {/* Desktop: One line */}
-                  <SvgText
-                    x="350"
-                    y="25"
-                    fontSize="18"
-                    fontFamily="system-ui, -apple-system, sans-serif"
-                    textAnchor="middle"
-                    fill="#374151"
-                  >
-                    <TSpan>Most platforms track conflict. </TSpan>
-                    <TSpan fill="#5EC3EA" fontWeight="600">BeAligned™ transforms it.</TSpan>
-                  </SvgText>
-                  {/* Tapered wedge underline positioned exactly under "BeAligned™ transforms it." */}
-                  <Polygon
-                    points="365,32 575,34 575,36 365,36"
-                    fill="#F5A893"
-                    opacity="0.85"
-                  />
-                </>
-              )}
-            </Svg>
+      {/* 3. Breakthrough Section */}
+      <View style={styles.breakthroughSection}>
+        <View style={[styles.breakthroughHeader, isMobile && styles.breakthroughHeaderMobile]}>
+          <Text style={[styles.breakthroughTitle, isMobile && styles.breakthroughTitleMobile]}>BeAligned™ Breakthrough:</Text>
+          <Text style={styles.breakthroughSubtitle}>It Only Takes One</Text>
+        </View>
+
+        <View style={styles.breakthroughCard}>
+          {/* First line with orange underline */}
+          <View style={styles.breakthroughTextRow}>
+            <Text style={styles.breakthroughTextInline}>
+              Most platforms track conflict.{' '}
+            </Text>
+            <View style={styles.highlightWrapper}>
+              <Text style={styles.breakthroughHighlightText}>BeAligned™ helps you move beyond it.</Text>
+              <Svg height="4" width="100%" style={styles.highlightUnderline}>
+                <Defs>
+                  <LinearGradient id="fadeGradient" x1="0%" y1="0%" x2="100%" y2="0%">
+                    <Stop offset="0%" stopColor="#F5A893" stopOpacity="0.9" />
+                    <Stop offset="100%" stopColor="#F5A893" stopOpacity="0.2" />
+                  </LinearGradient>
+                </Defs>
+                <Rect x="0" y="0" width="100%" height="4" fill="url(#fadeGradient)" />
+              </Svg>
+            </View>
           </View>
 
-          {/* Second paragraph */}
-          <Text style={[styles.sectionText, { marginBottom: 20 }]}>
-            You don't need both parents to sign up, agree, or play nice to begin.
+          <Text style={styles.breakthroughText}>
+            You don't need both parents to agree, sign up, or cooperate.
           </Text>
 
-          {/* Third paragraph */}
-          <Text style={[styles.sectionText, { marginBottom: 32 }]}>
-            One parent can start, reflect privately, find child-centered options, and invite collaboration — replacing reactive fights with aligned solutions.
+          <Text style={[styles.breakthroughText, styles.breakthroughBold]}>
+            One aligned parent can start.
           </Text>
 
-          {/* Horizontal separator */}
-          <View style={{
-            height: 1,
-            backgroundColor: '#D1D5DB',
-            marginBottom: 24,
-            width: '100%'
-          }} />
+          {/* Horizontal divider */}
+          <View style={styles.breakthroughDivider} />
 
-          {/* Final sentence with multi-colored text */}
-          <Text style={[styles.sectionText, { textAlign: 'center' }]}>
+          {/* Final sentence */}
+          <Text style={styles.breakthroughFinal}>
             <Text style={{ color: '#5EC3EA' }}>The power of </Text>
-            <Text style={{ color: '#F5A893' }}>one aligned parent</Text>
-            <Text style={{ color: '#5EC3EA' }}> is greater than the noise of two stuck ones.</Text>
+            <Text style={{ color: '#F5A893', fontWeight: '600' }}>one aligned parent</Text>
+            <Text style={{ color: '#5EC3EA' }}> can quiet even the loudest dynamics.</Text>
           </Text>
-          </View>
         </View>
       </View>
 
-      {/* Built on What Works Section */}
-      <View style={{ backgroundColor: '#F0F8FF', width: '100%', position: 'relative' }}>
-        {/* Pulsating rings in top left */}
-        <View style={{ position: 'absolute', top: 220, left: '40%', zIndex: 1 }}>
-          <PulsatingHighlight color="rgba(94, 195, 234, 0.7)" ringCount={5} scale={10.0} duration={4000} outline={true} borderWidth={1}>
-            <View style={{ width: 20, height: 20, borderRadius: 10, backgroundColor: 'transparent' }} />
-          </PulsatingHighlight>
+      {/* 4. How BeAligned™ Works Section */}
+      <View style={styles.howItWorksSection}>
+        <Text style={styles.howItWorksTitle}>How BeAligned™ Works</Text>
+        <Text style={styles.howItWorksSubtitle}>
+          A simple, guided process to pause, reflect, and realign —{'\n'}before you respond.
+        </Text>
+
+        {/* 7 Steps Row */}
+        <View style={[styles.stepsRow, isMobile && styles.stepsRowMobile]}>
+          {[
+            { icon: Target, label: 'Issue', description: "Name what's happening." },
+            { icon: Heart, label: 'Feelings', description: "Notice what's beneath the surface." },
+            { icon: Lightbulb, label: 'Why', description: 'Reconnect to what matters.' },
+            { icon: Eye, label: 'Perspective', description: 'Consider your co-parent and child.' },
+            { icon: Star, label: 'Options', description: 'Explore ways forward.' },
+            { icon: Check, label: 'Choose', description: "Pick what best supports your child." },
+            { icon: MessageCircle, label: 'Message', description: 'Share with calm, clear words.' }
+          ].map((step, index) => {
+            const IconComponent = step.icon;
+            return (
+              <React.Fragment key={index}>
+                <View style={styles.stepItem}>
+                  <View style={styles.stepCircle}>
+                    <IconComponent size={20} color="#FFFFFF" />
+                  </View>
+                  <Text style={styles.stepLabel}>{step.label}</Text>
+                  <Text style={styles.stepDescription}>{step.description}</Text>
+                </View>
+                {index < 6 && !isMobile && <Text style={styles.stepArrow}>→</Text>}
+              </React.Fragment>
+            );
+          })}
         </View>
 
-        <View style={styles.section}>
-          {/* BeH2O Logo */}
-          <View style={styles.beh2oLogo}>
-            <Image
-              source={require('../../assets/BeH2O_logo.png')}
-              style={styles.beh2oLogoImage}
-              resizeMode="contain"
-            />
-          </View>
+        <Text style={styles.howItWorksSummary}>
+          Each step guides you deeper into understanding your situation and your options, so you can respond from a place of clarity rather than reactivity.
+        </Text>
+      </View>
 
-          <Text style={[styles.sectionTitle, { marginBottom: 16 }]}>Built on What Works</Text>
-
-          <Text style={[styles.sectionText, { color: '#5EC3EA', fontSize: 18, textAlign: 'center', marginBottom: 24 }]}>
-            BeAligned™ is powered by BeH2O® — an evidence-based co-parenting program{'\n'}
-            trusted by courts, professionals, and families.
+      {/* 5. Start with Clarity CTA Section */}
+      <View style={styles.clarityCtaSection}>
+        <View style={styles.clarityCtaCard}>
+          <Text style={styles.clarityCtaTitle}>Start with clarity.</Text>
+          <Text style={styles.clarityCtaSubtitle}>
+            Join the BeAligned™ Community — free for 7 days.
+          </Text>
+          <Text style={styles.clarityCtaPromo}>
+            Promo code: <Text style={styles.clarityCtaPromoCode}>BeBetaUser</Text>
+          </Text>
+          <Text style={styles.clarityCtaDescription}>
+            No credit card. No strings. Just choice.{'\n'}
+            Together we're learning, growing, and{'\n'}
+            safeguarding childhoods.
           </Text>
 
-          <Text style={[styles.sectionText, { textAlign: 'center', marginBottom: 20, lineHeight: 26 }]}>
-            For years, BeH2O® has proven that alignment changes everything. Families who complete the{'\n'}
-            program leave with calmer communication, stronger co-parenting systems, and children free to{'\n'}
-            focus on being kids.
-          </Text>
-
-          <Text style={[styles.sectionText, { textAlign: 'center', marginBottom: 40, lineHeight: 26 }]}>
-            BeAligned™ takes that truth digital — eliminating noise, breaking trauma loops, and showing that{'\n'}
-            even one parent choosing clarity can shift an entire system.
-          </Text>
-
-          {/* Three outcomes icons */}
-          <View style={{ flexDirection: isMobile ? 'column' : 'row', justifyContent: 'space-around', alignItems: 'center', marginBottom: 40, gap: isMobile ? 24 : 0 }}>
-            <View style={{ alignItems: 'center', maxWidth: 250 }}>
-              <View style={{
-                width: 80,
-                height: 80,
-                borderRadius: 40,
-                backgroundColor: '#E0F2FE',
-                alignItems: 'center',
-                justifyContent: 'center',
-                marginBottom: 12
-              }}>
-                <PulsatingHighlight color="rgba(94, 195, 234, 0.5)" ringCount={3} scale={2.0} duration={3500} outline={true} borderWidth={2}>
-                  <View style={{
-                    width: 24,
-                    height: 24,
-                    borderRadius: 12,
-                    backgroundColor: '#5EC3EA'
-                  }} />
-                </PulsatingHighlight>
-              </View>
-              <Text style={{ fontSize: 16, fontWeight: '600', color: '#374151' }}>Calmer Communication</Text>
-            </View>
-
-            <View style={{ alignItems: 'center', maxWidth: 250 }}>
-              <View style={{
-                width: 80,
-                height: 80,
-                borderRadius: 40,
-                backgroundColor: '#E0F2FE',
-                alignItems: 'center',
-                justifyContent: 'center',
-                marginBottom: 12
-              }}>
-                <PulsatingHighlight color="rgba(94, 195, 234, 0.5)" ringCount={3} scale={2.0} duration={3500} outline={true} borderWidth={2}>
-                  <View style={{
-                    width: 24,
-                    height: 24,
-                    borderRadius: 12,
-                    backgroundColor: '#5EC3EA'
-                  }} />
-                </PulsatingHighlight>
-              </View>
-              <Text style={{ fontSize: 16, fontWeight: '600', color: '#374151' }}>Stronger Co-Parenting</Text>
-            </View>
-
-            <View style={{ alignItems: 'center', maxWidth: 250 }}>
-              <View style={{
-                width: 80,
-                height: 80,
-                borderRadius: 40,
-                backgroundColor: '#E0F2FE',
-                alignItems: 'center',
-                justifyContent: 'center',
-                marginBottom: 12
-              }}>
-                <PulsatingHighlight color="rgba(94, 195, 234, 0.5)" ringCount={3} scale={2.0} duration={3500} outline={true} borderWidth={2}>
-                  <View style={{
-                    width: 24,
-                    height: 24,
-                    borderRadius: 12,
-                    backgroundColor: '#5EC3EA'
-                  }} />
-                </PulsatingHighlight>
-              </View>
-              <Text style={{ fontSize: 16, fontWeight: '600', color: '#374151' }}>Kids Focused on Being Kids</Text>
-            </View>
-          </View>
-
-          {/* Explore BeH2O Button */}
           <Pressable
-            style={{
-              backgroundColor: '#5EC3EA',
-              paddingVertical: 14,
-              paddingHorizontal: 32,
-              borderRadius: 8,
-              alignSelf: 'center'
-            }}
-            onPress={() => {
-              if (typeof window !== 'undefined') {
-                window.open('https://www.beh2ocoparenting.com/', '_blank')
-              }
-            }}
+            style={styles.clarityCtaButton}
+            onPress={() => router.push('/(auth)/signup')}
           >
-            <Text style={{ color: '#FFFFFF', fontSize: 16, fontWeight: '600' }}>Explore BeH2O®</Text>
+            <Text style={styles.clarityCtaButtonText}>Start Free Trial</Text>
           </Pressable>
         </View>
       </View>
 
-      {/* Scaffolding Section */}
-      <View style={styles.section}>
-        <View style={styles.scaffoldingBox}>
-          {/* Orange top band with curved taper - sunrise effect */}
-          <Svg width="100%" height="8" viewBox="0 0 100 8" preserveAspectRatio="none" style={{ position: 'absolute', top: 0, left: 0 }}>
-            <Path d="M0 8 Q25 5, 50 4 Q75 5, 100 8 L100 8 L0 8 Z" fill="#F5A893" opacity="0.6" />
-          </Svg>
+      {/* 6. Built with Intention / BeH2O Section */}
+      <View style={styles.beh2oSection}>
+        {/* Water ripple animations */}
+        <View style={styles.rippleContainer1}>
+          <WaterRipple
+            size={200}
+            color="rgba(94, 195, 234, 0.35)"
+            duration={4000}
+            ringCount={4}
+            delay={0}
+          />
+        </View>
+        <View style={styles.rippleContainer2}>
+          <WaterRipple
+            size={150}
+            color="rgba(94, 195, 234, 0.3)"
+            duration={3500}
+            ringCount={4}
+            delay={500}
+          />
+        </View>
+        <View style={styles.rippleContainer3}>
+          <WaterRipple
+            size={120}
+            color="rgba(94, 195, 234, 0.25)"
+            duration={3000}
+            ringCount={3}
+            delay={1000}
+          />
+        </View>
 
-          {/* Icon */}
+        {/* BeH2O Logo */}
+        <View style={styles.beh2oLogo}>
+          <Image
+            source={require('../../assets/BeH2O_logo.png')}
+            style={styles.beh2oLogoImage}
+            resizeMode="contain"
+          />
+        </View>
+
+        <Text style={styles.beh2oTitle}>Built with Intention</Text>
+        <Text style={styles.beh2oDescription}>
+          Powered by BeH2O® — an evidence-based co-parenting system trusted by courts,{'\n'}
+          professionals, and families.
+        </Text>
+
+        <Pressable
+          style={styles.beh2oButton}
+          onPress={() => router.push('/why-it-works')}
+        >
+          <Text style={styles.beh2oButtonText}>Behind BeAligned™</Text>
+        </Pressable>
+      </View>
+
+      {/* 7. Scaffolding Section */}
+      <View style={styles.scaffoldingSection}>
+        <View style={styles.scaffoldingCard}>
+          {/* Top fading orange border */}
+          <Svg height="4" width="100%" style={{ position: 'absolute', top: 0, left: 0, right: 0 }}>
+            <Defs>
+              <LinearGradient id="scaffoldingBorder" x1="0%" y1="0%" x2="100%" y2="0%">
+                <Stop offset="0%" stopColor="#F5A893" stopOpacity="0" />
+                <Stop offset="35%" stopColor="#F5A893" stopOpacity="1" />
+                <Stop offset="65%" stopColor="#F5A893" stopOpacity="1" />
+                <Stop offset="100%" stopColor="#F5A893" stopOpacity="0" />
+              </LinearGradient>
+            </Defs>
+            <Rect x="0" y="0" width="100%" height="4" fill="url(#scaffoldingBorder)" />
+          </Svg>
+          {/* Compass icon */}
           <View style={styles.scaffoldingIconContainer}>
             <Svg width="45" height="45" viewBox="0 0 24 24" fill="none">
-              {/* Outer circle */}
               <Circle cx="12" cy="12" r="10" stroke="#5EC3EA" strokeWidth="1.5" fill="none" />
-              {/* Arrow rotated 45 degrees to the right */}
               <Path d="M12 6 L15 12 L12 11 L9 12 Z" fill="#F5A893" transform="rotate(45 12 12)" />
               <Path d="M12 18 L9 12 L12 13 L15 12 Z" fill="#5EC3EA" transform="rotate(45 12 12)" />
             </Svg>
           </View>
 
           <Text style={styles.scaffoldingTitle}>Scaffolding, Not a Crutch</Text>
-          <Text style={styles.scaffoldingText}>
-            BeAligned™ isn't here to speak for you. It's here to steady you. Like scaffolding, it gives you structure while you build your own strength and voice. The system adapts as your situation evolves, keeping you grounded in your values while you grow the confidence to handle what comes your way.
+          <Text style={styles.scaffoldingSubtitle}>
+            BeAligned™ doesn't speak for you.{'\n'}It steadies you.
+          </Text>
+          <Text style={styles.scaffoldingDescription}>
+            Like scaffolding, it provides structure while you build your own strength and voice{'\n'}
+            — then adapts as your situation evolves.
           </Text>
         </View>
       </View>
 
-      {/* Safe & Confidential Section */}
-      <View style={[styles.section, styles.sectionGray]}>
-        {/* Icon */}
-        <View style={styles.safeIconContainer}>
-          <Svg width="48" height="48" viewBox="0 0 24 24" fill="none">
-            {/* Shield outline in blue */}
-            <Path
-              d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"
-              stroke="#5EC3EA"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-              fill="none"
-            />
-            {/* Checkmark in orange/coral */}
-            <Path
-              d="M9 12l2 2 4-4"
-              stroke="#F5A893"
-              strokeWidth="2"
-              strokeLinecap="round"
-              strokeLinejoin="round"
-            />
+      {/* 8. Safe & Confidential Section */}
+      <View style={styles.safeSection}>
+        <View style={styles.safeCard}>
+          {/* Left fading blue border */}
+          <Svg width="4" height="100%" style={{ position: 'absolute', top: 0, left: 0, bottom: 0 }}>
+            <Defs>
+              <LinearGradient id="safeBorder" x1="0%" y1="0%" x2="0%" y2="100%">
+                <Stop offset="0%" stopColor="#5EC3EA" stopOpacity="0" />
+                <Stop offset="35%" stopColor="#5EC3EA" stopOpacity="1" />
+                <Stop offset="65%" stopColor="#5EC3EA" stopOpacity="1" />
+                <Stop offset="100%" stopColor="#5EC3EA" stopOpacity="0" />
+              </LinearGradient>
+            </Defs>
+            <Rect x="0" y="0" width="4" height="100%" fill="url(#safeBorder)" />
           </Svg>
-        </View>
+          {/* Shield icon */}
+          <View style={styles.safeIconContainer}>
+            <Svg width="48" height="48" viewBox="0 0 24 24" fill="none">
+              <Path
+                d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z"
+                stroke="#5EC3EA"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+                fill="none"
+              />
+              <Path
+                d="M9 12l2 2 4-4"
+                stroke="#F5A893"
+                strokeWidth="2"
+                strokeLinecap="round"
+                strokeLinejoin="round"
+              />
+            </Svg>
+          </View>
 
-        <Text style={styles.sectionTitle}>Safe & Confidential</Text>
-        <Text style={[styles.sectionText, { fontWeight: '600', color: '#5EC3EA' }]}>
-          Show proof you've reflected — without sharing your private words.
-        </Text>
-        <Text style={styles.sectionText}>
-          Everything in BeAligned™ is designed to stay private and secure.
-        </Text>
-        <Text style={styles.sectionText}>
-          BeAligned is designed with your privacy in mind. All data is encrypted in transit and at rest, with strict access controls and no sharing of personal information.
-        </Text>
-        <Text style={styles.sectionText}>
-          You always have the option to generate a Proof of Reflection certificate that shows your progress — not your personal content.
-        </Text>
-        <View style={{ flexDirection: 'row', justifyContent: 'center', marginTop: 16, flexWrap: 'wrap' }}>
-          <Text style={styles.sectionText}>Read our full </Text>
+          <Text style={styles.safeTitle}>Safe & Confidential</Text>
+          <Text style={styles.safeSubtitle}>Your reflections stay yours.</Text>
+          <Text style={styles.safeDescription}>
+            Show proof you've reflected — without sharing your private words.
+          </Text>
+          <Text style={styles.safeDescription}>
+            Everything in BeAligned™ is designed to stay private and secure.
+          </Text>
+          <Text style={styles.safeDescription}>
+            BeAligned is designed with your privacy in mind. All data is encrypted in transit{'\n'}
+            and at rest, with strict access controls and no sharing of personal information.
+          </Text>
+          <Text style={styles.safeDescription}>
+            You always have the option to generate a Proof of Reflection certificate that shows{'\n'}
+            your progress — not your personal content.
+          </Text>
           <Pressable onPress={() => router.push('/(marketing)/privacy')}>
-            <Text style={[styles.sectionText, { color: '#5EC3EA', textDecorationLine: 'underline' }]}>Privacy Policy</Text>
+            <Text style={styles.safeLink}>Read our Full Privacy Policy & Terms</Text>
           </Pressable>
-          <Text style={styles.sectionText}> and </Text>
-          <Pressable onPress={() => router.push('/(marketing)/terms')}>
-            <Text style={[styles.sectionText, { color: '#5EC3EA', textDecorationLine: 'underline' }]}>Terms</Text>
-          </Pressable>
-          <Text style={styles.sectionText}>.</Text>
         </View>
       </View>
 
-      {/* How BeAligned™ Works Section */}
-      <View style={styles.section}>
-        <Text style={styles.sectionTitle}>How BeAligned™ Works</Text>
-
-        <Text style={[styles.sectionText, { fontSize: 18, marginBottom: 48, maxWidth: 900 }]}>
-          A simple, guided process that helps you pause, reflect, and realign before you hit send.
+      {/* 9. Coming Soon Header */}
+      <View style={[styles.comingSoonHeader, isMobile && styles.comingSoonHeaderMobile]}>
+        <Text style={[styles.comingSoonTitle, isMobile && styles.comingSoonTitleMobile]}>Coming Soon to BeAligned™</Text>
+        <Text style={[styles.comingSoonSubtitle, isMobile && styles.comingSoonSubtitleMobile]}>
+          Expanding alignment from the home to the community.
         </Text>
-
-        {/* Icons Row */}
-        <View style={styles.stepsIconsRow}>
-          {[
-            { icon: Target, label: 'Issue', description: 'Name what\'s happening in calm words.' },
-            { icon: Heart, label: 'Feelings', description: 'Notice what\'s beneath the surface.' },
-            { icon: Lightbulb, label: 'Why', description: 'Connect to your deeper purpose.' },
-            { icon: Eye, label: 'Perspective', description: 'Consider your co-parent\'s and child\'s view.' },
-            { icon: Star, label: 'Options', description: 'Explore possible ways forward.' },
-            { icon: Check, label: 'Choose', description: 'Pick what best supports your child.' },
-            { icon: MessageCircle, label: 'Message', description: 'Share with calm, clear words.' }
-          ].map((step, index) => {
-            const IconComponent = step.icon;
-            return (
-              <React.Fragment key={index}>
-                <View style={styles.stepColumnItem}>
-                  <View style={styles.stepCircleBlue}>
-                    <IconComponent size={20} color="#FFFFFF" />
-                  </View>
-                  <Text style={styles.stepLabelTitle}>{step.label}</Text>
-                  <Text style={styles.stepLabelDescription}>{step.description}</Text>
-                </View>
-                {index < 6 && <Text style={styles.stepArrow}>→</Text>}
-              </React.Fragment>
-            );
-          })}
-        </View>
-
-        <Text style={[styles.sectionText, { fontSize: 18, marginTop: 48, marginBottom: 32 }]}>
-          Each step guides you deeper into understanding your situation and your options, so you can respond from a place of clarity rather than reactivity.
-        </Text>
-
-        <Pressable style={styles.demoButton} onPress={() => router.push('/(marketing)/demo')}>
-          <Text style={styles.demoButtonText}>Watch the Demo</Text>
-        </Pressable>
       </View>
 
-      {/* Coming Soon Section */}
-      <View style={styles.section}>
-        <Text style={styles.comingSoonMainTitle}>Coming Soon to BeAligned™</Text>
-        <Text style={styles.comingSoonSubtitle}>Expanding alignment from the home to the community.</Text>
-
-        <View style={[styles.comingSoonCardsGrid, isMobile && styles.comingSoonCardsGridMobile]}>
-          {/* BeAligned Families Card */}
-          <View style={[styles.comingSoonCardWhite, isMobile && styles.comingSoonCardMobile]}>
-            <View style={styles.comingSoonCardHeader}>
-              <Ionicons name="home-outline" size={40} color="#5BA4CF" />
-              <View style={styles.comingSoonCardTitleContainer}>
-                <Text style={styles.comingSoonCardTitle}>BeAligned™ Families</Text>
-                <View style={styles.launchDateContainer}>
-                  <Ionicons name="calendar-outline" size={16} color="#F9A8A8" />
-                  <Text style={styles.launchDate}>Launching Late Spring 2026</Text>
-                </View>
+      {/* 10. Two Feature Cards */}
+      <View style={[styles.featureCardsSection, isMobile && styles.featureCardsSectionMobile]}>
+        {/* BeAligned Families Card */}
+        <View style={[styles.featureCard, isMobile && styles.featureCardMobile]}>
+          <View style={styles.featureCardHeader}>
+            <View style={styles.featureIcon}>
+              <Ionicons name="business-outline" size={32} color="#5BA4CF" />
+            </View>
+            <View style={styles.featureCardTitleContainer}>
+              <Text style={styles.featureCardTitle}>BeAligned™ Families</Text>
+              <View style={styles.launchDateContainer}>
+                <Ionicons name="calendar-outline" size={14} color="#5EC3EA" />
+                <Text style={styles.launchDate}>Launching Late Spring 2026</Text>
               </View>
             </View>
-            <Text style={styles.comingSoonCardDescription}>
-              With BeAligned™, one parent can begin the process and invite the other to collaborate — no joint sign-up required. Each parent reflects privately, while BeAligned™ serves as the collaborator that brings both perspectives forward. The system then generates child-centered options that parents can anonymously rank, reducing the need for direct back-and-forth and making agreements easier to reach. The result is a calmer, safer path to resolution that supports even the most difficult dynamics while keeping the focus on children.
-            </Text>
-            <Pressable
-              style={styles.joinWaitlistButton}
-              onPress={() => {
-                setWaitlistType('families')
-                setShowWaitlistModal(true)
-              }}
-            >
-              <Text style={styles.joinWaitlistButtonText}>Join the Waitlist</Text>
-            </Pressable>
           </View>
+          <Text style={[styles.featureCardDescription, isMobile && styles.featureCardDescriptionMobile]}>
+            With BeAligned™, one parent can begin the process and invite the other to collaborate — no joint sign-up required. Each parent reflects privately, while BeAligned™ serves as the collaborator that brings both perspectives forward. The system then generates child-centered options that parents can anonymously rank, reducing the need for direct back-and-forth and making agreements easier to reach. The result is a calmer, safer path to resolution that supports even the most difficult dynamics while keeping the focus on children.
+          </Text>
+          <Pressable
+            style={styles.waitlistButton}
+            onPress={() => {
+              setWaitlistType('families')
+              setShowWaitlistModal(true)
+            }}
+          >
+            <Text style={styles.waitlistButtonText}>Join the Waitlist</Text>
+          </Pressable>
+        </View>
 
-          {/* BeAligned Partners Card */}
-          <View style={[styles.comingSoonCardWhite, isMobile && styles.comingSoonCardMobile]}>
-            <View style={styles.comingSoonCardHeader}>
-              <Ionicons name="people-outline" size={40} color="#5BA4CF" />
-              <View style={styles.comingSoonCardTitleContainer}>
-                <Text style={styles.comingSoonCardTitle}>BeAligned™ Partners</Text>
-                <View style={styles.launchDateContainer}>
-                  <Ionicons name="calendar-outline" size={16} color="#F9A8A8" />
-                  <Text style={styles.launchDate}>Launching Fall 2026</Text>
-                </View>
+        {/* BeAligned Partners Card */}
+        <View style={[styles.featureCard, isMobile && styles.featureCardMobile]}>
+          <View style={styles.featureCardHeader}>
+            <View style={styles.featureIcon}>
+              <Ionicons name="people-outline" size={32} color="#5BA4CF" />
+            </View>
+            <View style={styles.featureCardTitleContainer}>
+              <Text style={styles.featureCardTitle}>BeAligned™ Partners</Text>
+              <View style={styles.launchDateContainer}>
+                <Ionicons name="calendar-outline" size={14} color="#5EC3EA" />
+                <Text style={styles.launchDate}>Launching Fall 2026</Text>
               </View>
             </View>
-            <Text style={styles.comingSoonCardDescription}>
-              Schools, childcare providers, courts, and healthcare teams can use BeAligned™ to invite parents into structured collaboration. Each parent keeps their private reflection space, while BeAligned™ gathers both perspectives, highlights shared purpose, and generates child-centered options. Parents can then anonymously rank solutions, making agreements easier to reach and reducing pressure on professionals. The result is a clearer process, stronger alignment, and healthier systems of support for children.
-            </Text>
-            <Pressable
-              style={styles.joinWaitlistButton}
-              onPress={() => {
-                setWaitlistType('partners')
-                setShowWaitlistModal(true)
-              }}
-            >
-              <Text style={styles.joinWaitlistButtonText}>Join the Waitlist</Text>
-            </Pressable>
           </View>
+          <Text style={[styles.featureCardDescription, isMobile && styles.featureCardDescriptionMobile]}>
+            Schools, childcare providers, courts, and healthcare teams can use BeAligned™ to invite parents into structured collaboration. Each parent keeps their private reflection space, while BeAligned™ gathers both perspectives, highlights shared purpose, and generates child-centered options. Parents can then anonymously rank solutions, making agreements easier to reach and reducing pressure on professionals. The result is a clearer process, stronger alignment, and healthier systems of support for children.
+          </Text>
+          <Pressable
+            style={styles.waitlistButton}
+            onPress={() => {
+              setWaitlistType('partners')
+              setShowWaitlistModal(true)
+            }}
+          >
+            <Text style={styles.waitlistButtonText}>Join the Waitlist</Text>
+          </Pressable>
         </View>
       </View>
 
@@ -562,43 +432,43 @@ export default function LandingPage() {
         waitlistType={waitlistType}
       />
 
-      {/* Building the Future Section */}
-      <View style={[styles.section, styles.buildingFutureSection]}>
+      {/* 11. Building the Future Section */}
+      <View style={styles.buildingFutureSection}>
         <Text style={styles.buildingFutureTitle}>Building the Future of Family Communication</Text>
         <Text style={styles.buildingFutureSubtitle}>
           Each expansion of BeAligned™ maintains the core principle: private reflection leads to aligned action, keeping children at the center of every decision.
         </Text>
       </View>
 
-      {/* Find Your Alignment CTA Section */}
-      <AnimatedWaveHero style={styles.findAlignmentCTA}>
-        <Text style={styles.findAlignmentTitle}>Ready to Find Your Alignment?</Text>
-        <Text style={styles.findAlignmentDescription}>
+      {/* 12. Final CTA Section */}
+      <AnimatedWaveHero style={styles.finalCtaSection}>
+        <Text style={styles.finalCtaTitle}>Ready to Find Your Alignment?</Text>
+        <Text style={styles.finalCtaDescription}>
           Safeguarding childhoods means supporting parents with private, judgment-free tools that move families forward— one message at a time.
         </Text>
 
-        <View style={styles.findAlignmentButtons}>
+        <View style={styles.finalCtaButtons}>
           <Pressable
-            style={styles.findAlignmentPrimaryButton}
+            style={styles.finalCtaPrimaryButton}
             onPress={() => router.push('/(auth)/signup')}
           >
-            <Text style={styles.findAlignmentPrimaryButtonText}>Get Started Today →</Text>
+            <Text style={styles.finalCtaPrimaryButtonText}>Get Started Today →</Text>
           </Pressable>
 
           <Pressable
-            style={styles.findAlignmentSecondaryButton}
+            style={styles.finalCtaSecondaryButton}
             onPress={() => router.push('/(marketing)/our-story')}
           >
-            <Text style={styles.findAlignmentSecondaryButtonText}>Read Our Story</Text>
+            <Text style={styles.finalCtaSecondaryButtonText}>Read Our Story</Text>
           </Pressable>
         </View>
 
-        <Text style={styles.findAlignmentSubtext}>
+        <Text style={styles.finalCtaSubtext}>
           Join families already creating healthier conversations
         </Text>
       </AnimatedWaveHero>
 
-      {/* Footer */}
+      {/* 13. Footer */}
       <MarketingFooter />
     </ScrollView>
   )
@@ -609,167 +479,67 @@ const styles = StyleSheet.create({
     flex: 1,
     backgroundColor: ds.colors.background.primary,
   },
-  promoBanner: {
-    backgroundColor: '#F0F9FF',
-    paddingVertical: 24,
-    paddingHorizontal: 20,
-    borderBottomWidth: 1,
-    borderBottomColor: '#BAE6FD',
+
+  // Hero Section Styles
+  heroWrapper: {
+    position: 'relative',
     width: '100%',
-    overflow: 'hidden',
-  },
-  promoBannerContent: {
-    maxWidth: 1200,
-    width: '100%',
-    alignSelf: 'center',
-    flexDirection: 'row',
-    justifyContent: 'space-between',
-    alignItems: 'center',
-    gap: 48,
-    flexWrap: 'wrap',
-  },
-  promoBannerMobileSimple: {
-    alignItems: 'center',
-    width: '100%',
-    maxWidth: '100%',
-  },
-  promoBannerLeft: {
-    flex: 1.5,
-    alignItems: 'flex-start',
-    minWidth: 320,
-  },
-  promoBannerTitleMobile: {
-    fontSize: 20,
-    fontWeight: '700',
-    color: '#0EA5E9',
-    marginBottom: 10,
-    textAlign: 'center',
-  },
-  promoBannerCodeBox: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 14,
-    backgroundColor: '#FFFFFF',
-    paddingHorizontal: 16,
-    paddingVertical: 8,
-    borderRadius: 8,
-    borderWidth: 1,
-    borderColor: '#BAE6FD',
-  },
-  promoBannerCodeLabel: {
-    fontSize: 14,
-    color: '#0C4A6E',
-    fontWeight: '500',
-  },
-  promoBannerCodeHighlight: {
-    fontSize: 16,
-    fontWeight: '700',
-    color: '#0EA5E9',
-  },
-  promoBannerButtonMobile: {
-    backgroundColor: '#F4A582',
-    paddingHorizontal: 32,
-    paddingVertical: 10,
-    borderRadius: 8,
-    marginBottom: 8,
-  },
-  promoBannerSubtextMobile: {
-    fontSize: 12,
-    color: '#64748B',
-    fontStyle: 'italic',
-  },
-  promoBannerRight: {
-    backgroundColor: '#F8FBFF',
-    borderRadius: 20,
-    paddingVertical: 20,
-    paddingHorizontal: 28,
-    alignItems: 'center',
-    minWidth: 220,
-    maxWidth: 240,
-    borderWidth: 1,
-    borderColor: '#E0F2FE',
-    ...createShadow({
-      color: '#0EA5E9',
-      offset: { width: 0, height: 8 },
-      opacity: 0.15,
-      radius: 24,
-      elevation: 8,
-    }),
-  },
-  communityLabelContainer: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-    marginBottom: 8,
-  },
-  communityDot: {
-    width: 8,
-    height: 8,
-    borderRadius: 4,
-    backgroundColor: '#FF8A65',
-  },
-  communityLabel: {
-    fontSize: 12,
-    fontWeight: '600',
-    color: '#7DD3FC',
-    letterSpacing: 1.5,
-  },
-  communityCount: {
-    fontSize: 48,
-    fontWeight: '700',
-    color: '#38BDF8',
-    marginBottom: 4,
-    letterSpacing: -2,
-    lineHeight: 48,
-  },
-  communitySubtext: {
-    fontSize: 14,
-    color: '#7DD3FC',
-    fontWeight: '400',
-  },
-  promoBannerTitle: {
-    fontSize: 22,
-    fontWeight: '600',
-    color: '#0EA5E9',
-    marginBottom: 12,
-    lineHeight: 30,
-    maxWidth: 600,
-  },
-  promoBannerCode: {
-    fontWeight: '700',
-    backgroundColor: '#E0F2FE',
-    paddingHorizontal: 8,
-    paddingVertical: 2,
-    borderRadius: 4,
-  },
-  promoBannerSubtitle: {
-    fontSize: 15,
-    color: '#0C4A6E',
-    marginBottom: 20,
-    lineHeight: 22,
-    maxWidth: 550,
-  },
-  promoBannerButton: {
-    backgroundColor: '#F4A582',
-    paddingHorizontal: 24,
-    paddingVertical: 8,
-    borderRadius: 8,
-    transition: 'all 0.3s ease',
-  },
-  promoBannerButtonHovered: {
-    backgroundColor: '#E8886F',
-    transform: [{ scale: 1.05 }],
-  },
-  promoBannerButtonText: {
-    color: '#fff',
-    fontSize: 16,
-    fontWeight: '600',
   },
   hero: {
     paddingVertical: ds.spacing[12],
     paddingHorizontal: ds.spacing[10],
     alignItems: 'center',
-    minHeight: 400,
+    minHeight: 450,
+  },
+  communityCounterTopRight: {
+    position: 'absolute',
+    top: 20,
+    right: 30,
+    backgroundColor: 'rgba(255, 255, 255, 0.95)',
+    borderRadius: 16,
+    paddingVertical: 16,
+    paddingHorizontal: 20,
+    alignItems: 'center',
+    minWidth: 180,
+    zIndex: 20,
+    ...createShadow({
+      color: '#000',
+      offset: { width: 0, height: 4 },
+      opacity: 0.1,
+      radius: 12,
+      elevation: 4,
+    }),
+  },
+  communityLabelContainer: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: 6,
+    marginBottom: 6,
+  },
+  communityDot: {
+    width: 6,
+    height: 6,
+    borderRadius: 3,
+    backgroundColor: '#FF8A65',
+  },
+  communityLabel: {
+    fontSize: 10,
+    fontWeight: '600',
+    color: '#7DD3FC',
+    letterSpacing: 1,
+  },
+  communityCount: {
+    fontSize: 36,
+    fontWeight: '700',
+    color: '#38BDF8',
+    marginBottom: 2,
+    letterSpacing: -1,
+    lineHeight: 40,
+  },
+  communitySubtext: {
+    fontSize: 12,
+    color: '#7DD3FC',
+    fontWeight: '400',
   },
   heroContent: {
     maxWidth: 800,
@@ -784,7 +554,6 @@ const styles = StyleSheet.create({
     marginBottom: 24,
     alignItems: 'center',
     justifyContent: 'center',
-    elevation: 4,
     ...createShadow({
       color: '#000',
       offset: { width: 0, height: 2 },
@@ -797,13 +566,12 @@ const styles = StyleSheet.create({
     width: 54,
     height: 54,
   },
-  heroQuote: {
-    fontSize: 43,  // Reduced from 48px (5xl) by ~10%
-    fontStyle: 'normal',
-    color: ds.colors.text.inverse,
+  heroHeadline: {
+    fontSize: 48,
+    fontWeight: '700',
+    color: '#FFFFFF',
     textAlign: 'center',
-    marginBottom: ds.spacing[3],
-    fontWeight: ds.typography.fontWeight.bold,
+    marginBottom: 16,
     fontFamily: ds.typography.fontFamily.heading,
     ...createTextShadow({
       color: 'rgba(0, 0, 0, 0.1)',
@@ -812,33 +580,20 @@ const styles = StyleSheet.create({
     }),
   },
   heroDescription: {
-    fontSize: ds.typography.fontSize.lg.size,
-    color: ds.colors.text.inverse,
+    fontSize: 18,
+    color: '#FFFFFF',
     textAlign: 'center',
-    lineHeight: ds.typography.fontSize.lg.lineHeight,
-    marginBottom: ds.spacing[8],
+    lineHeight: 28,
+    marginBottom: 32,
     opacity: 0.95,
+    maxWidth: 600,
     fontFamily: ds.typography.fontFamily.base,
   },
-  ctaButtons: {
-    flexDirection: 'row',
-    gap: 16,
-    marginBottom: 24,
-  },
-  heroSubtext: {
-    fontSize: 16,
-    color: ds.colors.text.inverse,
-    textAlign: 'center',
-    opacity: 0.9,
-    fontFamily: ds.typography.fontFamily.base,
-  },
-  primaryButton: {
-    backgroundColor: '#5FA8D3',
-    paddingHorizontal: 40,
+  heroButton: {
+    backgroundColor: '#F5A893',
+    paddingHorizontal: 28,
     paddingVertical: 10,
     borderRadius: 8,
-    elevation: 3,
-    transition: 'all 0.3s ease',
     ...createShadow({
       color: '#000',
       offset: { width: 0, height: 3 },
@@ -847,318 +602,627 @@ const styles = StyleSheet.create({
       elevation: 3,
     }),
   },
-  primaryButtonHovered: {
-    backgroundColor: '#78C0DC',
+  heroButtonHovered: {
+    backgroundColor: '#E8886F',
+    transform: [{ scale: 1.02 }],
   },
-  primaryButtonText: {
+  heroButtonText: {
     color: '#FFFFFF',
     fontSize: 16,
-    fontWeight: ds.typography.fontWeight.semibold,
+    fontWeight: '600',
+  },
+  buttonMobile: {
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+
+  // Quote Section Styles
+  quoteSection: {
+    paddingVertical: 60,
+    paddingHorizontal: 40,
+    alignItems: 'center',
+    backgroundColor: '#F8FBFF',
+  },
+  quoteText: {
+    fontSize: 32,
+    fontStyle: 'italic',
+    color: '#5EC3EA',
+    textAlign: 'center',
+    marginBottom: 24,
     fontFamily: ds.typography.fontFamily.base,
   },
-  secondaryButton: {
-    backgroundColor: '#FF9B7D',
-    paddingHorizontal: 32,
-    paddingVertical: 8,
-    borderRadius: 8,
-    elevation: 2,
+  quoteDescription: {
+    fontSize: 18,
+    color: '#6B7280',
+    textAlign: 'center',
+    lineHeight: 28,
+    maxWidth: 700,
+  },
+  quoteBold: {
+    fontWeight: '600',
+    color: '#5EC3EA',
+  },
+
+  // Breakthrough Section Styles
+  breakthroughSection: {
+    paddingVertical: 60,
+    paddingHorizontal: 40,
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+  },
+  breakthroughHeader: {
+    flexDirection: 'row',
+    alignItems: 'baseline',
+    marginBottom: 32,
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    gap: 8,
+  },
+  breakthroughTitle: {
+    fontSize: 28,
+    fontWeight: '600',
+    color: '#374151',
+  },
+  breakthroughSubtitle: {
+    fontSize: 28,
+    fontWeight: '600',
+    color: '#5EC3EA',
+  },
+  breakthroughCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    padding: 40,
+    maxWidth: 800,
+    width: '100%',
+    borderWidth: 1,
+    borderColor: '#E5E7EB',
     ...createShadow({
       color: '#000',
       offset: { width: 0, height: 2 },
-      opacity: 0.15,
-      radius: 4,
+      opacity: 0.08,
+      radius: 8,
       elevation: 2,
     }),
   },
-  secondaryButtonText: {
-    color: '#FFFFFF',
-    fontSize: 16,
-    fontWeight: ds.typography.fontWeight.semibold,
-    fontFamily: ds.typography.fontFamily.base,
+  breakthroughTextRow: {
+    flexDirection: 'row',
+    flexWrap: 'wrap',
+    justifyContent: 'center',
+    alignItems: 'baseline',
+    marginBottom: 16,
   },
-  section: {
-    paddingVertical: ds.spacing[20],
-    paddingHorizontal: ds.spacing[10],
-    maxWidth: 900,
-    width: '100%',
-    alignSelf: 'center',
-  },
-  sectionGray: {
-    backgroundColor: ds.colors.background.secondary,
-  },
-  sectionBlue: {
-    backgroundColor: ds.colors.primary.lightest,
-  },
-  sectionTitle: {
-    fontSize: ds.typography.fontSize['4xl'].size,
-    fontWeight: ds.typography.fontWeight.semibold,
-    color: ds.colors.text.primary,
+  breakthroughText: {
+    fontSize: 17,
+    color: '#374151',
     textAlign: 'center',
-    marginBottom: ds.spacing[3],
+    lineHeight: 26,
+    marginBottom: 16,
+  },
+  breakthroughTextInline: {
+    fontSize: 17,
+    color: '#374151',
+    lineHeight: 26,
+  },
+  highlightWrapper: {
+    display: 'inline-flex',
+    flexDirection: 'column',
+    alignItems: 'flex-start',
+  },
+  breakthroughHighlightText: {
+    color: '#5EC3EA',
+    fontWeight: '600',
+    fontSize: 17,
+    lineHeight: 26,
+  },
+  highlightUnderline: {
+    marginTop: 2,
+  },
+  breakthroughBold: {
+    fontWeight: '700',
+  },
+  breakthroughDivider: {
+    height: 1,
+    backgroundColor: '#E5E7EB',
+    marginVertical: 24,
+  },
+  breakthroughFinal: {
+    fontSize: 17,
+    textAlign: 'center',
+    lineHeight: 26,
+  },
+
+  // How It Works Section Styles
+  howItWorksSection: {
+    paddingVertical: 60,
+    paddingHorizontal: 40,
+    alignItems: 'center',
+    backgroundColor: '#F8FBFF',
+  },
+  howItWorksTitle: {
+    fontSize: 36,
+    fontWeight: '700',
+    color: '#374151',
+    textAlign: 'center',
+    marginBottom: 16,
     fontFamily: ds.typography.fontFamily.heading,
   },
-  sectionSubtitle: {
-    fontSize: ds.typography.fontSize['2xl'].size,
-    color: ds.colors.primary.main,
-    textAlign: 'center',
-    marginBottom: ds.spacing[8],
-    fontWeight: ds.typography.fontWeight.medium,
-    fontFamily: ds.typography.fontFamily.base,
-  },
-  sectionText: {
-    fontSize: ds.typography.fontSize.base.size + 1,
-    color: ds.colors.text.secondary,
-    textAlign: 'center',
-    lineHeight: ds.typography.fontSize.lg.lineHeight,
-    marginBottom: ds.spacing[5],
-    fontFamily: ds.typography.fontFamily.base,
-  },
-  beh2oLogo: {
-    alignSelf: 'center',
-    marginBottom: 24,
-  },
-  beh2oLogoImage: {
-    width: 515,
-    height: 206,
-  },
-  principlesRow: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    gap: 60,
-    marginTop: 40,
-    marginBottom: 32,
-  },
-  principle: {
-    alignItems: 'center',
-    width: 140,
-  },
-  principleTitle: {
+  howItWorksSubtitle: {
     fontSize: 18,
-    fontWeight: '600',
-    color: '#333333',
-    marginTop: 12,
-    marginBottom: 4,
-    fontFamily: ds.typography.fontFamily.base,
-  },
-  principleText: {
-    fontSize: 14,
-    color: '#666666',
+    color: '#6B7280',
     textAlign: 'center',
-    fontFamily: ds.typography.fontFamily.base,
+    marginBottom: 48,
+    maxWidth: 600,
   },
-  learnMoreButton: {
-    alignSelf: 'center',
-    borderWidth: 2,
-    borderColor: '#4A90E2',
-    paddingHorizontal: 24,
-    paddingVertical: 10,
-    borderRadius: 4,
-  },
-  learnMoreText: {
-    color: '#4A90E2',
-    fontSize: 16,
-    fontWeight: '500',
-    fontFamily: ds.typography.fontFamily.base,
-  },
-  securityFeatures: {
-    flexDirection: 'row',
-    justifyContent: 'center',
-    gap: 40,
-    marginTop: 32,
-  },
-  securityItem: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    gap: 8,
-  },
-  securityText: {
-    fontSize: 14,
-    color: '#666666',
-    fontFamily: ds.typography.fontFamily.base,
-  },
-  stepsIconsRow: {
+  stepsRow: {
     flexDirection: 'row',
     justifyContent: 'center',
     alignItems: 'flex-start',
-    gap: 0,
-    marginBottom: 24,
     flexWrap: 'wrap',
+    marginBottom: 40,
+    gap: 0,
   },
-  stepColumnItem: {
+  stepsRowMobile: {
+    flexDirection: 'column',
     alignItems: 'center',
-    width: 90,
+    gap: 24,
   },
-  stepCircleBlue: {
-    width: 44,
-    height: 44,
-    borderRadius: 22,
+  stepItem: {
+    alignItems: 'center',
+    width: 100,
+  },
+  stepCircle: {
+    width: 48,
+    height: 48,
+    borderRadius: 24,
     backgroundColor: '#5BA4CF',
     alignItems: 'center',
     justifyContent: 'center',
     marginBottom: 12,
   },
-  stepArrow: {
-    fontSize: 16,
-    color: '#999',
-    marginHorizontal: 4,
-    marginTop: 16,
-  },
-  stepLabelTitle: {
+  stepLabel: {
     fontSize: 14,
     fontWeight: '600',
     color: '#374151',
-    marginBottom: 6,
+    marginBottom: 4,
     textAlign: 'center',
-    fontFamily: ds.typography.fontFamily.base,
   },
-  stepLabelDescription: {
-    fontSize: 12,
+  stepDescription: {
+    fontSize: 11,
     color: '#6B7280',
     textAlign: 'center',
-    lineHeight: 18,
-    fontFamily: ds.typography.fontFamily.base,
+    lineHeight: 16,
   },
-  demoButton: {
-    alignSelf: 'center',
-    backgroundColor: '#5BA4CF',
+  stepArrow: {
+    fontSize: 18,
+    color: '#9CA3AF',
+    marginHorizontal: 4,
+    marginTop: 16,
+  },
+  howItWorksSummary: {
+    fontSize: 16,
+    color: '#6B7280',
+    textAlign: 'center',
+    lineHeight: 26,
+    maxWidth: 800,
+  },
+
+  // Start with Clarity CTA Styles
+  clarityCtaSection: {
+    paddingVertical: 80,
+    paddingHorizontal: 40,
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+  },
+  clarityCtaCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 20,
+    paddingVertical: 56,
+    paddingHorizontal: 64,
+    maxWidth: 600,
+    width: '100%',
+    alignItems: 'center',
+    position: 'relative',
+    overflow: 'hidden',
+    ...createShadow({
+      color: '#000',
+      offset: { width: 0, height: 8 },
+      opacity: 0.08,
+      radius: 24,
+      elevation: 4,
+    }),
+  },
+  clarityCtaTitle: {
+    fontSize: 36,
+    fontWeight: '700',
+    color: '#1F2937',
+    textAlign: 'center',
+    marginBottom: 16,
+  },
+  clarityCtaSubtitle: {
+    fontSize: 18,
+    color: '#5EC3EA',
+    textAlign: 'center',
+    marginBottom: 12,
+  },
+  clarityCtaPromo: {
+    fontSize: 16,
+    color: '#6B7280',
+    textAlign: 'center',
+    marginBottom: 20,
+  },
+  clarityCtaPromoCode: {
+    color: '#F5A893',
+    fontWeight: '700',
+  },
+  clarityCtaDescription: {
+    fontSize: 15,
+    color: '#6B7280',
+    textAlign: 'center',
+    lineHeight: 24,
+    marginBottom: 28,
+  },
+  clarityCtaButton: {
+    backgroundColor: '#F5A893',
     paddingHorizontal: 48,
     paddingVertical: 14,
     borderRadius: 8,
-    elevation: 2,
-    ...createShadow({
-      color: '#000',
-      offset: { width: 0, height: 2 },
-      opacity: 0.1,
-      radius: 4,
-      elevation: 2,
-    }),
   },
-  demoButtonText: {
+  clarityCtaButtonText: {
     color: '#FFFFFF',
     fontSize: 16,
     fontWeight: '600',
-    fontFamily: ds.typography.fontFamily.base,
   },
-  comingSoonMainTitle: {
+
+  // BeH2O Section Styles
+  beh2oSection: {
+    paddingVertical: 80,
+    paddingHorizontal: 40,
+    alignItems: 'center',
+    backgroundColor: '#F8FBFF',
+    position: 'relative',
+    overflow: 'hidden',
+  },
+  rippleContainer1: {
+    position: 'absolute',
+    top: 60,
+    right: '8%',
+    zIndex: 1,
+  },
+  rippleContainer2: {
+    position: 'absolute',
+    top: 30,
+    left: '5%',
+    zIndex: 1,
+  },
+  rippleContainer3: {
+    position: 'absolute',
+    bottom: 50,
+    right: '18%',
+    zIndex: 1,
+  },
+  beh2oLogo: {
+    marginBottom: 32,
+    zIndex: 2,
+  },
+  beh2oLogoImage: {
+    width: 550,
+    height: 220,
+  },
+  beh2oTitle: {
+    fontSize: 36,
+    fontWeight: '700',
+    color: '#374151',
+    textAlign: 'center',
+    marginBottom: 16,
+    fontFamily: ds.typography.fontFamily.heading,
+  },
+  beh2oDescription: {
+    fontSize: 16,
+    color: '#6B7280',
+    textAlign: 'center',
+    lineHeight: 26,
+    marginBottom: 32,
+    maxWidth: 600,
+  },
+  beh2oButton: {
+    backgroundColor: '#5EC3EA',
+    paddingHorizontal: 32,
+    paddingVertical: 14,
+    borderRadius: 8,
+  },
+  beh2oButtonText: {
+    color: '#FFFFFF',
+    fontSize: 16,
+    fontWeight: '600',
+  },
+
+  // Scaffolding Section Styles
+  scaffoldingSection: {
+    paddingVertical: 40,
+    paddingHorizontal: 40,
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+  },
+  scaffoldingCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    padding: 40,
+    maxWidth: 900,
+    width: '100%',
+    alignItems: 'center',
+    position: 'relative',
+    overflow: 'hidden',
+    ...createShadow({
+      color: '#000',
+      offset: { width: 0, height: 2 },
+      opacity: 0.08,
+      radius: 8,
+      elevation: 2,
+    }),
+  },
+  scaffoldingIconContainer: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    backgroundColor: '#F0F8FF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 24,
+  },
+  scaffoldingTitle: {
+    fontSize: 28,
+    fontWeight: '700',
+    color: '#374151',
+    textAlign: 'center',
+    marginBottom: 12,
+  },
+  scaffoldingSubtitle: {
+    fontSize: 16,
+    color: '#374151',
+    textAlign: 'center',
+    lineHeight: 24,
+    marginBottom: 16,
+  },
+  scaffoldingDescription: {
+    fontSize: 15,
+    color: '#6B7280',
+    textAlign: 'center',
+    lineHeight: 24,
+  },
+
+  // Safe & Confidential Section Styles
+  safeSection: {
+    paddingVertical: 40,
+    paddingHorizontal: 40,
+    alignItems: 'center',
+    backgroundColor: '#F8FBFF',
+  },
+  safeCard: {
+    backgroundColor: '#FFFFFF',
+    borderRadius: 16,
+    padding: 40,
+    maxWidth: 900,
+    width: '100%',
+    alignItems: 'center',
+    position: 'relative',
+    overflow: 'hidden',
+    ...createShadow({
+      color: '#000',
+      offset: { width: 0, height: 2 },
+      opacity: 0.08,
+      radius: 8,
+      elevation: 2,
+    }),
+  },
+  safeIconContainer: {
+    width: 72,
+    height: 72,
+    borderRadius: 36,
+    backgroundColor: '#F0F8FF',
+    alignItems: 'center',
+    justifyContent: 'center',
+    marginBottom: 24,
+  },
+  safeTitle: {
+    fontSize: 28,
+    fontWeight: '700',
+    color: '#374151',
+    textAlign: 'center',
+    marginBottom: 8,
+  },
+  safeSubtitle: {
+    fontSize: 16,
+    fontWeight: '600',
+    color: '#374151',
+    textAlign: 'center',
+    marginBottom: 16,
+  },
+  safeDescription: {
+    fontSize: 15,
+    color: '#6B7280',
+    textAlign: 'center',
+    lineHeight: 24,
+    marginBottom: 12,
+  },
+  safeLink: {
+    fontSize: 15,
+    color: '#5EC3EA',
+    textDecorationLine: 'underline',
+    marginTop: 8,
+  },
+
+  // Coming Soon Header Styles
+  comingSoonHeader: {
+    paddingVertical: 60,
+    paddingHorizontal: 40,
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
+  },
+  comingSoonTitle: {
     fontSize: 42,
     fontWeight: '700',
-    color: '#1F2937',
+    color: '#374151',
     textAlign: 'center',
     marginBottom: 16,
     fontFamily: ds.typography.fontFamily.heading,
   },
   comingSoonSubtitle: {
-    fontSize: 20,
+    fontSize: 18,
     color: '#6B7280',
     textAlign: 'center',
-    marginBottom: 64,
-    fontFamily: ds.typography.fontFamily.base,
   },
-  comingSoonCardsGrid: {
+  comingSoonHeaderMobile: {
+    paddingVertical: 40,
+    paddingHorizontal: 16,
+  },
+  comingSoonTitleMobile: {
+    fontSize: 28,
+  },
+  comingSoonSubtitleMobile: {
+    fontSize: 16,
+  },
+
+  // Feature Cards Styles
+  featureCardsSection: {
     flexDirection: 'row',
     justifyContent: 'center',
-    gap: 48,
-    marginBottom: 32,
-    paddingHorizontal: ds.spacing[4],
-  },
-  comingSoonCardsGridMobile: {
-    flexDirection: 'column',
+    paddingVertical: 40,
+    paddingHorizontal: 40,
+    backgroundColor: '#F8FBFF',
     gap: 32,
-    paddingHorizontal: ds.spacing[6],
   },
-  comingSoonCardWhite: {
+  featureCardsSectionMobile: {
+    flexDirection: 'column',
+    justifyContent: 'flex-start',
+    alignItems: 'stretch',
+    paddingHorizontal: 16,
+    paddingVertical: 24,
+    gap: 0,
+  },
+  featureCard: {
     backgroundColor: '#FFFFFF',
-    padding: 40,
     borderRadius: 12,
-    width: 550,
-    maxWidth: '100%',
-    elevation: 4,
+    padding: 32,
+    maxWidth: 500,
+    flex: 1,
+    justifyContent: 'flex-start',
+    position: 'relative',
     ...createShadow({
       color: '#000',
-      offset: { width: 0, height: 4 },
-      opacity: 0.1,
-      radius: 12,
-      elevation: 4,
+      offset: { width: 0, height: 2 },
+      opacity: 0.08,
+      radius: 8,
+      elevation: 2,
     }),
   },
-  comingSoonCardMobile: {
-    padding: 24,
+  featureCardMobile: {
+    flex: 0,
+    flexBasis: 'auto',
+    flexShrink: 0,
+    flexGrow: 0,
+    alignSelf: 'stretch',
     width: '100%',
+    maxWidth: '100%',
+    padding: 20,
+    marginBottom: 24,
   },
-  comingSoonCardHeader: {
+  featureCardHeader: {
     flexDirection: 'row',
     alignItems: 'flex-start',
-    marginBottom: 24,
+    marginBottom: 20,
     gap: 16,
   },
-  comingSoonCardTitleContainer: {
+  featureIcon: {
+    width: 56,
+    height: 56,
+    borderRadius: 12,
+    backgroundColor: '#F0F8FF',
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
+  featureCardTitleContainer: {
     flex: 1,
   },
-  comingSoonCardTitle: {
-    fontSize: 24,
+  featureCardTitle: {
+    fontSize: 20,
     fontWeight: '700',
-    color: '#1F2937',
-    marginBottom: 8,
-    fontFamily: ds.typography.fontFamily.heading,
+    color: '#374151',
+    marginBottom: 4,
   },
   launchDateContainer: {
     flexDirection: 'row',
     alignItems: 'center',
-    gap: 6,
+    gap: 4,
   },
   launchDate: {
+    fontSize: 13,
+    color: '#5EC3EA',
+  },
+  featureCardDescription: {
     fontSize: 14,
-    color: '#F9A8A8',
-    fontFamily: ds.typography.fontFamily.base,
+    color: '#6B7280',
+    lineHeight: 22,
+    marginBottom: 24,
+    flex: 1,
   },
-  comingSoonCardDescription: {
-    fontSize: 16,
-    color: '#4B5563',
-    lineHeight: 26,
-    marginBottom: 28,
-    fontFamily: ds.typography.fontFamily.base,
+  featureCardDescriptionMobile: {
+    flex: 0,
+    flexGrow: 0,
+    flexShrink: 0,
+    flexBasis: 'auto',
   },
-  joinWaitlistButton: {
-    backgroundColor: '#5BA4CF',
-    paddingHorizontal: 32,
-    paddingVertical: 12,
-    borderRadius: 8,
-    alignSelf: 'stretch',
+  // Breakthrough Section Mobile Styles
+  breakthroughHeaderMobile: {
+    flexDirection: 'column',
     alignItems: 'center',
   },
-  joinWaitlistButtonText: {
-    color: '#FFFFFF',
-    fontSize: 16,
-    fontWeight: '600',
-    fontFamily: ds.typography.fontFamily.base,
+  breakthroughTitleMobile: {
+    textAlign: 'center',
+    width: '100%',
   },
+  waitlistButton: {
+    backgroundColor: '#5BA4CF',
+    paddingHorizontal: 24,
+    paddingVertical: 12,
+    borderRadius: 8,
+    alignItems: 'center',
+  },
+  waitlistButtonText: {
+    color: '#FFFFFF',
+    fontSize: 14,
+    fontWeight: '600',
+  },
+
+  // Building the Future Styles
   buildingFutureSection: {
-    backgroundColor: '#F9FAFB',
-    paddingVertical: 80,
+    paddingVertical: 60,
+    paddingHorizontal: 40,
+    alignItems: 'center',
+    backgroundColor: '#FFFFFF',
   },
   buildingFutureTitle: {
-    fontSize: 38,
+    fontSize: 32,
     fontWeight: '700',
-    color: '#1F2937',
+    color: '#374151',
     textAlign: 'center',
-    marginBottom: 24,
+    marginBottom: 16,
     fontFamily: ds.typography.fontFamily.heading,
   },
   buildingFutureSubtitle: {
-    fontSize: 20,
+    fontSize: 16,
     color: '#6B7280',
     textAlign: 'center',
-    lineHeight: 32,
-    maxWidth: 900,
-    alignSelf: 'center',
-    fontFamily: ds.typography.fontFamily.base,
+    lineHeight: 26,
+    maxWidth: 800,
   },
-  findAlignmentCTA: {
+
+  // Final CTA Styles
+  finalCtaSection: {
     paddingVertical: 80,
     paddingHorizontal: 40,
     alignItems: 'center',
   },
-  findAlignmentTitle: {
+  finalCtaTitle: {
     fontSize: 42,
     fontWeight: '700',
     color: '#FFFFFF',
@@ -1166,23 +1230,22 @@ const styles = StyleSheet.create({
     marginBottom: 24,
     fontFamily: ds.typography.fontFamily.heading,
   },
-  findAlignmentDescription: {
+  finalCtaDescription: {
     fontSize: 18,
     color: '#FFFFFF',
     textAlign: 'center',
     lineHeight: 28,
     marginBottom: 40,
-    maxWidth: 700,
+    maxWidth: 600,
     opacity: 0.95,
-    fontFamily: ds.typography.fontFamily.base,
   },
-  findAlignmentButtons: {
+  finalCtaButtons: {
     flexDirection: 'column',
     gap: 16,
     alignItems: 'center',
     marginBottom: 32,
   },
-  findAlignmentPrimaryButton: {
+  finalCtaPrimaryButton: {
     backgroundColor: '#FFFFFF',
     paddingHorizontal: 48,
     paddingVertical: 14,
@@ -1190,13 +1253,12 @@ const styles = StyleSheet.create({
     minWidth: 250,
     alignItems: 'center',
   },
-  findAlignmentPrimaryButtonText: {
+  finalCtaPrimaryButtonText: {
     color: '#5BA4CF',
     fontSize: 16,
     fontWeight: '600',
-    fontFamily: ds.typography.fontFamily.base,
   },
-  findAlignmentSecondaryButton: {
+  finalCtaSecondaryButton: {
     backgroundColor: 'transparent',
     paddingHorizontal: 48,
     paddingVertical: 14,
@@ -1206,236 +1268,15 @@ const styles = StyleSheet.create({
     minWidth: 250,
     alignItems: 'center',
   },
-  findAlignmentSecondaryButtonText: {
+  finalCtaSecondaryButtonText: {
     color: '#FFFFFF',
     fontSize: 16,
     fontWeight: '600',
-    fontFamily: ds.typography.fontFamily.base,
   },
-  findAlignmentSubtext: {
+  finalCtaSubtext: {
     fontSize: 16,
     color: '#FFFFFF',
     textAlign: 'center',
     opacity: 0.9,
-    fontFamily: ds.typography.fontFamily.base,
-  },
-  newsletterText: {
-    fontSize: 16,
-    color: '#FFFFFF',
-    textAlign: 'center',
-    fontFamily: ds.typography.fontFamily.base,
-  },
-  finalCTA: {
-    paddingVertical: 100,
-    paddingHorizontal: 40,
-    alignItems: 'center',
-  },
-  finalCTATitle: {
-    fontSize: 36,
-    fontWeight: '600',
-    color: '#FFFFFF',
-    textAlign: 'center',
-    marginBottom: 16,
-    fontFamily: ds.typography.fontFamily.heading,
-  },
-  finalCTAText: {
-    fontSize: 18,
-    color: '#FFFFFF',
-    textAlign: 'center',
-    marginBottom: 32,
-    opacity: 0.95,
-    fontFamily: ds.typography.fontFamily.base,
-  },
-  finalCTAButton: {
-    backgroundColor: '#FFFFFF',
-    paddingHorizontal: 56,
-    paddingVertical: 18,
-    borderRadius: 8,
-    elevation: 4,
-    ...createShadow({
-      color: '#000',
-      offset: { width: 0, height: 4 },
-      opacity: 0.15,
-      radius: 12,
-      elevation: 4,
-    }),
-  },
-  finalCTAButtonText: {
-    color: '#4A90E2',
-    fontSize: 18,
-    fontWeight: '600',
-    fontFamily: ds.typography.fontFamily.base,
-  },
-  footer: {
-    backgroundColor: ds.colors.neutral[800],
-    paddingVertical: ds.spacing[10],
-    paddingHorizontal: ds.spacing[10],
-    alignItems: 'center',
-  },
-  footerLogoImage: {
-    width: 120,
-    height: 32,
-    marginBottom: 24,
-    tintColor: '#FFFFFF',
-  },
-  footerLinks: {
-    flexDirection: 'row',
-    alignItems: 'center',
-    marginBottom: 24,
-  },
-  footerLink: {
-    fontSize: ds.typography.fontSize.sm.size,
-    color: ds.colors.neutral[300],
-    fontFamily: ds.typography.fontFamily.base,
-  },
-  footerDivider: {
-    color: '#666666',
-    marginHorizontal: 12,
-    fontFamily: ds.typography.fontFamily.base,
-  },
-  footerDisclaimer: {
-    fontSize: ds.typography.fontSize.xs.size,
-    color: ds.colors.neutral[400],
-    textAlign: 'center',
-    lineHeight: ds.typography.fontSize.xs.lineHeight + 2,
-    fontFamily: ds.typography.fontFamily.base,
-  },
-  testimonialsGrid: {
-    flexDirection: 'row',
-    flexWrap: 'wrap',
-    justifyContent: 'center',
-    gap: 24,
-    marginTop: 32,
-  },
-  testimonialCard: {
-    backgroundColor: '#FFFFFF',
-    padding: 24,
-    borderRadius: 8,
-    width: 320,
-    elevation: 1,
-    ...createShadow({
-      color: '#000',
-      offset: { width: 0, height: 1 },
-      opacity: 0.05,
-      radius: 2,
-      elevation: 1,
-    }),
-  },
-  testimonialQuote: {
-    fontSize: 16,
-    color: '#666666',
-    lineHeight: 24,
-    fontStyle: 'italic',
-    marginBottom: 16,
-    fontFamily: ds.typography.fontFamily.base,
-  },
-  testimonialAuthor: {
-    fontSize: 14,
-    color: '#999999',
-    fontWeight: '500',
-    fontFamily: ds.typography.fontFamily.base,
-  },
-  faqContainer: {
-    marginTop: 32,
-  },
-  faqItem: {
-    marginBottom: 24,
-    paddingBottom: 24,
-    borderBottomWidth: 1,
-    borderBottomColor: '#E8E8E8',
-  },
-  faqQuestion: {
-    fontSize: 18,
-    fontWeight: '600',
-    color: '#333333',
-    marginBottom: 8,
-    fontFamily: ds.typography.fontFamily.base,
-  },
-  faqAnswer: {
-    fontSize: 16,
-    color: '#666666',
-    lineHeight: 24,
-    fontFamily: ds.typography.fontFamily.base,
-  },
-  moreQuestionsButton: {
-    alignSelf: 'center',
-    marginTop: 32,
-  },
-  moreQuestionsText: {
-    fontSize: 16,
-    color: '#4A90E2',
-    fontWeight: '500',
-    fontFamily: ds.typography.fontFamily.base,
-  },
-  ctaButtonsMobile: {
-    flexDirection: 'column',
-    width: '100%',
-  },
-  buttonMobile: {
-    alignItems: 'center',
-    justifyContent: 'center',
-  },
-  principlesRowMobile: {
-    flexDirection: 'column',
-    gap: 24,
-  },
-  comingSoonGridMobile: {
-    flexDirection: 'column',
-    gap: 24,
-  },
-  testimonialsGridMobile: {
-    flexDirection: 'column',
-    gap: 16,
-  },
-  scaffoldingBox: {
-    backgroundColor: '#FFFFFF',
-    borderRadius: 16,
-    overflow: 'hidden',
-    position: 'relative',
-    shadowColor: '#000',
-    shadowOffset: { width: 0, height: 2 },
-    shadowOpacity: 0.1,
-    shadowRadius: 8,
-    elevation: 3,
-  },
-  scaffoldingIconContainer: {
-    width: 64,
-    height: 64,
-    borderRadius: 12,
-    backgroundColor: '#F9F9F9',
-    alignItems: 'center',
-    justifyContent: 'center',
-    alignSelf: 'center',
-    marginTop: 32,
-    marginBottom: 24,
-  },
-  safeIconContainer: {
-    width: 64,
-    height: 64,
-    borderRadius: 12,
-    backgroundColor: 'rgba(94, 195, 234, 0.15)',
-    alignItems: 'center',
-    justifyContent: 'center',
-    alignSelf: 'center',
-    marginTop: -48,
-    marginBottom: 24,
-  },
-  scaffoldingTitle: {
-    fontSize: ds.typography.fontSize['4xl'].size,
-    fontWeight: ds.typography.fontWeight.semibold,
-    color: ds.colors.text.primary,
-    textAlign: 'center',
-    marginBottom: ds.spacing[4],
-    paddingHorizontal: ds.spacing[6],
-    fontFamily: ds.typography.fontFamily.heading,
-  },
-  scaffoldingText: {
-    fontSize: ds.typography.fontSize.base.size + 1,
-    color: ds.colors.text.secondary,
-    textAlign: 'center',
-    lineHeight: ds.typography.fontSize.lg.lineHeight,
-    paddingHorizontal: ds.spacing[8],
-    paddingBottom: ds.spacing[8],
-    fontFamily: ds.typography.fontFamily.base,
   },
 })

@@ -61,27 +61,8 @@ export interface AIReflectionResponse {
 export const READINESS_THRESHOLD = 0.7
 
 // =====================================================
-// VERSION SYSTEM TYPES
+// MODEL CONFIGURATION TYPES
 // =====================================================
-
-export interface ChatVersion {
-  version: number
-  display_name: string
-  edge_function_name: string
-  default_model: string
-  default_temperature: number
-  default_max_tokens: number
-  temperature_min: number
-  temperature_max: number
-  max_tokens_cap: number
-  phase_token_overrides?: Record<string, number> | null
-  scoring_module: string
-  retrieval_module: string
-  prompts_module: string
-  is_default: boolean
-  is_admin_only: boolean
-  created_at: string
-}
 
 export interface ModelConfig {
   model: string
@@ -90,7 +71,6 @@ export interface ModelConfig {
 }
 
 export interface SessionConfig {
-  chat_version: number
   ai_model?: string | null
   temperature?: number | null
   max_tokens?: number | null
@@ -122,7 +102,6 @@ export interface RetrievalContext {
 
 export interface TraceEntry {
   session_id: string
-  chat_version: number
   model: string
   temperature: number
   max_output_tokens: number

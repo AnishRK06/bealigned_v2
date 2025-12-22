@@ -77,7 +77,7 @@ export default function SignUp() {
 
         if (codeError) {
           setCodeValidationState('invalid')
-          setCodeValidationMessage('Invalid Alignment Pass')
+          setCodeValidationMessage('Invalid Promo Code')
           return
         }
 
@@ -86,11 +86,11 @@ export default function SignUp() {
           setCodeValidationMessage('✓ Valid code')
         } else {
           setCodeValidationState('invalid')
-          setCodeValidationMessage('Invalid Alignment Pass')
+          setCodeValidationMessage('Invalid Promo Code')
         }
       } catch (error) {
         setCodeValidationState('invalid')
-        setCodeValidationMessage('Invalid Alignment Pass')
+        setCodeValidationMessage('Invalid Promo Code')
       }
     }, 500) // Wait 500ms after user stops typing
 
@@ -119,7 +119,7 @@ export default function SignUp() {
 
     // Check if alignment code is required
     if (requireAlignmentCode && !registrationCode) {
-      setMessage({ type: 'error', text: 'Alignment code is required for signup' })
+      setMessage({ type: 'error', text: 'Promo code is required for signup' })
       setLoading(false)
       return
     }
@@ -153,7 +153,7 @@ export default function SignUp() {
 
         if (codeError) {
           console.error('Alignment code validation error:', codeError)
-          setMessage({ type: 'error', text: 'Error validating alignment code' })
+          setMessage({ type: 'error', text: 'Error validating promo code' })
           setLoading(false)
           return
         }
@@ -167,13 +167,13 @@ export default function SignUp() {
             return
           }
         } else {
-          setMessage({ type: 'error', text: 'Invalid alignment code' })
+          setMessage({ type: 'error', text: 'Invalid promo code' })
           setLoading(false)
           return
         }
       } catch (codeException) {
         console.error('Alignment code validation exception:', codeException)
-        setMessage({ type: 'error', text: 'Error validating alignment code' })
+        setMessage({ type: 'error', text: 'Error validating promo code' })
         setLoading(false)
         return
       }
@@ -189,7 +189,7 @@ export default function SignUp() {
             last_name: lastName,
             registration_code: registrationCode,
           },
-          emailRedirectTo: `${window.location.origin}/(auth)/email-verified`,
+          emailRedirectTo: `${window.location.origin}/welcome`,
         }
       })
       data = response.data
@@ -284,7 +284,7 @@ export default function SignUp() {
 
     setLoading(true)
     const { error } = await supabase.auth.resetPasswordForEmail(email, {
-      redirectTo: `${window.location.origin}/(auth)/reset-password`,
+      redirectTo: `${window.location.origin}/login`,
     })
 
     if (error) {
@@ -401,7 +401,7 @@ export default function SignUp() {
                   codeValidationState === 'valid' && styles.inputValid,
                   codeValidationState === 'invalid' && styles.inputInvalid
                 ]}
-                placeholder={requireAlignmentCode ? "Alignment Pass (required)" : "Alignment Pass (optional)"}
+                placeholder={requireAlignmentCode ? "Promo Code (required)" : "Promo Code (optional)"}
                 value={registrationCode}
                 onChangeText={setRegistrationCode}
                 autoCapitalize="characters"

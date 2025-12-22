@@ -22,6 +22,14 @@ const REQUIRED_LOCAL_VARS = [
 ] as const;
 
 /**
+ * Required environment variables for staging
+ */
+const REQUIRED_STAGING_VARS = [
+  'EXPO_PUBLIC_SUPABASE_STAGING_URL',
+  'EXPO_PUBLIC_SUPABASE_STAGING_PUBLISHABLE_KEY',
+] as const;
+
+/**
  * Recommended but optional environment variables
  */
 const OPTIONAL_VARS = [
@@ -52,6 +60,14 @@ export function validateEnvironment(): void {
     }
     if (!process.env.EXPO_PUBLIC_SUPABASE_LOCAL_PUBLISHABLE_KEY) {
       missingRequired.push('EXPO_PUBLIC_SUPABASE_LOCAL_PUBLISHABLE_KEY');
+    }
+  } else if (environment === 'staging') {
+    // Staging environment - check staging Supabase vars
+    if (!process.env.EXPO_PUBLIC_SUPABASE_STAGING_URL) {
+      missingRequired.push('EXPO_PUBLIC_SUPABASE_STAGING_URL');
+    }
+    if (!process.env.EXPO_PUBLIC_SUPABASE_STAGING_PUBLISHABLE_KEY) {
+      missingRequired.push('EXPO_PUBLIC_SUPABASE_STAGING_PUBLISHABLE_KEY');
     }
   } else {
     // Production environment - check production Supabase vars
@@ -141,4 +157,12 @@ export function isProduction(): boolean {
 export function isLocal(): boolean {
   const environment = process.env.EXPO_PUBLIC_ENVIRONMENT || 'production';
   return environment === 'local';
+}
+
+/**
+ * Checks if we're running in staging
+ */
+export function isStaging(): boolean {
+  const environment = process.env.EXPO_PUBLIC_ENVIRONMENT || 'production';
+  return environment === 'staging';
 }

@@ -1,15 +1,17 @@
-import { View, Text, Pressable, StyleSheet, Image, Linking } from 'react-native'
+import { View, Text, Pressable, StyleSheet, Image, Linking, ScrollView, useWindowDimensions } from 'react-native'
 import { useRouter } from 'expo-router'
 import { Ionicons } from '@expo/vector-icons'
 import ds from '../styles/design-system'
 
 interface MarketingFooterProps {
-  activeLink?: 'our-story' | 'faq' | 'contact'
+  activeLink?: 'our-story' | 'why-it-works' | 'another-way' | 'faq' | 'contact'
   hideCTA?: boolean  // Hide the signup CTA banner (for login/signup pages)
 }
 
 export default function MarketingFooter({ activeLink, hideCTA = false }: MarketingFooterProps) {
   const router = useRouter()
+  const { width } = useWindowDimensions()
+  const isMobile = width < 768
 
   const handleExternalLink = (url: string) => {
     Linking.openURL(url)
@@ -35,44 +37,109 @@ export default function MarketingFooter({ activeLink, hideCTA = false }: Marketi
             resizeMode="contain"
           />
 
-          <View style={styles.footerNav}>
-            <Pressable
-              style={[styles.footerLinkContainer, activeLink === 'our-story' && styles.footerLinkContainerActive]}
-              onPress={() => router.push('/(marketing)/our-story')}
+          {isMobile ? (
+            <ScrollView
+              horizontal
+              showsHorizontalScrollIndicator={false}
+              contentContainerStyle={styles.footerNavScrollContent}
             >
-              <Text style={[
-                styles.footerLink,
-                activeLink === 'our-story' && styles.footerLinkActive
-              ]}>
-                Our Story
-              </Text>
-            </Pressable>
-            <Pressable
-              style={[styles.footerLinkContainer, activeLink === 'faq' && styles.footerLinkContainerActive]}
-              onPress={() => router.push('/(marketing)/faq')}
-            >
-              <Text style={[
-                styles.footerLink,
-                activeLink === 'faq' && styles.footerLinkActive
-              ]}>
-                FAQ
-              </Text>
-            </Pressable>
-            <Pressable
-              style={[styles.footerLinkContainer, activeLink === 'contact' && styles.footerLinkContainerActive]}
-              onPress={() => router.push('/(marketing)/contact')}
-            >
-              <Text style={[
-                styles.footerLink,
-                activeLink === 'contact' && styles.footerLinkActive
-              ]}>
-                Contact
-              </Text>
-            </Pressable>
-            <Pressable onPress={() => handleExternalLink('https://www.BeH2OCoparenting.com')}>
-              <Text style={styles.footerLink}>BeH2O</Text>
-            </Pressable>
-          </View>
+              <Pressable onPress={() => router.push('/(marketing)')}>
+                <Text style={styles.footerLink}>Home</Text>
+              </Pressable>
+              <Pressable
+                style={[styles.footerLinkContainer, activeLink === 'our-story' && styles.footerLinkContainerActive]}
+                onPress={() => router.push('/(marketing)/our-story')}
+              >
+                <Text style={[styles.footerLink, activeLink === 'our-story' && styles.footerLinkActive]}>
+                  Our Story
+                </Text>
+              </Pressable>
+              <Pressable
+                style={[styles.footerLinkContainer, activeLink === 'why-it-works' && styles.footerLinkContainerActive]}
+                onPress={() => router.push('/(marketing)/why-it-works')}
+              >
+                <Text style={[styles.footerLink, activeLink === 'why-it-works' && styles.footerLinkActive]}>
+                  Why It Works
+                </Text>
+              </Pressable>
+              <Pressable
+                style={[styles.footerLinkContainer, activeLink === 'another-way' && styles.footerLinkContainerActive]}
+                onPress={() => router.push('/(marketing)/another-way')}
+              >
+                <Text style={[styles.footerLink, activeLink === 'another-way' && styles.footerLinkActive]}>
+                  Another Way
+                </Text>
+              </Pressable>
+              <Pressable
+                style={[styles.footerLinkContainer, activeLink === 'faq' && styles.footerLinkContainerActive]}
+                onPress={() => router.push('/(marketing)/faq')}
+              >
+                <Text style={[styles.footerLink, activeLink === 'faq' && styles.footerLinkActive]}>
+                  FAQ
+                </Text>
+              </Pressable>
+              <Pressable
+                style={[styles.footerLinkContainer, activeLink === 'contact' && styles.footerLinkContainerActive]}
+                onPress={() => router.push('/(marketing)/contact')}
+              >
+                <Text style={[styles.footerLink, activeLink === 'contact' && styles.footerLinkActive]}>
+                  Contact
+                </Text>
+              </Pressable>
+              <Pressable onPress={() => handleExternalLink('https://www.BeH2OCoparenting.com')}>
+                <Text style={styles.footerLink}>BeH2O</Text>
+              </Pressable>
+            </ScrollView>
+          ) : (
+            <View style={styles.footerNav}>
+              <Pressable onPress={() => router.push('/(marketing)')}>
+                <Text style={styles.footerLink}>Home</Text>
+              </Pressable>
+              <Pressable
+                style={[styles.footerLinkContainer, activeLink === 'our-story' && styles.footerLinkContainerActive]}
+                onPress={() => router.push('/(marketing)/our-story')}
+              >
+                <Text style={[styles.footerLink, activeLink === 'our-story' && styles.footerLinkActive]}>
+                  Our Story
+                </Text>
+              </Pressable>
+              <Pressable
+                style={[styles.footerLinkContainer, activeLink === 'why-it-works' && styles.footerLinkContainerActive]}
+                onPress={() => router.push('/(marketing)/why-it-works')}
+              >
+                <Text style={[styles.footerLink, activeLink === 'why-it-works' && styles.footerLinkActive]}>
+                  Why It Works
+                </Text>
+              </Pressable>
+              <Pressable
+                style={[styles.footerLinkContainer, activeLink === 'another-way' && styles.footerLinkContainerActive]}
+                onPress={() => router.push('/(marketing)/another-way')}
+              >
+                <Text style={[styles.footerLink, activeLink === 'another-way' && styles.footerLinkActive]}>
+                  Another Way
+                </Text>
+              </Pressable>
+              <Pressable
+                style={[styles.footerLinkContainer, activeLink === 'faq' && styles.footerLinkContainerActive]}
+                onPress={() => router.push('/(marketing)/faq')}
+              >
+                <Text style={[styles.footerLink, activeLink === 'faq' && styles.footerLinkActive]}>
+                  FAQ
+                </Text>
+              </Pressable>
+              <Pressable
+                style={[styles.footerLinkContainer, activeLink === 'contact' && styles.footerLinkContainerActive]}
+                onPress={() => router.push('/(marketing)/contact')}
+              >
+                <Text style={[styles.footerLink, activeLink === 'contact' && styles.footerLinkActive]}>
+                  Contact
+                </Text>
+              </Pressable>
+              <Pressable onPress={() => handleExternalLink('https://www.BeH2OCoparenting.com')}>
+                <Text style={styles.footerLink}>BeH2O</Text>
+              </Pressable>
+            </View>
+          )}
         </View>
 
         {/* Divider */}
@@ -157,6 +224,11 @@ const styles = StyleSheet.create({
     flexDirection: 'row',
     gap: ds.spacing[8],
     flexWrap: 'wrap',
+  },
+  footerNavScrollContent: {
+    flexDirection: 'row',
+    gap: ds.spacing[6],
+    paddingRight: ds.spacing[4],
   },
   footerLinkContainer: {
     paddingBottom: ds.spacing[1],

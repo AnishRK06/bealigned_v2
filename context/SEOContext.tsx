@@ -27,7 +27,13 @@ interface SEOData {
   confirmEmailTitle: string
   confirmEmailDescription: string
   confirmEmailKeywords: string
-  
+  whyItWorksTitle: string
+  whyItWorksDescription: string
+  whyItWorksKeywords: string
+  anotherWayTitle: string
+  anotherWayDescription: string
+  anotherWayKeywords: string
+
   // Open Graph / Social Media
   siteName: string
   siteUrl: string
@@ -85,7 +91,13 @@ const defaultSEOData: SEOData = {
   confirmEmailTitle: 'Confirm Your Email - BeAligned™',
   confirmEmailDescription: 'Please check your email and click the confirmation link to complete your BeAligned™ account setup and begin your child-centered co-parenting journey.',
   confirmEmailKeywords: 'email confirmation, BeAligned activation, account verification, co-parenting platform setup',
-  
+  whyItWorksTitle: 'Why It Works - BeAligned™ Research & Methodology',
+  whyItWorksDescription: 'Discover the neuroscience and behavioral research behind BeAligned™. Learn how clarity under stress, alignment over agreement, and child-centered reflection transform co-parenting conflict.',
+  whyItWorksKeywords: 'co-parenting research, neuroscience parenting, behavioral science, BeH2O methodology, child-centered approach, conflict resolution research, parenting stress science',
+  anotherWayTitle: 'Another Way - Divorce Resources & Support | BeAligned™',
+  anotherWayDescription: 'Explore divorce resources and support options including Divorce & Beyond® Podcast, Hello Divorce platform, and Storytailor for helping children through family transitions.',
+  anotherWayKeywords: 'divorce resources, divorce support, co-parenting help, divorce podcast, divorce platform, children and divorce, family transitions',
+
   siteName: 'BeAligned™',
   siteUrl: 'https://bealigned.app',
   ogImage: 'https://bealigned.app/og-image.png',
@@ -173,9 +185,19 @@ export function SEOProvider({ children }: { children: React.ReactNode }) {
         title: seoData.confirmEmailTitle,
         description: seoData.confirmEmailDescription,
         keywords: seoData.confirmEmailKeywords
+      },
+      'why-it-works': {
+        title: seoData.whyItWorksTitle,
+        description: seoData.whyItWorksDescription,
+        keywords: seoData.whyItWorksKeywords
+      },
+      'another-way': {
+        title: seoData.anotherWayTitle,
+        description: seoData.anotherWayDescription,
+        keywords: seoData.anotherWayKeywords
       }
     }
-    
+
     const pageData = pageMap[page] || pageMap['home']
     const canonical = page === 'home' ? seoData.canonicalBase : `${seoData.canonicalBase}/${page}`
     

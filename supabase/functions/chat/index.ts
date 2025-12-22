@@ -622,6 +622,28 @@ serve(async (req) => {
             { headers: { ...corsHeaders, 'Content-Type': 'application/json' } }
           )
         }
+
+        // Check if user is DECLINING Deep Think Mode
+        if (response.includes('reflect together') || response.includes('generate now')) {
+          console.log(`💧 User declined Deep Think Mode - continuing conversation`)
+
+          // Set flag in flow_state to prevent re-offering
+          const currentFlowState = sessionData.flow_state || {}
+          const updatedFlowState = {
+            ...currentFlowState,
+            deepThinkOffered: true,
+            deepThinkDeclined: true,
+            declinedAt: new Date().toISOString()
+          }
+
+          await supabaseClient
+            .from('reflection_sessions')
+            .update({ flow_state: updatedFlowState })
+            .eq('id', sessionId)
+
+          console.log(`✅ Deep Think decline recorded in flow_state`)
+          // Continue with normal conversation flow (don't return early)
+        }
       }
     }
 
@@ -632,12 +654,21 @@ serve(async (req) => {
     if (!firstMessage) {
       const { data: sessionData, error: sessionError } = await supabaseClient
         .from('reflection_sessions')
-        .select('current_step')
+        .select('current_step, flow_state')
         .eq('id', sessionId)
         .single()
 
       if (!sessionError && sessionData && sessionData.current_step >= 6) {
-        stuckPatternsDetected = detectStuckPatterns(conversationHistory, sessionData.current_step)
+        // Check if Deep Think was already offered and declined
+        const flowState = sessionData.flow_state || {}
+        const deepThinkDeclined = flowState.deepThinkDeclined === true
+
+        if (deepThinkDeclined) {
+          console.log(`✅ Deep Think already declined - skipping stuck pattern detection`)
+          stuckPatternsDetected = 0
+        } else {
+          stuckPatternsDetected = detectStuckPatterns(conversationHistory, sessionData.current_step)
+        }
       }
     }
 
@@ -649,11 +680,38 @@ serve(async (req) => {
     ]
 
     // Inject CRITICAL directive if 2+ stuck patterns detected
+    // Additional safety check: Don't inject if Deep Think was already offered
     if (stuckPatternsDetected >= 2) {
-      console.log(`🚨 INJECTING CRITICAL DIRECTIVE - ${stuckPatternsDetected} stuck patterns detected`)
-      messages.push({
-        role: 'system',
-        content: `CRITICAL OVERRIDE: User has shown ${stuckPatternsDetected} stuck patterns in Phase 6.
+      // Fetch session to verify Deep Think hasn't been offered
+      const { data: sessionCheck } = await supabaseClient
+        .from('reflection_sessions')
+        .select('flow_state')
+        .eq('id', sessionId)
+        .single()
+
+      const flowState = sessionCheck?.flow_state || {}
+      const deepThinkAlreadyOffered = flowState.deepThinkOffered === true
+
+      if (deepThinkAlreadyOffered) {
+        console.log(`⚠️ Stuck patterns detected but Deep Think already offered - respecting user's choice to continue`)
+      } else {
+        console.log(`🚨 INJECTING CRITICAL DIRECTIVE - ${stuckPatternsDetected} stuck patterns detected`)
+
+        // Mark that we're offering Deep Think
+        await supabaseClient
+          .from('reflection_sessions')
+          .update({
+            flow_state: {
+              ...flowState,
+              deepThinkOffered: true,
+              offeredAt: new Date().toISOString()
+            }
+          })
+          .eq('id', sessionId)
+
+        messages.push({
+          role: 'system',
+          content: `CRITICAL OVERRIDE: User has shown ${stuckPatternsDetected} stuck patterns in Phase 6.
 
 You MUST offer Deep Think Mode in your next response.
 
@@ -673,7 +731,8 @@ Use the exact Deep Think offer language from your DEEP_THINK section:
 
 Include this metadata in your JSON response:
 { "metadata": { "deepThinkOffer": true } }`
-      })
+        })
+      }
     }
 
     // Build request for Chat Completions API

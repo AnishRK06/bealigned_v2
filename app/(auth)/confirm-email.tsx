@@ -36,7 +36,7 @@ export default function ConfirmEmail() {
       type: 'signup',
       email: email,
       options: {
-        emailRedirectTo: `${window.location.origin}/(auth)/email-verified`,
+        emailRedirectTo: `${window.location.origin}/welcome`,
       }
     })
 

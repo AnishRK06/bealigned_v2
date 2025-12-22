@@ -29,6 +29,7 @@ import FAQManager from '../../components/admin/FAQManager'
 import DeepThinkQueue from '../../components/admin/DeepThinkQueue'
 import ReflectionReviewPanel from '../../components/admin/ReflectionReviewPanel'
 import SurveyManagementPanel from '../../components/admin/SurveyManagementPanel'
+import CoachingRequestsPanel from '../../components/admin/CoachingRequestsPanel'
 import WaveCircle from '../../components/WaveCircle'
 import PulsatingHighlight from '../../components/PulsatingHighlight'
 import RippleBackground from '../../components/RippleBackground'
@@ -51,6 +52,7 @@ export default function AdminPanel() {
     chatbotEnabled: true,
     reflectionLimit: 10,
     requireAlignmentCode: true,
+    anonymizeReflectionHistory: true,
   })
 
   const [chatConfig, setChatConfig] = useState({
@@ -111,7 +113,8 @@ export default function AdminPanel() {
 
   const adminSections = [
     { id: 'reflection-review', title: 'Reflection Review', icon: 'analytics-outline' },
-    { id: 'alignment-codes', title: 'Alignment Codes', icon: 'key-outline' },
+    { id: 'coaching-requests', title: 'Coaching Requests', icon: 'people-outline' },
+    { id: 'alignment-codes', title: 'Promo Codes', icon: 'key-outline' },
     { id: 'deep-think', title: 'Deep Think Queue', icon: 'bulb-outline' },
     { id: 'seo', title: 'SEO Management', icon: 'search-outline' },
     { id: 'content', title: 'Content Management', icon: 'document-text-outline' },
@@ -129,19 +132,32 @@ export default function AdminPanel() {
   // Load system settings
   const loadSystemSettings = async () => {
     try {
+      // Load all system settings
       const { data, error } = await supabase
         .from('system_settings')
         .select('*')
-        .eq('setting_key', 'require_alignment_code')
-        .single()
+        .in('setting_key', ['require_alignment_code', 'anonymize_reflection_history'])
 
       if (error) throw error
 
-      if (data && data.setting_value) {
-        setAppConfig(prev => ({
-          ...prev,
-          requireAlignmentCode: data.setting_value.enabled ?? true
-        }))
+      if (data) {
+        const updates: Record<string, any> = {}
+
+        data.forEach(setting => {
+          if (setting.setting_key === 'require_alignment_code' && setting.setting_value) {
+            updates.requireAlignmentCode = setting.setting_value.enabled ?? true
+          }
+          if (setting.setting_key === 'anonymize_reflection_history' && setting.setting_value) {
+            updates.anonymizeReflectionHistory = setting.setting_value.enabled ?? true
+          }
+        })
+
+        if (Object.keys(updates).length > 0) {
+          setAppConfig(prev => ({
+            ...prev,
+            ...updates
+          }))
+        }
       }
     } catch (error) {
       console.error('Error loading system settings:', error)
@@ -151,16 +167,32 @@ export default function AdminPanel() {
   // Save system settings
   const saveSystemSettings = async () => {
     try {
-      const { error } = await supabase
+      const userId = (await supabase.auth.getUser()).data.user?.id
+      const now = new Date().toISOString()
+
+      // Update require_alignment_code setting
+      const { error: error1 } = await supabase
         .from('system_settings')
         .update({
           setting_value: { enabled: appConfig.requireAlignmentCode },
-          updated_at: new Date().toISOString(),
-          updated_by: (await supabase.auth.getUser()).data.user?.id
+          updated_at: now,
+          updated_by: userId
         })
         .eq('setting_key', 'require_alignment_code')
 
-      if (error) throw error
+      if (error1) throw error1
+
+      // Update anonymize_reflection_history setting
+      const { error: error2 } = await supabase
+        .from('system_settings')
+        .update({
+          setting_value: { enabled: appConfig.anonymizeReflectionHistory },
+          updated_at: now,
+          updated_by: userId
+        })
+        .eq('setting_key', 'anonymize_reflection_history')
+
+      if (error2) throw error2
 
       Alert.alert('Success', 'System settings updated successfully')
     } catch (error) {
@@ -328,14 +360,14 @@ export default function AdminPanel() {
 
       if (error) {
         if (error.code === '23505') {
-          Alert.alert('Error', 'This alignment code already exists')
+          Alert.alert('Error', 'This promo code already exists')
         } else {
           Alert.alert('Error', error.message)
         }
         return
       }
 
-      Alert.alert('Success', 'Alignment code created successfully!')
+      Alert.alert('Success', 'Promo code created successfully!')
       setNewCode('')
       setNewDescription('')
       setNewMaxUses('')
@@ -343,7 +375,7 @@ export default function AdminPanel() {
       setShowCreateForm(false)
       loadAlignmentCodes()
     } catch (err) {
-      Alert.alert('Error', 'Failed to create alignment code')
+      Alert.alert('Error', 'Failed to create promo code')
     } finally {
       setCreating(false)
     }
@@ -352,7 +384,7 @@ export default function AdminPanel() {
   const deactivateAlignmentCode = async (codeId: string) => {
     Alert.alert(
       'Deactivate Code',
-      'Are you sure you want to deactivate this alignment code?',
+      'Are you sure you want to deactivate this promo code?',
       [
         { text: 'Cancel', style: 'cancel' },
         {
@@ -370,7 +402,7 @@ export default function AdminPanel() {
                 return
               }
 
-              Alert.alert('Success', 'Alignment code deactivated')
+              Alert.alert('Success', 'Promo code deactivated')
               loadAlignmentCodes()
             } catch (err) {
               Alert.alert('Error', 'Failed to deactivate code')
@@ -947,6 +979,34 @@ export default function AdminPanel() {
         />
       </View>
 
+      <View style={styles.configItem}>
+        <View style={styles.configInfo}>
+          <Text style={styles.configLabel}>Require Alignment Code for Signup</Text>
+          <Text style={styles.configDescription}>
+            Users must provide a valid alignment code to create an account
+          </Text>
+        </View>
+        <Switch
+          value={appConfig.requireAlignmentCode}
+          onValueChange={(value) => setAppConfig({...appConfig, requireAlignmentCode: value})}
+          trackColor={{ false: ds.colors.neutral[300], true: ds.colors.primary.main }}
+        />
+      </View>
+
+      <View style={styles.configItem}>
+        <View style={styles.configInfo}>
+          <Text style={styles.configLabel}>Anonymize Reflection History</Text>
+          <Text style={styles.configDescription}>
+            Hide user names and emails in reflection history (default for privacy during demos)
+          </Text>
+        </View>
+        <Switch
+          value={appConfig.anonymizeReflectionHistory}
+          onValueChange={(value) => setAppConfig({...appConfig, anonymizeReflectionHistory: value})}
+          trackColor={{ false: ds.colors.neutral[300], true: ds.colors.primary.main }}
+        />
+      </View>
+
       <View style={styles.formGroup}>
         <Text style={styles.label}>Free Tier Reflection Limit</Text>
         <TextInput
@@ -977,9 +1037,9 @@ export default function AdminPanel() {
 
   const renderAnalyticsSection = () => (
     <View style={styles.sectionContent}>
-      <Text style={styles.sectionTitle}>Alignment Code Analytics</Text>
+      <Text style={styles.sectionTitle}>Promo Code Analytics</Text>
       <Text style={styles.subsectionDescription}>
-        Track performance, usage patterns, and effectiveness of your alignment codes
+        Track performance, usage patterns, and effectiveness of your promo codes
       </Text>
 
       {/* Analytics Tabs */}
@@ -1183,7 +1243,7 @@ export default function AdminPanel() {
     <View style={styles.sectionContent}>
       <Text style={styles.sectionTitle}>User Management</Text>
       <Text style={styles.subsectionDescription}>
-        Manage user accounts, view alignment codes, and update user roles
+        Manage user accounts, view promo codes, and update user roles
       </Text>
 
       {loadingUsers ? (
@@ -1230,7 +1290,7 @@ export default function AdminPanel() {
                 style={styles.searchInput}
                 value={userSearchQuery}
                 onChangeText={handleSearch}
-                placeholder="Search by name, email, or alignment code..."
+                placeholder="Search by name, email, or promo code..."
                 placeholderTextColor={ds.colors.text.secondary}
               />
             </View>
@@ -1358,7 +1418,7 @@ export default function AdminPanel() {
                           </Text>
                         </View>
                         <View style={styles.userDetailItem}>
-                          <Text style={styles.userDetailLabel}>Alignment Code</Text>
+                          <Text style={styles.userDetailLabel}>Promo Code</Text>
                           <Text style={styles.userDetailValue}>{user.alignment_code_used || 'None'}</Text>
                         </View>
                         <View style={styles.userDetailItem}>
@@ -1429,10 +1489,10 @@ export default function AdminPanel() {
                         </>
                       )}
 
-                      {/* Alignment Code History */}
-                      <Text style={styles.subsectionTitle}>Alignment Code History</Text>
+                      {/* Promo Code History */}
+                      <Text style={styles.subsectionTitle}>Promo Code History</Text>
                       {userAlignmentCodes.length === 0 ? (
-                        <Text style={styles.comingSoonDescription}>No alignment codes used</Text>
+                        <Text style={styles.comingSoonDescription}>No promo codes used</Text>
                       ) : (
                         <View style={styles.codesContainer}>
                           {userAlignmentCodes.map((userCode: any) => (
@@ -2140,11 +2200,14 @@ export default function AdminPanel() {
 
   const renderReflectionReviewSection = () => <ReflectionReviewPanel />
 
+  const renderCoachingRequestsSection = () => <CoachingRequestsPanel />
+
   const renderSurveyManagementSection = () => <SurveyManagementPanel />
 
   const renderActiveSection = () => {
     switch (activeSection) {
       case 'reflection-review': return renderReflectionReviewSection()
+      case 'coaching-requests': return renderCoachingRequestsSection()
       case 'alignment-codes': return renderAlignmentCodesSection()
       case 'deep-think': return renderDeepThinkSection()
       case 'seo': return renderSeoSection()

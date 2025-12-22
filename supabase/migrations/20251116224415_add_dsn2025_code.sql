@@ -18,6 +18,7 @@ INSERT INTO public.alignment_codes (
 ) ON CONFLICT (code) DO NOTHING;
 
 -- Create DSN2025 survey campaign
+-- NOTE: Only creates campaign if the survey template exists
 INSERT INTO public.survey_campaigns (
     survey_template_id, name, description,
     target_segments, cadence_rules, trigger_locations,
@@ -35,4 +36,8 @@ SELECT
 WHERE NOT EXISTS (
     SELECT 1 FROM public.survey_campaigns
     WHERE name = 'DSN2025 Program Feedback Campaign'
+)
+AND EXISTS (
+    SELECT 1 FROM public.survey_templates
+    WHERE id = 'd1a63386-a35d-47e7-ab3c-8441c548b15b'
 );

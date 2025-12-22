@@ -4,6 +4,7 @@ import { Ionicons } from '@expo/vector-icons'
 import { supabase } from '../../lib/supabase'
 import ds from '../../styles/design-system'
 import ReflectionDetailModal from './ReflectionDetailModal'
+import { anonymizeReflections } from '../../lib/anonymization'
 
 interface ReflectionListItem {
   id: string
@@ -54,6 +55,7 @@ export default function ReflectionReviewPanel() {
   const [searchQuery, setSearchQuery] = useState('')
   const [excludeAdmins, setExcludeAdmins] = useState(true) // Exclude admins by default
   const [excludeTestUsers, setExcludeTestUsers] = useState(true) // Exclude test users by default
+  const [anonymizeUsers, setAnonymizeUsers] = useState(true) // Anonymize by default (loaded from system setting)
 
   // Pagination
   const [perPage, setPerPage] = useState(25)
@@ -67,6 +69,29 @@ export default function ReflectionReviewPanel() {
   useEffect(() => {
     applyFilters()
   }, [reflections, searchQuery, statusFilter])
+
+  // Load anonymization setting from system settings
+  useEffect(() => {
+    const loadAnonymizationSetting = async () => {
+      try {
+        const { data, error } = await supabase
+          .from('system_settings')
+          .select('setting_value')
+          .eq('setting_key', 'anonymize_reflection_history')
+          .single()
+
+        if (!error && data?.setting_value) {
+          setAnonymizeUsers(data.setting_value.enabled ?? true)
+        }
+      } catch (error) {
+        console.error('Error loading anonymization setting:', error)
+        // Default to true (anonymized) on error for privacy
+        setAnonymizeUsers(true)
+      }
+    }
+
+    loadAnonymizationSetting()
+  }, [])
 
   const getPhaseNumber = (metadata: any): number | null => {
     // First, check if next_phase is available (most reliable - already numeric)
@@ -722,6 +747,7 @@ export default function ReflectionReviewPanel() {
                 <Text style={styles.checkboxLabel}>Exclude test reflections</Text>
               </View>
             </Pressable>
+
           </View>
 
           {/* Reflections List */}
@@ -792,7 +818,7 @@ export default function ReflectionReviewPanel() {
                 <Text style={styles.emptyText}>No reflections found</Text>
               </View>
             ) : (
-              filteredReflections.map(reflection => (
+              anonymizeReflections(filteredReflections, anonymizeUsers).map(reflection => (
                 <Pressable
                   key={reflection.id}
                   style={styles.reflectionItem}
@@ -827,6 +853,7 @@ export default function ReflectionReviewPanel() {
       <ReflectionDetailModal
         visible={showDetailModal}
         reflectionId={selectedReflectionId}
+        anonymized={anonymizeUsers}
         onClose={() => {
           setShowDetailModal(false)
           setSelectedReflectionId(null)

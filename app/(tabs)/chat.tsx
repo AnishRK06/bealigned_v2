@@ -23,7 +23,6 @@ import { PhaseResetDropdown } from '../../components/PhaseResetDropdown'
 import ds from '../../styles/design-system'
 import debug from '../../lib/debugLogger'
 import { exportChatPDF } from '../../lib/exportChatPDF'
-import { getRandomPreambleGreeting } from '../../lib/welcomePrompts'
 import { copyReflectionToClipboard } from '../../lib/copyReflection'
 import { BeAlignedSurveyModal } from '../../components/Survey'
 import { checkSurveyEligibility, buildReflectionDisplayContext, buildDeepThinkDisplayContext } from '../../utils/survey/checkSurveyEligibility'
@@ -53,7 +52,6 @@ export default function Chat() {
   const [isTyping, setIsTyping] = useState(false)
   const [showMobileHistory, setShowMobileHistory] = useState(false)
   const [showAdminFeedback, setShowAdminFeedback] = useState(false)
-  const [preambleGreeting, setPreambleGreeting] = useState<string | null>(null)
   const [adminFeedbackText, setAdminFeedbackText] = useState('')
   const [showAdminInput, setShowAdminInput] = useState(false)
   const [isSubmittingAdminFeedback, setIsSubmittingAdminFeedback] = useState(false)
@@ -74,6 +72,7 @@ export default function Chat() {
   const [completionDetectedAt, setCompletionDetectedAt] = useState<number | null>(null)
   const scrollViewRef = useRef<ScrollView>(null)
   const progressScrollViewRef = useRef<ScrollView>(null)
+  const surveyCompletionInProgressRef = useRef(false)
 
   // Load enhanced phase prompts from database with fallback to hardcoded values
   const { phases, loading: phasesLoading, error: phasesError, enhancedPhases } = usePhasePromptsEnhanced()
@@ -200,6 +199,13 @@ export default function Chat() {
 
   // Handle survey completion (after thank you message)
   const handleSurveyComplete = async () => {
+    // Guard against double execution
+    if (surveyCompletionInProgressRef.current) {
+      console.log('[Survey] Completion already in progress, skipping duplicate call')
+      return
+    }
+
+    surveyCompletionInProgressRef.current = true
     console.log('[Survey] Survey completed, closing modal')
 
     // Add thank you message to chat
@@ -213,14 +219,14 @@ export default function Chat() {
       }
     }
 
-    // Update UI immediately
-    updateMessages(prev => [...prev, thankYouMessage])
-
-    // Persist to database
+    // Persist to database first, then update UI
     if (session?.id) {
       try {
         await saveMessage(session.id, thankYouMessage)
         console.log('[Survey] Thank you message stored to database')
+
+        // Update UI after successful database save
+        updateMessages(prev => [...prev, thankYouMessage])
       } catch (error) {
         console.error('[Survey] Failed to store thank you message:', error)
       }
@@ -231,6 +237,11 @@ export default function Chat() {
     setSurveyCampaign(null)
     setSurveyDisplayContext(null)
     setCompletionDetectedAt(null)
+
+    // Reset guard after a brief delay to allow state updates to complete
+    setTimeout(() => {
+      surveyCompletionInProgressRef.current = false
+    }, 1000)
   }
 
   // Removed DEBUG logging
@@ -275,15 +286,6 @@ export default function Chat() {
       }, 300) // Delay to ensure the step has been rendered
     }
   }, [session.currentStep])
-
-  // Generate preamble greeting for v6 sessions
-  useEffect(() => {
-    if (session && session.chatVersion === 6) {
-      setPreambleGreeting(getRandomPreambleGreeting())
-    } else {
-      setPreambleGreeting(null)
-    }
-  }, [session])
 
   // Refresh session list when active session updates (phase advancement or completion)
   useEffect(() => {
@@ -612,7 +614,6 @@ export default function Chat() {
     try {
       const result = await copyReflectionToClipboard(
         messages,
-        session.chatVersion || 2,
         session.id,
         session.created_at
       )

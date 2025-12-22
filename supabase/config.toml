@@ -348,3 +348,13 @@ entrypoint = "./functions/reset-phase/index.ts"
 # Specifies static files to be bundled with the function. Supports glob patterns.
 # For example, if you want to serve static HTML pages in your function:
 # static_files = [ "./functions/reset-phase/*.html" ]
+
+[functions.process-recurring-notifications]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/process-recurring-notifications/index.ts"
+
+[functions.process-notification-queue]
+enabled = true
+verify_jwt = false
+entrypoint = "./functions/process-notification-queue/index.ts"

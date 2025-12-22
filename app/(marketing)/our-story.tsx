@@ -41,7 +41,6 @@ export default function OurStory() {
 
           {/* Where it started */}
           <View style={[styles.section, styles.boxWhite]}>
-            <View style={styles.leftBorderBand} />
             <View style={styles.coloredBalls}>
               <Svg width="60" height="20" viewBox="0 0 60 20">
                 <Circle cx="10" cy="10" r="7" fill="#5EC3EA" />
@@ -76,9 +75,45 @@ export default function OurStory() {
             </Text>
           </View>
 
+          {/* What Guides This Work */}
+          <View style={[styles.section, styles.boxWhite]}>
+            <View style={styles.coloredBalls}>
+              <Svg width="60" height="20" viewBox="0 0 60 20">
+                <Circle cx="10" cy="10" r="7" fill="#5EC3EA" />
+                <Circle cx="28" cy="10" r="5.6" fill="#F5A893" />
+                <Circle cx="44" cy="10" r="4.5" fill="#5EC3EA" />
+              </Svg>
+            </View>
+            <Text style={styles.sectionTitle}>What Guides This Work</Text>
+            <Text style={styles.text}>
+              We use a small set of values to make decisions — what we build, what we don't, and how we show up.
+            </Text>
+            <Text style={styles.valueTitle}>Intentionality</Text>
+            <Text style={styles.text}>
+              We don't rush. We choose what belongs and leave the rest out.
+            </Text>
+            <Text style={styles.valueTitle}>Authenticity</Text>
+            <Text style={styles.text}>
+              We don't perform or script behavior. We work with what's real.
+            </Text>
+            <Text style={styles.valueTitle}>Agility</Text>
+            <Text style={styles.text}>
+              We listen, learn, and adjust — without losing direction.
+            </Text>
+            <Text style={styles.valueTitle}>Agency</Text>
+            <Text style={styles.text}>
+              The choice stays with the parent. Always.
+            </Text>
+            <Text style={[styles.text, { marginTop: ds.spacing[4] }]}>
+              That's it.
+            </Text>
+            <Text style={styles.text}>
+              Those values keep the work focused and the child at the center.
+            </Text>
+          </View>
+
           {/* Safeguarding childhoods */}
           <View style={[styles.section, styles.boxWhite]}>
-            <View style={styles.leftBorderBand} />
             <View style={styles.coloredBalls}>
               <Svg width="60" height="20" viewBox="0 0 60 20">
                 <Circle cx="10" cy="10" r="7" fill="#F5A893" />
@@ -113,9 +148,9 @@ export default function OurStory() {
           <View style={styles.ctaContainer}>
             <Pressable
               style={styles.ctaButton}
-              onPress={() => router.push('/(auth)/signup')}
+              onPress={() => router.push('/')}
             >
-              <Text style={styles.ctaButtonText}>Get Started</Text>
+              <Text style={styles.ctaButtonText}>← Return to Home</Text>
             </Pressable>
           </View>
 
@@ -272,8 +307,10 @@ const styles = StyleSheet.create({
   },
   boxWhite: {
     backgroundColor: '#FFFFFF',
-    borderRadius: ds.borderRadius.xl,
-    padding: ds.spacing[8],
+    borderRadius: ds.borderRadius['3xl'],
+    padding: ds.spacing[6],
+    borderLeftWidth: 4,
+    borderLeftColor: '#5EC3EA',
     shadowColor: '#000',
     shadowOffset: { width: 0, height: 2 },
     shadowOpacity: 0.08,
@@ -282,18 +319,8 @@ const styles = StyleSheet.create({
   },
   boxBlue: {
     backgroundColor: 'rgba(94, 195, 234, 0.08)',
-    borderRadius: ds.borderRadius.xl,
-    padding: ds.spacing[8],
-  },
-  leftBorderBand: {
-    position: 'absolute',
-    left: 0,
-    top: 0,
-    bottom: 0,
-    width: 4,
-    backgroundColor: '#5EC3EA',
-    borderTopLeftRadius: ds.borderRadius.xl,
-    borderBottomLeftRadius: ds.borderRadius.xl,
+    borderRadius: ds.borderRadius['3xl'],
+    padding: ds.spacing[6],
   },
   coloredBalls: {
     marginBottom: ds.spacing[4],
@@ -317,23 +344,32 @@ const styles = StyleSheet.create({
     fontSize: ds.typography.fontSize.base.size + 1,
     color: ds.colors.text.secondary,
     lineHeight: ds.typography.fontSize.lg.lineHeight + 2,
-    marginBottom: ds.spacing[4],
+    marginBottom: ds.spacing[2],
     fontFamily: ds.typography.fontFamily.base,
   },
+  valueTitle: {
+    fontSize: ds.typography.fontSize.lg.size,
+    fontWeight: ds.typography.fontWeight.bold,
+    color: ds.colors.text.primary,
+    marginTop: ds.spacing[3],
+    marginBottom: ds.spacing[1],
+    fontFamily: ds.typography.fontFamily.heading,
+  },
   ctaContainer: {
-    alignItems: 'center',
+    alignItems: 'flex-start',
     marginTop: ds.spacing[8],
+    marginBottom: ds.spacing[8],
   },
   ctaButton: {
     backgroundColor: '#F5A893',
-    paddingHorizontal: 48,
-    paddingVertical: 14,
+    paddingHorizontal: ds.spacing[6],
+    paddingVertical: ds.spacing[3],
     borderRadius: ds.borderRadius.md,
     ...ds.shadows.base,
   },
   ctaButtonText: {
     color: '#FFFFFF',
-    fontSize: ds.typography.fontSize.lg.size,
+    fontSize: ds.typography.fontSize.base.size,
     fontWeight: ds.typography.fontWeight.semibold,
     fontFamily: ds.typography.fontFamily.base,
   },

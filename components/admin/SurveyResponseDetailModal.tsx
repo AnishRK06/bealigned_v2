@@ -174,7 +174,7 @@ export function SurveyResponseDetailModal({
                 </View>
                 {response.user_alignment_code && (
                   <View style={styles.infoRow}>
-                    <Text style={styles.infoLabel}>Alignment Code:</Text>
+                    <Text style={styles.infoLabel}>Promo Code:</Text>
                     <Text style={styles.infoValue}>{response.user_alignment_code}</Text>
                   </View>
                 )}

@@ -8,6 +8,7 @@
 -- ================================================================
 -- 1. UPDATE SURVEY TEMPLATE - Rebrand for Multi-Code Use
 -- ================================================================
+-- NOTE: This only runs if the template exists (production data, not in fresh local DBs)
 
 UPDATE public.survey_templates
 SET
@@ -15,7 +16,8 @@ SET
     title = 'BeAligned Quick Feedback Survey',
     description = 'Help us refine your BeAligned experience by sharing your thoughts after reflections. Takes less than 3 minutes.',
     updated_at = NOW()
-WHERE id = 'd1a63386-a35d-47e7-ab3c-8441c548b15b';
+WHERE id = 'd1a63386-a35d-47e7-ab3c-8441c548b15b'
+  AND EXISTS (SELECT 1 FROM public.survey_templates WHERE id = 'd1a63386-a35d-47e7-ab3c-8441c548b15b');
 
 COMMENT ON COLUMN public.survey_templates.name IS
 'Internal identifier for the survey template';
@@ -106,6 +108,7 @@ ON CONFLICT (code) DO NOTHING;
 -- ================================================================
 -- 4. CREATE AFCC25 SURVEY CAMPAIGN (if not exists)
 -- ================================================================
+-- NOTE: Only creates campaign if the survey template exists
 
 INSERT INTO public.survey_campaigns (
     survey_template_id,
@@ -137,11 +140,16 @@ SELECT
 WHERE NOT EXISTS (
     SELECT 1 FROM public.survey_campaigns
     WHERE name = 'AFCC25 Conference Feedback Campaign'
+)
+AND EXISTS (
+    SELECT 1 FROM public.survey_templates
+    WHERE id = 'd1a63386-a35d-47e7-ab3c-8441c548b15b'
 );
 
 -- ================================================================
 -- 5. CREATE FRESHSTARTS SURVEY CAMPAIGN
 -- ================================================================
+-- NOTE: Only creates campaign if the survey template exists
 
 INSERT INTO public.survey_campaigns (
     survey_template_id,
@@ -173,6 +181,10 @@ SELECT
 WHERE NOT EXISTS (
     SELECT 1 FROM public.survey_campaigns
     WHERE name = 'FRESHSTARTS Program Feedback Campaign'
+)
+AND EXISTS (
+    SELECT 1 FROM public.survey_templates
+    WHERE id = 'd1a63386-a35d-47e7-ab3c-8441c548b15b'
 );
 
 -- ================================================================

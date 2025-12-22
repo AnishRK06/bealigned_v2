@@ -21,14 +21,53 @@ interface JoinWaitlistModalProps {
   waitlistType?: 'families' | 'partners'
 }
 
+// Families form data
+interface FamiliesFormData {
+  name: string
+  email: string
+  cityState: string
+  hearAbout: string
+  earlyAccess: boolean
+}
+
+// Partners form data
+interface PartnersFormData {
+  organizationName: string
+  primaryContactName: string
+  email: string
+  titleRole: string
+  organizationType: string[]
+  cityState: string
+  familiesServed: string
+  primaryChallenge: string
+  engagementLevel: string[]
+  hearAbout: string
+}
+
 export default function JoinWaitlistModal({ visible, onClose, waitlistType }: JoinWaitlistModalProps) {
-  const [formData, setFormData] = useState({
+  // Families form state
+  const [familiesFormData, setFamiliesFormData] = useState<FamiliesFormData>({
     name: '',
     email: '',
     cityState: '',
     hearAbout: '',
     earlyAccess: false,
   })
+
+  // Partners form state
+  const [partnersFormData, setPartnersFormData] = useState<PartnersFormData>({
+    organizationName: '',
+    primaryContactName: '',
+    email: '',
+    titleRole: '',
+    organizationType: [],
+    cityState: '',
+    familiesServed: '',
+    primaryChallenge: '',
+    engagementLevel: [],
+    hearAbout: '',
+  })
+
   const [loading, setLoading] = useState(false)
   const [submitted, setSubmitted] = useState(false)
 
@@ -43,38 +82,102 @@ export default function JoinWaitlistModal({ visible, onClose, waitlistType }: Jo
     'Other',
   ]
 
+  const organizationTypeOptions = [
+    'School / District',
+    'Childcare / Early Learning Center',
+    'Court / Mediation Program',
+    'Family Service Agency',
+    'Other',
+  ]
+
+  const engagementLevelOptions = [
+    'Pilot partner',
+    'Demo / Presentation',
+    'License discussion',
+    'Research collaboration',
+  ]
+
+  const toggleOrganizationType = (option: string) => {
+    setPartnersFormData(prev => ({
+      ...prev,
+      organizationType: prev.organizationType.includes(option)
+        ? prev.organizationType.filter(item => item !== option)
+        : [...prev.organizationType, option]
+    }))
+  }
+
+  const toggleEngagementLevel = (option: string) => {
+    setPartnersFormData(prev => ({
+      ...prev,
+      engagementLevel: prev.engagementLevel.includes(option)
+        ? prev.engagementLevel.filter(item => item !== option)
+        : [...prev.engagementLevel, option]
+    }))
+  }
+
   const handleSubmit = async () => {
-    // Validation
-    if (!formData.name.trim()) {
-      Alert.alert('Missing Information', 'Please enter your name')
-      return
-    }
-    if (!formData.email.trim()) {
-      Alert.alert('Missing Information', 'Please enter your email')
-      return
-    }
-    if (!formData.email.includes('@')) {
-      Alert.alert('Invalid Email', 'Please enter a valid email address')
-      return
+    // Validation based on waitlist type
+    if (waitlistType === 'partners') {
+      if (!partnersFormData.organizationName.trim()) {
+        Alert.alert('Missing Information', 'Please enter your organization name')
+        return
+      }
+      if (!partnersFormData.primaryContactName.trim()) {
+        Alert.alert('Missing Information', 'Please enter the primary contact name')
+        return
+      }
+      if (!partnersFormData.email.trim()) {
+        Alert.alert('Missing Information', 'Please enter your email')
+        return
+      }
+      if (!partnersFormData.email.includes('@')) {
+        Alert.alert('Invalid Email', 'Please enter a valid email address')
+        return
+      }
+    } else {
+      if (!familiesFormData.name.trim()) {
+        Alert.alert('Missing Information', 'Please enter your name')
+        return
+      }
+      if (!familiesFormData.email.trim()) {
+        Alert.alert('Missing Information', 'Please enter your email')
+        return
+      }
+      if (!familiesFormData.email.includes('@')) {
+        Alert.alert('Invalid Email', 'Please enter a valid email address')
+        return
+      }
     }
 
     setLoading(true)
 
     try {
-      const waitlistTypeLabel = waitlistType === 'families' ? 'BeAligned™ Families' : 'BeAligned™ Partners'
-
       // Get Supabase configuration from environment
       const supabaseUrl = process.env.EXPO_PUBLIC_SUPABASE_URL!
       const supabaseAnonKey = process.env.EXPO_PUBLIC_SUPABASE_PUBLISHABLE_KEY!
 
-      const submitData = {
-        name: formData.name,
-        email: formData.email,
-        cityState: formData.cityState,
-        hearAbout: formData.hearAbout,
-        earlyAccess: formData.earlyAccess,
-        waitlistType: waitlistType,
-      }
+      const submitData = waitlistType === 'partners'
+        ? {
+            organizationName: partnersFormData.organizationName,
+            primaryContactName: partnersFormData.primaryContactName,
+            email: partnersFormData.email,
+            titleRole: partnersFormData.titleRole,
+            organizationType: partnersFormData.organizationType,
+            cityState: partnersFormData.cityState,
+            familiesServed: partnersFormData.familiesServed,
+            primaryChallenge: partnersFormData.primaryChallenge,
+            engagementLevel: partnersFormData.engagementLevel,
+            hearAbout: partnersFormData.hearAbout,
+            waitlistType: waitlistType,
+          }
+        : {
+            name: familiesFormData.name,
+            email: familiesFormData.email,
+            cityState: familiesFormData.cityState,
+            hearAbout: familiesFormData.hearAbout,
+            earlyAccess: familiesFormData.earlyAccess,
+            waitlistType: waitlistType,
+          }
 
       console.log('Submitting waitlist data:', submitData)
 
@@ -118,12 +221,24 @@ export default function JoinWaitlistModal({ visible, onClose, waitlistType }: Jo
   }
 
   const handleClose = () => {
-    setFormData({
+    setFamiliesFormData({
       name: '',
       email: '',
       cityState: '',
       hearAbout: '',
       earlyAccess: false,
+    })
+    setPartnersFormData({
+      organizationName: '',
+      primaryContactName: '',
+      email: '',
+      titleRole: '',
+      organizationType: [],
+      cityState: '',
+      familiesServed: '',
+      primaryChallenge: '',
+      engagementLevel: [],
+      hearAbout: '',
     })
     setSubmitted(false)
     setLoading(false)
@@ -142,8 +257,14 @@ export default function JoinWaitlistModal({ visible, onClose, waitlistType }: Jo
           {/* Header */}
           <View style={styles.header}>
             <View>
-              <Text style={styles.title}>Join the Waitlist</Text>
-              <Text style={styles.subtitle}>Be the first to know when BeAligned™ launches</Text>
+              <Text style={styles.title}>
+                {waitlistType === 'partners' ? 'BeAligned™ Partners Waitlist' : 'Join the Waitlist'}
+              </Text>
+              <Text style={styles.subtitle}>
+                {waitlistType === 'partners'
+                  ? 'Join us in bringing alignment to your community'
+                  : 'Be the first to know when BeAligned™ launches'}
+              </Text>
             </View>
             <Pressable onPress={handleClose} style={styles.closeButton}>
               <Ionicons name="close" size={24} color={ds.colors.text.secondary} />
@@ -164,114 +285,303 @@ export default function JoinWaitlistModal({ visible, onClose, waitlistType }: Jo
                 </Text>
                 <Text style={styles.successNote}>This window will close automatically...</Text>
               </View>
+            ) : waitlistType === 'partners' ? (
+              /* Partners Form */
+              <>
+                {/* Organization Name */}
+                <View style={styles.fieldContainer}>
+                  <Text style={styles.label}>Organization Name</Text>
+                  <TextInput
+                    style={styles.input}
+                    placeholder="Your organization's name"
+                    placeholderTextColor={ds.colors.text.tertiary}
+                    value={partnersFormData.organizationName}
+                    onChangeText={(text) => setPartnersFormData({ ...partnersFormData, organizationName: text })}
+                    editable={!loading}
+                  />
+                </View>
+
+                {/* Primary Contact Name */}
+                <View style={styles.fieldContainer}>
+                  <Text style={styles.label}>Primary Contact Name</Text>
+                  <TextInput
+                    style={styles.input}
+                    placeholder="Your name"
+                    placeholderTextColor={ds.colors.text.tertiary}
+                    value={partnersFormData.primaryContactName}
+                    onChangeText={(text) => setPartnersFormData({ ...partnersFormData, primaryContactName: text })}
+                    editable={!loading}
+                  />
+                </View>
+
+                {/* Email */}
+                <View style={styles.fieldContainer}>
+                  <Text style={styles.label}>Email</Text>
+                  <TextInput
+                    style={styles.input}
+                    placeholder="your.email@organization.com"
+                    placeholderTextColor={ds.colors.text.tertiary}
+                    value={partnersFormData.email}
+                    onChangeText={(text) => setPartnersFormData({ ...partnersFormData, email: text })}
+                    keyboardType="email-address"
+                    autoCapitalize="none"
+                    editable={!loading}
+                  />
+                </View>
+
+                {/* Title / Role */}
+                <View style={styles.fieldContainer}>
+                  <Text style={styles.label}>Title / Role</Text>
+                  <TextInput
+                    style={styles.input}
+                    placeholder="e.g., Director, Coordinator, Administrator"
+                    placeholderTextColor={ds.colors.text.tertiary}
+                    value={partnersFormData.titleRole}
+                    onChangeText={(text) => setPartnersFormData({ ...partnersFormData, titleRole: text })}
+                    editable={!loading}
+                  />
+                </View>
+
+                {/* Organization Type */}
+                <View style={styles.checkboxGroupContainer}>
+                  <Text style={styles.label}>Organization Type</Text>
+                  {organizationTypeOptions.map((option) => (
+                    <Pressable
+                      key={option}
+                      style={styles.checkboxRow}
+                      onPress={() => toggleOrganizationType(option)}
+                      disabled={loading}
+                    >
+                      <View style={[styles.checkbox, partnersFormData.organizationType.includes(option) && styles.checkboxChecked]}>
+                        {partnersFormData.organizationType.includes(option) && (
+                          <Ionicons name="checkmark" size={16} color="#FFFFFF" />
+                        )}
+                      </View>
+                      <Text style={styles.checkboxLabel}>{option}</Text>
+                    </Pressable>
+                  ))}
+                </View>
+
+                {/* City / State */}
+                <View style={styles.fieldContainer}>
+                  <Text style={styles.label}>City / State</Text>
+                  <TextInput
+                    style={styles.input}
+                    placeholder="e.g., Austin, TX"
+                    placeholderTextColor={ds.colors.text.tertiary}
+                    value={partnersFormData.cityState}
+                    onChangeText={(text) => setPartnersFormData({ ...partnersFormData, cityState: text })}
+                    editable={!loading}
+                  />
+                </View>
+
+                {/* Estimated number of families served annually */}
+                <View style={styles.fieldContainer}>
+                  <Text style={styles.label}>Estimated number of families served annually</Text>
+                  <TextInput
+                    style={styles.input}
+                    placeholder="e.g., 500"
+                    placeholderTextColor={ds.colors.text.tertiary}
+                    value={partnersFormData.familiesServed}
+                    onChangeText={(text) => setPartnersFormData({ ...partnersFormData, familiesServed: text })}
+                    keyboardType="numeric"
+                    editable={!loading}
+                  />
+                </View>
+
+                {/* Primary challenge */}
+                <View style={styles.fieldContainer}>
+                  <Text style={styles.label}>Primary challenge you'd like BeAligned™ to address</Text>
+                  <TextInput
+                    style={[styles.input, styles.textArea]}
+                    placeholder="Please describe the primary challenge or goal you have in mind..."
+                    placeholderTextColor={ds.colors.text.tertiary}
+                    value={partnersFormData.primaryChallenge}
+                    onChangeText={(text) => setPartnersFormData({ ...partnersFormData, primaryChallenge: text })}
+                    multiline
+                    numberOfLines={4}
+                    textAlignVertical="top"
+                    editable={!loading}
+                  />
+                  <Text style={styles.helperText}>
+                    Share what you hope BeAligned™ can help your organization achieve
+                  </Text>
+                </View>
+
+                {/* Preferred level of engagement */}
+                <View style={styles.checkboxGroupContainer}>
+                  <Text style={styles.label}>Preferred level of engagement</Text>
+                  {engagementLevelOptions.map((option) => (
+                    <Pressable
+                      key={option}
+                      style={styles.checkboxRow}
+                      onPress={() => toggleEngagementLevel(option)}
+                      disabled={loading}
+                    >
+                      <View style={[styles.checkbox, partnersFormData.engagementLevel.includes(option) && styles.checkboxChecked]}>
+                        {partnersFormData.engagementLevel.includes(option) && (
+                          <Ionicons name="checkmark" size={16} color="#FFFFFF" />
+                        )}
+                      </View>
+                      <Text style={styles.checkboxLabel}>{option}</Text>
+                    </Pressable>
+                  ))}
+                </View>
+
+                {/* How did you hear about us */}
+                <View style={styles.fieldContainer}>
+                  <Text style={styles.label}>How did you hear about BeAligned™?</Text>
+                  <View style={styles.pickerContainer}>
+                    <Picker
+                      selectedValue={partnersFormData.hearAbout}
+                      onValueChange={(value) => setPartnersFormData({ ...partnersFormData, hearAbout: value })}
+                      style={styles.picker}
+                      enabled={!loading}
+                    >
+                      <Picker.Item label="Select an option" value="" />
+                      {hearAboutOptions.map((option) => (
+                        <Picker.Item key={option} label={option} value={option} />
+                      ))}
+                    </Picker>
+                  </View>
+                </View>
+
+                {/* Buttons */}
+                <View style={styles.buttonContainer}>
+                  <Pressable
+                    style={[styles.button, styles.cancelButton]}
+                    onPress={handleClose}
+                    disabled={loading}
+                  >
+                    <Text style={styles.cancelButtonText}>Cancel</Text>
+                  </Pressable>
+                  <Pressable
+                    style={[styles.button, styles.submitButton, loading && styles.submitButtonDisabled]}
+                    onPress={handleSubmit}
+                    disabled={loading}
+                  >
+                    {loading ? (
+                      <ActivityIndicator color="#FFFFFF" />
+                    ) : (
+                      <Text style={styles.submitButtonText}>Join the Waitlist</Text>
+                    )}
+                  </Pressable>
+                </View>
+
+                {/* Privacy Note */}
+                <Text style={styles.privacyNote}>
+                  We respect your privacy and will never share your information.
+                </Text>
+              </>
             ) : (
+              /* Families Form */
               <>
                 {/* Name Field */}
                 <View style={styles.fieldContainer}>
-              <Text style={styles.label}>Name</Text>
-              <TextInput
-                style={styles.input}
-                placeholder="Your name"
-                placeholderTextColor={ds.colors.text.tertiary}
-                value={formData.name}
-                onChangeText={(text) => setFormData({ ...formData, name: text })}
-                editable={!loading}
-              />
-            </View>
-
-            {/* Email Field */}
-            <View style={styles.fieldContainer}>
-              <Text style={styles.label}>Email</Text>
-              <TextInput
-                style={styles.input}
-                placeholder="your.email@example.com"
-                placeholderTextColor={ds.colors.text.tertiary}
-                value={formData.email}
-                onChangeText={(text) => setFormData({ ...formData, email: text })}
-                keyboardType="email-address"
-                autoCapitalize="none"
-                editable={!loading}
-              />
-            </View>
-
-            {/* City / State Field */}
-            <View style={styles.fieldContainer}>
-              <Text style={styles.label}>City / State</Text>
-              <TextInput
-                style={styles.input}
-                placeholder="e.g., Austin, TX"
-                placeholderTextColor={ds.colors.text.tertiary}
-                value={formData.cityState}
-                onChangeText={(text) => setFormData({ ...formData, cityState: text })}
-                editable={!loading}
-              />
-            </View>
-
-            {/* How did you hear about us */}
-            <View style={styles.fieldContainer}>
-              <Text style={styles.label}>How did you hear about BeAligned™?</Text>
-              <View style={styles.pickerContainer}>
-                <Picker
-                  selectedValue={formData.hearAbout}
-                  onValueChange={(value) => setFormData({ ...formData, hearAbout: value })}
-                  style={styles.picker}
-                  enabled={!loading}
-                >
-                  <Picker.Item label="Select an option" value="" />
-                  {hearAboutOptions.map((option) => (
-                    <Picker.Item key={option} label={option} value={option} />
-                  ))}
-                </Picker>
-              </View>
-            </View>
-
-            {/* Early Access Checkbox */}
-            <View style={styles.earlyAccessContainer}>
-              <Pressable
-                style={styles.checkboxRow}
-                onPress={() => setFormData({ ...formData, earlyAccess: !formData.earlyAccess })}
-                disabled={loading}
-              >
-                <View style={[styles.checkbox, formData.earlyAccess && styles.checkboxChecked]}>
-                  {formData.earlyAccess && (
-                    <Ionicons name="checkmark" size={16} color="#FFFFFF" />
-                  )}
+                  <Text style={styles.label}>Name</Text>
+                  <TextInput
+                    style={styles.input}
+                    placeholder="Your name"
+                    placeholderTextColor={ds.colors.text.tertiary}
+                    value={familiesFormData.name}
+                    onChangeText={(text) => setFamiliesFormData({ ...familiesFormData, name: text })}
+                    editable={!loading}
+                  />
                 </View>
-                <Text style={styles.checkboxLabel}>
-                  Yes, please! I'd like to be considered for early-access testing and provide feedback to help shape BeAligned™.
+
+                {/* Email Field */}
+                <View style={styles.fieldContainer}>
+                  <Text style={styles.label}>Email</Text>
+                  <TextInput
+                    style={styles.input}
+                    placeholder="your.email@example.com"
+                    placeholderTextColor={ds.colors.text.tertiary}
+                    value={familiesFormData.email}
+                    onChangeText={(text) => setFamiliesFormData({ ...familiesFormData, email: text })}
+                    keyboardType="email-address"
+                    autoCapitalize="none"
+                    editable={!loading}
+                  />
+                </View>
+
+                {/* City / State Field */}
+                <View style={styles.fieldContainer}>
+                  <Text style={styles.label}>City / State</Text>
+                  <TextInput
+                    style={styles.input}
+                    placeholder="e.g., Austin, TX"
+                    placeholderTextColor={ds.colors.text.tertiary}
+                    value={familiesFormData.cityState}
+                    onChangeText={(text) => setFamiliesFormData({ ...familiesFormData, cityState: text })}
+                    editable={!loading}
+                  />
+                </View>
+
+                {/* How did you hear about us */}
+                <View style={styles.fieldContainer}>
+                  <Text style={styles.label}>How did you hear about BeAligned™?</Text>
+                  <View style={styles.pickerContainer}>
+                    <Picker
+                      selectedValue={familiesFormData.hearAbout}
+                      onValueChange={(value) => setFamiliesFormData({ ...familiesFormData, hearAbout: value })}
+                      style={styles.picker}
+                      enabled={!loading}
+                    >
+                      <Picker.Item label="Select an option" value="" />
+                      {hearAboutOptions.map((option) => (
+                        <Picker.Item key={option} label={option} value={option} />
+                      ))}
+                    </Picker>
+                  </View>
+                </View>
+
+                {/* Early Access Checkbox */}
+                <View style={styles.earlyAccessContainer}>
+                  <Pressable
+                    style={styles.checkboxRow}
+                    onPress={() => setFamiliesFormData({ ...familiesFormData, earlyAccess: !familiesFormData.earlyAccess })}
+                    disabled={loading}
+                  >
+                    <View style={[styles.checkbox, familiesFormData.earlyAccess && styles.checkboxChecked]}>
+                      {familiesFormData.earlyAccess && (
+                        <Ionicons name="checkmark" size={16} color="#FFFFFF" />
+                      )}
+                    </View>
+                    <Text style={styles.checkboxLabel}>
+                      Yes, please! I'd like to be considered for early-access testing and provide feedback to help shape BeAligned™.
+                    </Text>
+                  </Pressable>
+                  <Text style={styles.earlyAccessNote}>
+                    If not selected, we'll just keep you updated on our progress.
+                  </Text>
+                </View>
+
+                {/* Buttons */}
+                <View style={styles.buttonContainer}>
+                  <Pressable
+                    style={[styles.button, styles.cancelButton]}
+                    onPress={handleClose}
+                    disabled={loading}
+                  >
+                    <Text style={styles.cancelButtonText}>Cancel</Text>
+                  </Pressable>
+                  <Pressable
+                    style={[styles.button, styles.submitButton, loading && styles.submitButtonDisabled]}
+                    onPress={handleSubmit}
+                    disabled={loading}
+                  >
+                    {loading ? (
+                      <ActivityIndicator color="#FFFFFF" />
+                    ) : (
+                      <Text style={styles.submitButtonText}>Join the Waitlist</Text>
+                    )}
+                  </Pressable>
+                </View>
+
+                {/* Privacy Note */}
+                <Text style={styles.privacyNote}>
+                  We respect your privacy and will never share your information.
                 </Text>
-              </Pressable>
-              <Text style={styles.earlyAccessNote}>
-                If not selected, we'll just keep you updated on our progress.
-              </Text>
-            </View>
-
-            {/* Buttons */}
-            <View style={styles.buttonContainer}>
-              <Pressable
-                style={[styles.button, styles.cancelButton]}
-                onPress={handleClose}
-                disabled={loading}
-              >
-                <Text style={styles.cancelButtonText}>Cancel</Text>
-              </Pressable>
-              <Pressable
-                style={[styles.button, styles.submitButton, loading && styles.submitButtonDisabled]}
-                onPress={handleSubmit}
-                disabled={loading}
-              >
-                {loading ? (
-                  <ActivityIndicator color="#FFFFFF" />
-                ) : (
-                  <Text style={styles.submitButtonText}>Join the Waitlist</Text>
-                )}
-              </Pressable>
-            </View>
-
-            {/* Privacy Note */}
-            <Text style={styles.privacyNote}>
-              We respect your privacy and will never share your information.
-            </Text>
               </>
             )}
           </ScrollView>
@@ -365,6 +675,23 @@ const styles = StyleSheet.create({
     borderRadius: ds.borderRadius.md,
     padding: ds.spacing[5],
     marginBottom: ds.spacing[6],
+  },
+  checkboxGroupContainer: {
+    backgroundColor: ds.colors.neutral[50],
+    borderRadius: ds.borderRadius.md,
+    padding: ds.spacing[5],
+    marginBottom: ds.spacing[5],
+  },
+  textArea: {
+    minHeight: 100,
+    paddingTop: ds.spacing[3],
+  },
+  helperText: {
+    fontSize: ds.typography.fontSize.xs.size,
+    color: ds.colors.text.tertiary,
+    fontFamily: ds.typography.fontFamily.base,
+    marginTop: ds.spacing[2],
+    fontStyle: 'italic',
   },
   checkboxRow: {
     flexDirection: 'row',
