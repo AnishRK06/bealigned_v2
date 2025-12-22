@@ -27,12 +27,12 @@ interface SEOData {
   confirmEmailTitle: string
   confirmEmailDescription: string
   confirmEmailKeywords: string
-  anotherWayTitle: string
-  anotherWayDescription: string
-  anotherWayKeywords: string
   whyItWorksTitle: string
   whyItWorksDescription: string
   whyItWorksKeywords: string
+  anotherWayTitle: string
+  anotherWayDescription: string
+  anotherWayKeywords: string
 
   // Open Graph / Social Media
   siteName: string
@@ -91,12 +91,12 @@ const defaultSEOData: SEOData = {
   confirmEmailTitle: 'Confirm Your Email - BeAligned™',
   confirmEmailDescription: 'Please check your email and click the confirmation link to complete your BeAligned™ account setup and begin your child-centered co-parenting journey.',
   confirmEmailKeywords: 'email confirmation, BeAligned activation, account verification, co-parenting platform setup',
+  whyItWorksTitle: 'Why It Works - BeAligned™ Research & Methodology',
+  whyItWorksDescription: 'Discover the neuroscience and behavioral research behind BeAligned™. Learn how clarity under stress, alignment over agreement, and child-centered reflection transform co-parenting conflict.',
+  whyItWorksKeywords: 'co-parenting research, neuroscience parenting, behavioral science, BeH2O methodology, child-centered approach, conflict resolution research, parenting stress science',
   anotherWayTitle: 'Another Way - Divorce Resources & Support | BeAligned™',
-  anotherWayDescription: 'Explore trusted divorce resources and supports that help families move forward with clarity and less harm. Divorce doesn\'t have to be messy - discover another way.',
-  anotherWayKeywords: 'divorce resources, divorce support, Hello Divorce, Divorce and Beyond podcast, Storytailor, children and divorce, divorce mediation, co-parenting resources',
-  whyItWorksTitle: 'Why It Works - The Science Behind BeAligned™',
-  whyItWorksDescription: 'Discover the research and principles behind BeAligned™. Learn how structure, behavior science, and values-based decision-making help parents make better choices when emotions are high.',
-  whyItWorksKeywords: 'co-parenting science, behavior change, decision science, Annie Duke, Katy Milkman, Emily Falk, BeH2O, parenting research, conflict resolution science',
+  anotherWayDescription: 'Explore divorce resources and support options including Divorce & Beyond® Podcast, Hello Divorce platform, and Storytailor for helping children through family transitions.',
+  anotherWayKeywords: 'divorce resources, divorce support, co-parenting help, divorce podcast, divorce platform, children and divorce, family transitions',
 
   siteName: 'BeAligned™',
   siteUrl: 'https://bealigned.app',
@@ -186,18 +186,18 @@ export function SEOProvider({ children }: { children: React.ReactNode }) {
         description: seoData.confirmEmailDescription,
         keywords: seoData.confirmEmailKeywords
       },
-      'another-way': {
-        title: seoData.anotherWayTitle,
-        description: seoData.anotherWayDescription,
-        keywords: seoData.anotherWayKeywords
-      },
       'why-it-works': {
         title: seoData.whyItWorksTitle,
         description: seoData.whyItWorksDescription,
         keywords: seoData.whyItWorksKeywords
+      },
+      'another-way': {
+        title: seoData.anotherWayTitle,
+        description: seoData.anotherWayDescription,
+        keywords: seoData.anotherWayKeywords
       }
     }
-    
+
     const pageData = pageMap[page] || pageMap['home']
     const canonical = page === 'home' ? seoData.canonicalBase : `${seoData.canonicalBase}/${page}`
     
