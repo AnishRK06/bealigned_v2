@@ -1316,17 +1316,14 @@ export default function Dashboard() {
               </Pressable>
 
               <Pressable
-                style={[styles.quickAccessCard, styles.quickAccessCardDisabled]}
-                disabled={true}
+                style={styles.quickAccessCard}
+                onPress={() => setShowProofOfReflection(true)}
               >
-                <View style={styles.comingSoonBadge}>
-                  <Text style={styles.comingSoonText}>Coming Soon!</Text>
-                </View>
                 <View style={styles.quickAccessIconContainer}>
                   <Ionicons name="document-text" size={24} color={ds.colors.primary.main} />
                 </View>
                 <Text style={styles.quickAccessCardTitle}>Proof of Reflection</Text>
-                <Text style={styles.quickAccessCardDescription}>Request personalized certificate</Text>
+                <Text style={styles.quickAccessCardDescription}>Generate engagement certificate</Text>
               </Pressable>
 
               <Pressable
