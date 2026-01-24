@@ -117,6 +117,14 @@ export default function Login() {
               </Text>
             </Pressable>
 
+            <View style={styles.forgotPasswordContainer}>
+              <Link href="/(auth)/forgot-password" asChild>
+                <Pressable>
+                  <Text style={styles.forgotPasswordLink}>Forgot Password?</Text>
+                </Pressable>
+              </Link>
+            </View>
+
             <View style={styles.linkContainer}>
               <Text style={styles.linkText}>Don't have an account? </Text>
               <Link href="/(auth)/signup" asChild>
@@ -198,6 +206,17 @@ const styles = StyleSheet.create({
     color: ds.colors.primary.main,
     fontSize: ds.typography.fontSize.base.size,
     fontWeight: ds.typography.fontWeight.semibold,
+    fontFamily: ds.typography.fontFamily.base,
+  },
+  forgotPasswordContainer: {
+    alignItems: 'center',
+    marginTop: ds.spacing[3],
+  },
+  forgotPasswordLink: {
+    color: ds.colors.text.inverse,
+    fontSize: ds.typography.fontSize.sm.size,
+    opacity: 0.9,
+    textDecorationLine: 'underline',
     fontFamily: ds.typography.fontFamily.base,
   },
   linkContainer: {
