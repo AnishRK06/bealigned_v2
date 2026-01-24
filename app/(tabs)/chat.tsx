@@ -25,6 +25,8 @@ import debug from '../../lib/debugLogger'
 import { exportChatPDF } from '../../lib/exportChatPDF'
 import { copyReflectionToClipboard } from '../../lib/copyReflection'
 import { BeAlignedSurveyModal } from '../../components/Survey'
+import ReflectionWelcomeModal from '../../components/ReflectionWelcomeModal'
+import StuckReflectionModal from '../../components/StuckReflectionModal'
 import { checkSurveyEligibility, buildReflectionDisplayContext, buildDeepThinkDisplayContext } from '../../utils/survey/checkSurveyEligibility'
 import { useSurvey } from '../../hooks/useSurvey'
 import type { SurveyTemplate, SurveyCampaign, SurveyDisplayContext } from '../../types/survey'
@@ -96,8 +98,30 @@ export default function Chat() {
     })
   }, [])
   
+  // Environment check for staging-only features (welcome & stuck modals)
+  const isStaging = process.env.EXPO_PUBLIC_ENVIRONMENT !== 'production'
+
   // Use vector-based knowledge system
-  const { session, messages, loading, error, sendMessage, createNewSession, startNewSession, updateMessages, saveMessage, isTyping: aiTyping, isPhaseTransitioning } = useReflectionSession(selectedSessionId, {
+  const {
+    session,
+    messages,
+    loading,
+    error,
+    sendMessage,
+    createNewSession,
+    startNewSession,
+    updateMessages,
+    saveMessage,
+    isTyping: aiTyping,
+    isPhaseTransitioning,
+    // Modal states for staging-only features
+    showWelcomeModal,
+    setShowWelcomeModal,
+    hideWelcomeForever,
+    showStuckModal,
+    setShowStuckModal,
+    abandonAndStartNew,
+  } = useReflectionSession(selectedSessionId, {
     onSessionUpdated: updateSessionHistory,
     onReflectionCompleted: async (sessionId: string) => {
       console.log('[Survey] Reflection completed callback triggered for session:', sessionId)
@@ -156,6 +180,26 @@ export default function Chat() {
       })
     }
   }, [showSurvey, surveyTemplate, surveyCampaign, responseId, surveyStarted])
+
+  // STAGING ONLY: Keyboard shortcut to trigger stuck modal for testing
+  // Press Ctrl+Shift+S (or Cmd+Shift+S on Mac) to show the stuck modal
+  useEffect(() => {
+    if (!isStaging) return
+
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if ((e.ctrlKey || e.metaKey) && e.shiftKey && e.key === 'S') {
+        e.preventDefault()
+        console.log('🧪 TEST: Manually triggering stuck modal')
+        setShowStuckModal(true)
+      }
+    }
+
+    if (typeof window !== 'undefined') {
+      window.addEventListener('keydown', handleKeyDown)
+      return () => window.removeEventListener('keydown', handleKeyDown)
+    }
+  }, [isStaging, setShowStuckModal])
+
 
   // Reset surveyStarted flag when modal closes
   useEffect(() => {
@@ -1883,6 +1927,24 @@ export default function Chat() {
         onComplete={handleSurveyComplete}
         isSubmitting={isSurveySubmitting}
       />
+
+      {/* Staging-only: Welcome Modal */}
+      {isStaging && (
+        <ReflectionWelcomeModal
+          visible={showWelcomeModal}
+          onClose={() => setShowWelcomeModal(false)}
+          onDontShowAgain={hideWelcomeForever}
+        />
+      )}
+
+      {/* Staging-only: Stuck Reflection Modal */}
+      {isStaging && (
+        <StuckReflectionModal
+          visible={showStuckModal}
+          onClose={() => setShowStuckModal(false)}
+          onStartNew={abandonAndStartNew}
+        />
+      )}
 
     </SafeAreaView>
   )

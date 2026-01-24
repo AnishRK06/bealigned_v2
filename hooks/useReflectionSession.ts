@@ -7,6 +7,7 @@ import { getChatFunctionName } from '../lib/versionRouter'
 import { useRouter } from 'expo-router'
 import debug from '../lib/debugLogger'
 import { useAdmin } from '../contexts/AdminContext'
+import AsyncStorage from '@react-native-async-storage/async-storage'
 
 // Helper function to convert phase number to phase name for chat-v2
 function getPhaseNameFromNumber(phaseNum: number): string {
@@ -88,6 +89,13 @@ interface UseReflectionSessionReturn {
   error: string | null
   isTyping: boolean
   isPhaseTransitioning: boolean
+  // Modal states for staging-only features
+  showWelcomeModal: boolean
+  setShowWelcomeModal: (show: boolean) => void
+  hideWelcomeForever: () => Promise<void>
+  showStuckModal: boolean
+  setShowStuckModal: (show: boolean) => void
+  abandonAndStartNew: () => Promise<string | null>
 }
 
 interface UseReflectionSessionOptions {
@@ -118,6 +126,10 @@ export function useReflectionSession(
   const [isAdmin, setIsAdmin] = useState(false)
   const [isCreatingSession, setIsCreatingSession] = useState(false)
   const [isSending, setIsSending] = useState(false)
+
+  // Modal states for staging-only features
+  const [showWelcomeModal, setShowWelcomeModal] = useState(false)
+  const [showStuckModal, setShowStuckModal] = useState(false)
 
   // In-memory deduplication guard to prevent race conditions
   // Maps message content hash to boolean "currently saving" flag
@@ -500,6 +512,21 @@ export function useReflectionSession(
           created_at: data.created_at,
           current_step: 1
         })
+      }
+
+      // Check if we should show the welcome modal (staging-only feature)
+      try {
+        const hideWelcome = await AsyncStorage.getItem('hideReflectionWelcome')
+        if (hideWelcome !== 'true') {
+          setShowWelcomeModal(true)
+          debug.session('📋 Showing welcome modal for new session')
+        } else {
+          debug.session('📋 Welcome modal hidden (user preference)')
+        }
+      } catch (storageError) {
+        // If AsyncStorage fails, show the modal by default
+        setShowWelcomeModal(true)
+        debug.session('📋 Showing welcome modal (AsyncStorage check failed)')
       }
 
       // Return the new session ID so caller can switch to it
@@ -929,6 +956,12 @@ export function useReflectionSession(
         debug.ai('🔄 Updated flowState:', { readiness: data.flow_state.readiness, contextKeys: Object.keys(data.flow_state.context) })
       }
 
+      // Check if user is stuck and show the stuck modal (staging-only feature)
+      if (data.isStuck) {
+        debug.session('⚠️ User detected as stuck, triggering stuck modal')
+        setShowStuckModal(true)
+      }
+
       // Handle multi-message responses (separate bubbles for distillation + phase entry)
       if (data.messages && Array.isArray(data.messages)) {
         debug.ai('✅ MULTI-MESSAGE RESPONSE:', { count: data.messages.length })
@@ -1310,6 +1343,44 @@ export function useReflectionSession(
     }
   }
 
+  // Hide the welcome modal forever by saving preference to AsyncStorage
+  const hideWelcomeForever = async (): Promise<void> => {
+    try {
+      await AsyncStorage.setItem('hideReflectionWelcome', 'true')
+      debug.session('✅ Welcome modal preference saved: hide forever')
+    } catch (error) {
+      debug.error('Failed to save welcome modal preference:', error)
+    }
+  }
+
+  // Abandon current session and start a fresh one
+  const abandonAndStartNew = async (): Promise<string | null> => {
+    try {
+      // Mark current session as abandoned
+      if (session.id) {
+        await supabase
+          .from('reflection_sessions')
+          .update({ status: 'abandoned' })
+          .eq('id', session.id)
+        debug.session('📝 Current session marked as abandoned:', session.id)
+      }
+
+      // Reset session state
+      resetSession()
+
+      // Close the stuck modal
+      setShowStuckModal(false)
+
+      // Start a fresh session
+      const newSessionId = await startSession()
+      return newSessionId
+    } catch (error) {
+      debug.error('Failed to abandon and start new session:', error)
+      setError('Failed to start new session')
+      return null
+    }
+  }
+
   // Alias functions for compatibility
   const createNewSession = startSession
   
@@ -1331,6 +1402,13 @@ export function useReflectionSession(
     error,
     isTyping,
     isPhaseTransitioning,
+    // Modal states for staging-only features
+    showWelcomeModal,
+    setShowWelcomeModal,
+    hideWelcomeForever,
+    showStuckModal,
+    setShowStuckModal,
+    abandonAndStartNew,
   }
 }
 

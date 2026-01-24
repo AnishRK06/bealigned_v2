@@ -891,6 +891,14 @@ export default function Dashboard() {
                 </Pressable>
               )}
             </View>
+
+            {/* Getting Started Tip */}
+            <View style={styles.gettingStartedTip}>
+              <Text style={styles.gettingStartedTipLabel}>Getting started tip:</Text>
+              <Text style={styles.gettingStartedTipText}>
+                This isn't an ongoing chat. Each issue is its own reflection — follow the steps for best results.
+              </Text>
+            </View>
           </View>
 
           {/* Why & Grounding Tiles Row */}
@@ -1760,6 +1768,25 @@ const styles = StyleSheet.create({
   },
   buttonIcon: {
     marginRight: ds.spacing[2],
+  },
+
+  // Getting Started Tip
+  gettingStartedTip: {
+    backgroundColor: 'rgba(255, 255, 255, 0.7)',
+    borderRadius: ds.borderRadius.lg,
+    padding: ds.spacing[3],
+    marginTop: ds.spacing[4],
+  },
+  gettingStartedTipLabel: {
+    fontSize: ds.typography.fontSize.sm.size,
+    fontWeight: ds.typography.fontWeight.semibold as any,
+    color: ds.colors.primary.main,
+    marginBottom: ds.spacing[1],
+  },
+  gettingStartedTipText: {
+    fontSize: ds.typography.fontSize.sm.size,
+    lineHeight: ds.typography.fontSize.sm.lineHeight,
+    color: ds.colors.text.secondary,
   },
 
   // Section Cards

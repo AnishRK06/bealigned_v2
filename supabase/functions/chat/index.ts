@@ -32,6 +32,7 @@ interface ChatResponse {
   readiness?: number
   phase_advanced?: boolean
   metadata?: any
+  isStuck?: boolean  // True when 2+ stuck patterns detected (for staging stuck modal)
 }
 
 interface AssistantJSONResponse {
@@ -212,10 +213,10 @@ async function isFirstMessage(
 async function getConversationHistory(
   supabaseClient: any,
   sessionId: string
-): Promise<Array<{ role: string; content: string }>> {
+): Promise<Array<{ role: string; content: string; metadata?: any }>> {
   const { data: messages, error } = await supabaseClient
     .from('reflection_messages')
-    .select('role, content, created_at')
+    .select('role, content, metadata, created_at')
     .eq('session_id', sessionId)
     .order('created_at', { ascending: true })
 
@@ -233,7 +234,8 @@ async function getConversationHistory(
 
   return messages.map((msg: any) => ({
     role: msg.role,
-    content: msg.content
+    content: msg.content,
+    metadata: msg.metadata
   }))
 }
 
@@ -504,6 +506,36 @@ function detectStuckPatterns(
   return stuckCount
 }
 
+/**
+ * Detect if user is stuck in a phase (same logic as admin dashboard)
+ * Returns true if 10+ messages exist in the current phase
+ *
+ * This matches the admin dashboard logic in ReflectionReviewPanel.tsx:
+ * const isStuck = Object.values(phaseCounts).some(count => count >= 10)
+ */
+function detectPhaseStuck(
+  conversationHistory: Array<{ role: string; content: string; metadata?: any }>,
+  currentPhase: number
+): boolean {
+  // Count messages that have the current phase in metadata
+  // Uses phaseNumber (number) from metadata, matching admin dashboard logic
+  const messagesInCurrentPhase = conversationHistory.filter(msg => {
+    const msgPhaseNumber = msg.metadata?.phaseNumber
+    return msgPhaseNumber === currentPhase
+  }).length
+
+  const isStuck = messagesInCurrentPhase >= 10
+
+  if (isStuck) {
+    console.log(`🟠 Phase stuck detected: ${messagesInCurrentPhase} messages in Phase ${currentPhase}`)
+  } else if (messagesInCurrentPhase >= 7) {
+    // Log warning when approaching threshold
+    console.log(`⚠️ Approaching stuck threshold: ${messagesInCurrentPhase}/10 messages in Phase ${currentPhase}`)
+  }
+
+  return isStuck
+}
+
 serve(async (req) => {
   if (req.method === 'OPTIONS') {
     return new Response('ok', { headers: corsHeaders })
@@ -542,6 +574,20 @@ serve(async (req) => {
       ? "START_SESSION: Begin by generating a warm Phase 1 opening prompt. The user hasn't said anything yet - greet them and ask your first Phase 1 question."
       : userInput
 
+    // Fetch current session phase for user message metadata
+    let currentSessionPhase = 1
+    if (!firstMessage) {
+      const { data: sessionPhaseData } = await supabaseClient
+        .from('reflection_sessions')
+        .select('current_step')
+        .eq('id', sessionId)
+        .single()
+
+      if (sessionPhaseData) {
+        currentSessionPhase = sessionPhaseData.current_step
+      }
+    }
+
     // Store user message (only if not first message)
     if (!firstMessage) {
       await supabaseClient
@@ -551,7 +597,9 @@ serve(async (req) => {
           owner_id: user.id,
           role: 'user',
           content: userInput,
-          metadata: {}
+          metadata: {
+            phaseNumber: currentSessionPhase
+          }
         })
     }
 
@@ -651,6 +699,7 @@ serve(async (req) => {
     // STUCK PATTERN DETECTION (Phase 6+ only)
     // ═══════════════════════════════════════════════════════════════════
     let stuckPatternsDetected = 0
+    let phaseStuckDetected = false
     if (!firstMessage) {
       const { data: sessionData, error: sessionError } = await supabaseClient
         .from('reflection_sessions')
@@ -658,16 +707,23 @@ serve(async (req) => {
         .eq('id', sessionId)
         .single()
 
-      if (!sessionError && sessionData && sessionData.current_step >= 6) {
+      if (!sessionError && sessionData) {
         // Check if Deep Think was already offered and declined
         const flowState = sessionData.flow_state || {}
         const deepThinkDeclined = flowState.deepThinkDeclined === true
 
-        if (deepThinkDeclined) {
-          console.log(`✅ Deep Think already declined - skipping stuck pattern detection`)
-          stuckPatternsDetected = 0
-        } else {
-          stuckPatternsDetected = detectStuckPatterns(conversationHistory, sessionData.current_step)
+        // Phase-stuck detection (any phase) - same logic as admin dashboard
+        // Triggers when 10+ messages in the same phase
+        phaseStuckDetected = detectPhaseStuck(conversationHistory, sessionData.current_step)
+
+        // Behavioral stuck patterns (Phase 6+ only)
+        if (sessionData.current_step >= 6) {
+          if (deepThinkDeclined) {
+            console.log(`✅ Deep Think already declined - skipping stuck pattern detection`)
+            stuckPatternsDetected = 0
+          } else {
+            stuckPatternsDetected = detectStuckPatterns(conversationHistory, sessionData.current_step)
+          }
         }
       }
     }
@@ -854,6 +910,7 @@ Include this metadata in your JSON response:
           phase_label: finalPhaseLabel,
           phase_emoji: finalPhaseEmoji,
           phase_changed: phaseAdvanced,
+          phaseNumber: phaseNumber,
           model: 'gpt-4o-2024-11-20',
           raw_response: assistantMessage,
           is_opening_prompt: firstMessage
@@ -884,6 +941,7 @@ Include this metadata in your JSON response:
       current_phase: finalPhase,
       readiness: finalReadiness,
       phase_advanced: phaseAdvanced,
+      isStuck: stuckPatternsDetected >= 2 || phaseStuckDetected,  // For staging stuck modal (behavioral OR phase-stuck)
       metadata: {
         source: 'openai_chat_completions',
         response_id: responseId,
