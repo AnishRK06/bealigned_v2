@@ -118,6 +118,7 @@ export default function Chat() {
     showWelcomeModal,
     setShowWelcomeModal,
     hideWelcomeForever,
+    recheckWelcomeModal,
     showStuckModal,
     setShowStuckModal,
     abandonAndStartNew,
@@ -314,6 +315,15 @@ export default function Chat() {
     checkAdminStatus()
     loadSessionHistory()
   }, [])
+
+  // Recheck welcome modal when screen gains focus (navigation returns)
+  useFocusEffect(
+    useCallback(() => {
+      if (isStaging && recheckWelcomeModal) {
+        recheckWelcomeModal()
+      }
+    }, [isStaging, recheckWelcomeModal])
+  )
 
   // Auto-scroll progress menu when step changes
   useEffect(() => {

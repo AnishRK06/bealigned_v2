@@ -286,14 +286,12 @@ export function useReflectionSession(
 
         setMessages(loadedMessages)
 
-        // Check if this is a new session (only has 1 greeting message and is in Phase 1)
-        // If so, show the welcome modal when user enters
-        const isNewSession = loadedMessages.length === 1 &&
-                             existingSession.current_step === 1 &&
-                             existingSession.status === 'in_progress'
+        // Check if this is a Phase 1 session - show welcome modal on ANY Phase 1 entry
+        const isPhase1Session = existingSession.current_step === 1 &&
+                                existingSession.status === 'in_progress'
 
-        if (isNewSession) {
-          debug.session('📋 Detected new/unused session on entry, checking welcome modal')
+        if (isPhase1Session) {
+          debug.session('📋 Detected Phase 1 session on entry, checking welcome modal')
           await checkAndShowWelcomeModal()
         }
       } else {
@@ -407,6 +405,22 @@ export function useReflectionSession(
       debug.session('📋 Showing welcome modal (AsyncStorage check failed)')
     }
   }
+
+  // Function to recheck welcome modal when screen gains focus
+  const recheckWelcomeModal = useCallback(async () => {
+    // Only check if we have a session
+    if (!session?.id) {
+      return
+    }
+
+    // Check if this is a Phase 1 session
+    const isPhase1Session = session.currentStep === 1 && !session.isComplete
+
+    if (isPhase1Session) {
+      debug.session('📋 Screen focused - detected Phase 1 session, checking welcome modal')
+      await checkAndShowWelcomeModal()
+    }
+  }, [session])
 
   const resetSession = useCallback(() => {
     setSession({
@@ -1424,6 +1438,7 @@ export function useReflectionSession(
     showWelcomeModal,
     setShowWelcomeModal,
     hideWelcomeForever,
+    recheckWelcomeModal,
     showStuckModal,
     setShowStuckModal,
     abandonAndStartNew,
