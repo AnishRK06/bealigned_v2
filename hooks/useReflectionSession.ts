@@ -276,13 +276,26 @@ export function useReflectionSession(
           }
         })
 
-        setMessages(messages.map(m => ({
+        const loadedMessages = messages.map(m => ({
           id: m.id,
           role: m.role as 'user' | 'assistant',
           content: m.content,
           timestamp: new Date(m.created_at),
           metadata: m.metadata
-        })))
+        }))
+
+        setMessages(loadedMessages)
+
+        // Check if this is a new session (only has 1 greeting message and is in Phase 1)
+        // If so, show the welcome modal when user enters
+        const isNewSession = loadedMessages.length === 1 &&
+                             existingSession.current_step === 1 &&
+                             existingSession.status === 'in_progress'
+
+        if (isNewSession) {
+          debug.session('📋 Detected new/unused session on entry, checking welcome modal')
+          await checkAndShowWelcomeModal()
+        }
       } else {
         // Start new session automatically
         await startSession()
@@ -375,6 +388,23 @@ export function useReflectionSession(
         debug.log('Admin check failed, assuming non-admin user')
         setIsAdmin(false)
       }
+    }
+  }
+
+  // Helper function to check and show welcome modal for new sessions
+  const checkAndShowWelcomeModal = async () => {
+    try {
+      const hideWelcome = await AsyncStorage.getItem('hideReflectionWelcome')
+      if (hideWelcome !== 'true') {
+        setShowWelcomeModal(true)
+        debug.session('📋 Showing welcome modal for new/empty session')
+      } else {
+        debug.session('📋 Welcome modal hidden (user preference)')
+      }
+    } catch (storageError) {
+      // If AsyncStorage fails, show the modal by default
+      setShowWelcomeModal(true)
+      debug.session('📋 Showing welcome modal (AsyncStorage check failed)')
     }
   }
 
@@ -515,19 +545,7 @@ export function useReflectionSession(
       }
 
       // Check if we should show the welcome modal (staging-only feature)
-      try {
-        const hideWelcome = await AsyncStorage.getItem('hideReflectionWelcome')
-        if (hideWelcome !== 'true') {
-          setShowWelcomeModal(true)
-          debug.session('📋 Showing welcome modal for new session')
-        } else {
-          debug.session('📋 Welcome modal hidden (user preference)')
-        }
-      } catch (storageError) {
-        // If AsyncStorage fails, show the modal by default
-        setShowWelcomeModal(true)
-        debug.session('📋 Showing welcome modal (AsyncStorage check failed)')
-      }
+      await checkAndShowWelcomeModal()
 
       // Return the new session ID so caller can switch to it
       return data.id
